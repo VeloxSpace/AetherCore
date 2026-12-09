@@ -58,7 +58,7 @@
         lines.push('  chmod +x /usr/local/bin/ac-argo-sync.sh');
         lines.push('  cat > /etc/systemd/system/ac-argo.service << \'ARGOEOF\'');
         lines.push('[Unit]\nDescription=AetherCore Argo Temp Tunnel\nAfter=network.target');
-        lines.push('[Service]\nType=simple\nExecStartPre=/bin/sh -c ": > /var/log/aethercore/argo.log"\nExecStart=/usr/local/bin/cloudflared tunnel --url http://127.0.0.1:' + (argo.port || 8880) + ' --no-autoupdate --edge-ip-version auto --protocol ' + proto + ' --logfile /var/log/aethercore/argo.log\nExecStartPost=-/usr/local/bin/ac-argo-sync.sh\nRestart=always\nRestartSec=5');
+        lines.push('[Service]\nType=simple\nExecStartPre=/bin/sh -c ": > /var/log/aethercore/argo.log"\nExecStart=/usr/local/bin/cloudflared tunnel --url http://127.0.0.1:' + AC.getArgoPort(state) + ' --no-autoupdate --edge-ip-version auto --protocol ' + proto + ' --logfile /var/log/aethercore/argo.log\nExecStartPost=-/usr/local/bin/ac-argo-sync.sh\nRestart=always\nRestartSec=5');
         lines.push('[Install]\nWantedBy=multi-user.target\nARGOEOF');
         lines.push('  systemctl daemon-reload && systemctl enable --now ac-argo');
         lines.push('  local argo_dom=""');

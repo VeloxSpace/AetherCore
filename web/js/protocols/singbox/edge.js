@@ -18,7 +18,7 @@
       { id: 'path', label: 'WS 路径', type: 'text', default: '/sbvm' }
     ],
     buildInbound: function(c, s) {
-      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
+      var useArgo = AC.isArgoProto(this, c, s);
       var obj = { type: 'vmess', tag: 'sb-vmess-ws', listen: '::', listen_port: Number(c.port), users: [{ uuid: c.uuid, alterId: 0 }], transport: { type: 'ws', path: c.path || '/sbvm' } };
       if (!useArgo) obj.tls = AC.sbCertTls(AC.certDomain(s) || AC.directHost(s));
       return obj;

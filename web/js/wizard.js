@@ -8,10 +8,19 @@ var Wizard = (function() {
 
   function go(step) {
     if (step < 1 || step > totalSteps) return;
+    var fromStep = AetherCore.state.step;
     AetherCore.readState();
     if (step > 2 && AetherCore.state.selectedProtocols.length === 0) {
       AetherCore.toast('请至少选择一个协议', true);
       return;
+    }
+    if (step === 5 || (step === 4 && fromStep < 4)) {
+      var diag = AetherCore.validate(AetherCore.state);
+      if (diag.errors.length > 0) {
+        Rail.render();
+        AetherCore.toast('请先修正：' + diag.errors[0], true);
+        return;
+      }
     }
 
     AetherCore.state.step = step;

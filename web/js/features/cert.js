@@ -14,9 +14,7 @@
         if (!p) return false;
         if (p.needsCert) return true;
         if (id === 'sb-vmess-ws') {
-          var port = Number((state.protoConfig[id] || {}).port || p.defaultPort);
-          var useArgo = state.features.argo.enabled && port === Number(state.features.argo.port);
-          return !useArgo;
+          return !AC.isArgoProto(p, (state.protoConfig && state.protoConfig[id]) || {}, state);
         }
         return false;
       });

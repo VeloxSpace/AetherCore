@@ -21,7 +21,7 @@
       { id: 'sni', label: '域名 / SNI', type: 'text', default: '' }
     ],
     buildInbound: function(c, s) {
-      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
+      var useArgo = AC.isArgoProto(this, c, s);
       var secMode = c.security || 'auto';
       var useTls = secMode === 'none' ? false : (secMode === 'tls' ? true : !useArgo);
       var clientObj = { id: c.uuid };
@@ -29,12 +29,12 @@
       return {
         tag: 'xr-xhttp-tls', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
         settings: { clients: [clientObj], decryption: s.mlkem768 ? '__XR_VLESS_DEC__' : 'none' },
-        streamSettings: AC.xrayTlsStream('xhttp', { path: c.path || '/xhttp', mode: c.mode || 'auto' }, useTls, c.sni || s.domain),
+        streamSettings: AC.xrayTlsStream('xhttp', { path: c.path || '/xhttp', mode: c.mode || 'auto' }, useTls, c.sni || AC.certDomain(s)),
         sniffing: { enabled: true, destOverride: ['http', 'tls', 'quic'] }
       };
     },
     buildLink: function(c, s) {
-      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
+      var useArgo = AC.isArgoProto(this, c, s);
       var plainTcp = c.security === 'none' && !useArgo && !s.cdnIp;
       var sni = AC.clientSniFor(this, c, s);
       if (plainTcp) {
@@ -50,7 +50,7 @@
         insec + '#' + encodeURIComponent(AC.nodeLabel(s, useArgo ? 'XR-XHTTP-Argo' : 'XR-XHTTP-TLS'));
     },
     buildClash: function(c, s) {
-      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
+      var useArgo = AC.isArgoProto(this, c, s);
       var plainTcp = c.security === 'none' && !useArgo && !s.cdnIp;
       var sni = AC.clientSniFor(this, c, s);
       return {
@@ -130,11 +130,11 @@
       { id: 'sni', label: '域名 / SNI', type: 'text', default: '' }
     ],
     buildInbound: function(c, s) {
-      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
+      var useArgo = AC.isArgoProto(this, c, s);
       return {
         tag: 'xr-vless-ws', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
         settings: { clients: [{ id: c.uuid }], decryption: 'none' },
-        streamSettings: AC.xrayTlsStream('ws', { path: c.path || '/vlws' }, !useArgo, c.sni || s.domain),
+        streamSettings: AC.xrayTlsStream('ws', { path: c.path || '/vlws' }, !useArgo, c.sni || AC.certDomain(s)),
         sniffing: { enabled: true, destOverride: ['http', 'tls'] }
       };
     },
@@ -168,11 +168,11 @@
       { id: 'sni', label: '域名 / SNI', type: 'text', default: '' }
     ],
     buildInbound: function(c, s) {
-      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
+      var useArgo = AC.isArgoProto(this, c, s);
       return {
         tag: 'xr-vless-grpc', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
         settings: { clients: [{ id: c.uuid }], decryption: 'none' },
-        streamSettings: AC.xrayTlsStream('grpc', { serviceName: c.serviceName || 'acgrpc' }, !useArgo, c.sni || s.domain),
+        streamSettings: AC.xrayTlsStream('grpc', { serviceName: c.serviceName || 'acgrpc' }, !useArgo, c.sni || AC.certDomain(s)),
         sniffing: { enabled: true, destOverride: ['http', 'tls'] }
       };
     },
@@ -203,11 +203,11 @@
       { id: 'sni', label: '域名 / SNI', type: 'text', default: '' }
     ],
     buildInbound: function(c, s) {
-      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
+      var useArgo = AC.isArgoProto(this, c, s);
       return {
         tag: 'xr-vmess-ws', listen: '0.0.0.0', port: Number(c.port), protocol: 'vmess',
         settings: { clients: [{ id: c.uuid }] },
-        streamSettings: AC.xrayTlsStream('ws', { path: c.path || '/vmws' }, !useArgo, c.sni || s.domain),
+        streamSettings: AC.xrayTlsStream('ws', { path: c.path || '/vmws' }, !useArgo, c.sni || AC.certDomain(s)),
         sniffing: { enabled: true, destOverride: ['http', 'tls'] }
       };
     },

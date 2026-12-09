@@ -272,6 +272,24 @@ tempArgoXhttp.features.argo.type = 'temp';
 tempArgoXhttp.features.argo.port = 8444;
 assert.ok(AC.validate(tempArgoXhttp).errors.some((e) => e.includes('不支持临时 Argo')), 'Temp Argo must block XHTTP');
 
+const multiArgoPick = AC.defaultState();
+multiArgoPick.domain = 'direct.example.com';
+multiArgoPick.selectedProtocols = ['xr-xhttp-tls', 'xr-vless-grpc', 'xr-vmess-ws'];
+multiArgoPick.protoConfig['xr-xhttp-tls'] = { port: 8444, uuid: AC.uuid() };
+multiArgoPick.protoConfig['xr-vless-grpc'] = { port: 2083, uuid: AC.uuid() };
+multiArgoPick.protoConfig['xr-vmess-ws'] = { port: 2053, uuid: AC.uuid() };
+multiArgoPick.features.argo.enabled = true;
+multiArgoPick.features.argo.type = 'fixed';
+multiArgoPick.features.argo.domain = 'argo.example.com';
+multiArgoPick.features.argo.token = 'eyJhIjoiMTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0In0=';
+multiArgoPick.features.argo.targetProto = 'xr-vless-grpc';
+const multiPickDiag = AC.validate(multiArgoPick);
+assert.equal(multiPickDiag.errors.length, 0);
+const multiXr = AC.generators.bash.buildXrayServerConfig(multiArgoPick);
+assert.equal(multiXr.inbounds.find((i) => i.tag === 'xr-vless-grpc').streamSettings.security, 'none', 'Chosen Argo target strips TLS');
+assert.equal(multiXr.inbounds.find((i) => i.tag === 'xr-xhttp-tls').streamSettings.security, 'tls', 'Unselected XHTTP keeps TLS');
+assert.equal(multiXr.inbounds.find((i) => i.tag === 'xr-vmess-ws').streamSettings.security, 'tls', 'Unselected VMess-WS keeps TLS');
+
 for (const rel of ['web/index.html', 'README.md', 'CHANGELOG.md', 'SECURITY.md']) {
   const buf = fs.readFileSync(path.join(ROOT, rel));
   assert.ok(!buf.includes(0) && !buf.toString('utf8').includes('\uFFFD'), `UTF-8 integrity check failed for ${rel}`);

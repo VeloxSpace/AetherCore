@@ -47,11 +47,15 @@ document.addEventListener('DOMContentLoaded', function() {
     UI.toggleSection('warp-opts', e.target.checked); AetherCore.readState(); Rail.render();
   });
   document.getElementById('f-argo-en').addEventListener('change', function(e) {
-    UI.toggleSection('argo-opts', e.target.checked); AetherCore.readState(); Rail.render();
+    UI.toggleSection('argo-opts', e.target.checked); UI.renderArgoTargets(); AetherCore.readState(); Rail.render();
   });
   document.querySelectorAll('input[name="argo-type"]').forEach(function(r) {
     r.addEventListener('change', function(e) {
-      UI.toggleSection('argo-fixed-opts', e.target.value === 'fixed'); AetherCore.readState(); Rail.render();
+      UI.toggleSection('argo-fixed-opts', e.target.value === 'fixed');
+      AetherCore.state.features.argo.type = e.target.value;
+      UI.renderArgoTargets();
+      AetherCore.readState();
+      Rail.render();
     });
   });
   document.getElementById('f-porthop-en').addEventListener('change', function(e) {

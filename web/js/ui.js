@@ -71,7 +71,75 @@ var UI = (function() {
     });
 
     renderProtoGrids();
+    renderArgoTargets();
     Rail.render();
+  }
+
+  function renderArgoTargets() {
+    var box = document.getElementById('argo-target-list');
+    var hintEl = document.getElementById('argo-mode-hint');
+    var portInp = document.getElementById('f-argo-port');
+    if (!box) return;
+    var s = AetherCore.state;
+    var argoType = (document.querySelector('input[name="argo-type"]:checked') || {}).value || s.features.argo.type || 'temp';
+    var candidates = (s.selectedProtocols || []).map(function(id) { return AetherCore.getProto(id); }).filter(function(p) { return p && p.supportsArgo; });
+
+    if (candidates.length === 0) {
+      s.features.argo.targetProto = '';
+      box.innerHTML = '<div class="argo-empty-err">第 2 步尚未勾选任何支持 Argo 的协议（VMess+WS / VLESS+WS / XHTTP / gRPC）。请返回第 2 步勾选，或关闭 Argo 隧道开关。</div>';
+      if (hintEl) hintEl.textContent = '';
+      if (portInp) portInp.readOnly = false;
+      return;
+    }
+
+    var eligible = candidates.filter(function(p) { return !(argoType === 'temp' && p.argoFixedOnly); });
+    if (eligible.length === 0) {
+      s.features.argo.targetProto = '';
+      if (hintEl) hintEl.textContent = '说明：XHTTP 与 gRPC 必须使用 Cloudflare Zero Trust 固定隧道；TryCloudflare 临时隧道只支持 WebSocket（VMess+WS / VLESS+WS）。';
+    } else {
+      var cur = candidates.find(function(p) { return p.id === s.features.argo.targetProto; });
+      if (!cur || (argoType === 'temp' && cur.argoFixedOnly)) {
+        cur = eligible.find(function(p) {
+          var port = Number((s.protoConfig[p.id] || {}).port || p.defaultPort);
+          return port === Number(s.features.argo.port);
+        }) || eligible[0];
+        s.features.argo.targetProto = cur.id;
+      }
+      var syncedPort = Number((s.protoConfig[cur.id] || {}).port || cur.defaultPort);
+      s.features.argo.port = syncedPort;
+      if (portInp) { portInp.value = syncedPort; portInp.readOnly = true; }
+      if (hintEl) {
+        hintEl.textContent = argoType === 'temp'
+          ? '临时模式：XHTTP 与 gRPC 已被禁止选作临时隧道；已指定「' + cur.name + ' (:' + syncedPort + ')」自动脱 TLS 走临时隧道，其余节点保留 TLS。'
+          : '固定模式：已指定「' + cur.name + ' (:' + syncedPort + ')」自动脱 TLS 走固定隧道；其余勾选节点保留 TLS（可走数字域名 / CDN）。';
+      }
+    }
+
+    box.innerHTML = candidates.map(function(p) {
+      var locked = argoType === 'temp' && p.argoFixedOnly;
+      var checked = !locked && s.features.argo.targetProto === p.id;
+      var port = Number((s.protoConfig[p.id] || {}).port || p.defaultPort);
+      var tagHtml = p.argoFixedOnly
+        ? (locked ? '<span class="ptag" style="background:var(--rose-soft);color:var(--rose);">仅限固定 · 临时禁用</span>' : '<span class="ptag ptag-cdn">仅限固定隧道</span>')
+        : '<span class="ptag ptag-rec">支持临时 / 固定</span>';
+      return '<label class="radio-opt' + (locked ? ' disabled' : (checked ? ' selected-argo' : '')) + '">' +
+        '<input type="radio" name="argo-target" value="' + p.id + '"' + (checked ? ' checked' : '') + (locked ? ' disabled' : '') + '>' +
+        '<span><strong>' + p.name + '</strong> <code style="font-family:var(--font-mono);">:' + port + '</code> ' + tagHtml + '</span>' +
+      '</label>';
+    }).join('');
+
+    if (eligible.length === 0) {
+      box.innerHTML += '<div class="argo-empty-err">当前仅勾选了 XHTTP / gRPC（不支持临时隧道），请把上方模式切换为「固定隧道」，或回第 2 步加选 VMess+WS / VLESS+WS！</div>';
+      if (portInp) portInp.readOnly = false;
+    }
+
+    box.querySelectorAll('input[name="argo-target"]').forEach(function(r) {
+      r.addEventListener('change', function() {
+        AetherCore.readState();
+        renderArgoTargets();
+        Rail.render();
+      });
+    });
   }
 
   function renderProtoGrids() {
@@ -102,6 +170,7 @@ var UI = (function() {
         if (idx >= 0) AetherCore.state.selectedProtocols.splice(idx, 1);
         else AetherCore.state.selectedProtocols.push(p.id);
         card.classList.toggle('selected', idx < 0);
+        renderArgoTargets();
         Rail.render();
       });
       el.appendChild(card);
@@ -147,15 +216,18 @@ var UI = (function() {
         return '<div class="field"><label for="' + elemId + '">' + f.label + '</label>' + ctrl + '</div>';
       }).join('');
 
-      var hopHtml = '';
+      var extraNotes = [];
+      if (AetherCore.isArgoProto(p, cfg, AetherCore.state)) {
+        extraNotes.push('当前已绑定至 Argo 隧道承载节点（服务端已自动脱去 TLS，本地监听端口同步给 cloudflared）');
+      }
       if (p.supportsPortHop) {
         var hopOn = AetherCore.state.features.portHop.enabled;
         var hopRange = AetherCore.state.features.portHop.range || '20000-50000';
-        var hopNote = id === 'sb-hysteria2'
+        extraNotes.push(id === 'sb-hysteria2'
           ? (hopOn ? '已联动 UDP 端口跳跃 ' + hopRange + '（服务端 DNAT + 客户端 mport 原生支持）' : '提示：可在第 3 步开启 UDP 端口跳跃（随机或自定义范围，Hysteria2 全客户端支持）')
-          : (hopOn ? '已联动服务端 DNAT 跳跃 ' + hopRange + '（提示：客户端链接仅连主端口，部分客户端可能不支持）' : '提示：第 3 步支持为该 UDP 协议开启服务端 DNAT 跳跃（注意：部分客户端可能不支持）');
-        hopHtml = '<div class="cfg-note">' + hopNote + '</div>';
+          : (hopOn ? '已联动服务端 DNAT 跳跃 ' + hopRange + '（提示：客户端链接仅连主端口，部分客户端可能不支持）' : '提示：第 3 步支持为该 UDP 协议开启服务端 DNAT 跳跃（注意：部分客户端可能不支持）'));
       }
+      var hopHtml = extraNotes.length > 0 ? '<div class="cfg-note">' + extraNotes.join('<br>') + '</div>' : '';
 
       card.innerHTML =
         '<div class="cfg-hd"><div class="cfg-hd-left">' + AetherCore.icon(p.icon || 'layers') + '<span>' + p.name + '</span></div>' +
@@ -190,6 +262,7 @@ var UI = (function() {
         AetherCore.state.selectedProtocols = AetherCore.state.selectedProtocols.filter(function(x) { return x !== pid; });
         renderProtoGrids();
         renderConfigPanels();
+        renderArgoTargets();
         Rail.render();
         AetherCore.toast('已关闭节点: ' + (p ? p.name : pid));
       });
@@ -203,6 +276,7 @@ var UI = (function() {
         AetherCore.state.protoConfig[pid].port = np;
         var input = document.getElementById('pc-' + pid + '-port');
         if (input) input.value = np;
+        renderArgoTargets();
         Rail.render();
       });
     });
@@ -219,7 +293,7 @@ var UI = (function() {
     });
 
     container.querySelectorAll('input, select').forEach(function(el) {
-      el.addEventListener('change', function() { AetherCore.readState(); Rail.render(); });
+      el.addEventListener('change', function() { AetherCore.readState(); renderArgoTargets(); Rail.render(); });
     });
   }
 
@@ -230,6 +304,7 @@ var UI = (function() {
   return {
     syncFormFromState: syncFormFromState,
     renderProtoGrids: renderProtoGrids,
+    renderArgoTargets: renderArgoTargets,
     renderConfigPanels: renderConfigPanels,
     toggleSection: toggleSection,
     switchCertType: switchCertType,

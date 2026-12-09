@@ -42,6 +42,7 @@
           enabled: false,
           type: 'temp',
           protocol: 'http2',
+          targetProto: '',
           domain: '',
           token: '',
           port: 8880
@@ -104,7 +105,7 @@
       selectedProtocols: ['sb-vmess-ws'],
       protoConfig: { 'sb-vmess-ws': { port: 8880 } },
       warp: { enabled: false },
-      argo: { enabled: true, type: 'temp', protocol: 'http2', port: 8880 },
+      argo: { enabled: true, type: 'temp', protocol: 'http2', targetProto: 'sb-vmess-ws', port: 8880 },
       portHop: { enabled: false },
       cert: { type: 'selfsign' }
     }
@@ -168,11 +169,25 @@
     s.features.argo.enabled = chk('f-argo-en', false);
     s.features.argo.type = rad('argo-type', 'temp');
     s.features.argo.protocol = rad('argo-proto', 'http2');
+    var argoTargetEl = document.querySelector('input[name="argo-target"]:checked');
+    if (argoTargetEl) {
+      s.features.argo.targetProto = argoTargetEl.value;
+    } else if (s.features.argo.targetProto && s.selectedProtocols.indexOf(s.features.argo.targetProto) < 0) {
+      s.features.argo.targetProto = '';
+    }
     s.features.argo.domain = val('f-argo-domain', '');
     var rawTok = val('f-argo-token', '');
     var tokM = /eyJ[A-Za-z0-9_-]{30,}/.exec(rawTok);
     s.features.argo.token = tokM ? tokM[0] : rawTok;
-    s.features.argo.port = parseInt(val('f-argo-port', '8880'), 10) || 8880;
+    var tp = s.features.argo.targetProto && AC.getProto(s.features.argo.targetProto);
+    if (tp && s.selectedProtocols.indexOf(tp.id) >= 0) {
+      var tpPort = Number((s.protoConfig[tp.id] && s.protoConfig[tp.id].port) || tp.defaultPort);
+      s.features.argo.port = tpPort;
+      var portInput = document.getElementById('f-argo-port');
+      if (portInput) portInput.value = tpPort;
+    } else {
+      s.features.argo.port = parseInt(val('f-argo-port', '8880'), 10) || 8880;
+    }
 
     s.features.portHop.enabled = chk('f-porthop-en', false);
     s.features.portHop.range = val('f-porthop-range', '20000-50000') || '20000-50000';

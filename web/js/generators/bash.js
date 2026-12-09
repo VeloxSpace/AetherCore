@@ -259,7 +259,7 @@
           var p = AC.getProto(id);
           if (!p) return;
           var port = Number((state.protoConfig[id] || {}).port || p.defaultPort);
-          var isArgoLocal = p.supportsArgo && state.features.argo.enabled && port === Number(state.features.argo.port);
+          var isArgoLocal = AC.isArgoProto(p, state.protoConfig[id] || {}, state);
           if (isArgoLocal) return;
           lines.push('echo "' + port + '/tcp" >> "${AC_DIR}/opened_ports.txt"; echo "' + port + '/udp" >> "${AC_DIR}/opened_ports.txt"');
           lines.push('(ufw allow ' + port + '/tcp && ufw allow ' + port + '/udp) 2>/dev/null || (firewall-cmd --permanent --add-port=' + port + '/tcp --add-port=' + port + '/udp) 2>/dev/null || true');

@@ -71,6 +71,14 @@
   background: var(--bg-page); cursor: pointer; font-size: 0.82rem; color: var(--text-primary);
 }
 .radio-opt:hover { border-color: var(--border-strong); }
+.radio-opt.disabled { opacity: 0.52; cursor: not-allowed; background: var(--bg-subtle); }
+.radio-opt.disabled:hover { border-color: var(--border); }
+.radio-opt.selected-argo { border-color: var(--accent); background: var(--accent-soft); }
+.argo-empty-err {
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  border: 1px solid rgba(220, 38, 38, 0.35); background: var(--rose-soft);
+  color: var(--rose); font-size: 0.8rem; line-height: 1.45;
+}
 .radio-opt input { margin-top: 3px; accent-color: var(--accent); }
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .chip-opt {

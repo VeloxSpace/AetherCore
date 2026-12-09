@@ -2,6 +2,10 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
+## [1.4.0] - 2026-12-10
+
+- **Explicit Argo Target Selector & Strict Wizard Gate**: Replaced implicit port-matching guesswork with an explicit single-select target protocol picker inside Step 3 (`#argo-target-list`) synced directly to `#f-argo-port`. When **Temp Tunnel** is chosen, XHTTP and gRPC are physically disabled and blocked with inline guidance; under **Fixed Tunnel**, users can pick any WS/XHTTP/gRPC node while unselected nodes automatically retain TLS. Added Step 3 -> 4/5 validation blocking so red errors prevent advancing until fixed.
+
 ## [1.3.2] - 2026-12-09
 
 - **Temp Argo Guard for XHTTP & gRPC**: Marked `xr-xhttp-tls` and `xr-vless-grpc` as `argoFixedOnly` and added validation blocking Temp Argo (`trycloudflare.com`) on those ports, clearly explaining single-instance Argo routing limits.

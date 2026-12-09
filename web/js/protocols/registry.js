@@ -34,13 +34,33 @@
 
   AC.nodeLabel = function(state, suffix) { return ((state && state.nodePrefix) || 'Aether') + '-' + suffix; };
 
+  AC.getArgoPort = function(state) {
+    var s = state || AC.state;
+    var tpId = s.features && s.features.argo && s.features.argo.targetProto;
+    if (tpId && (s.selectedProtocols || []).indexOf(tpId) >= 0) {
+      var tp = AC.getProto(tpId);
+      if (tp) return Number(((s.protoConfig && s.protoConfig[tpId]) || {}).port || tp.defaultPort);
+    }
+    return Number((s.features && s.features.argo && s.features.argo.port) || 8880);
+  };
+
+  AC.isArgoProto = function(proto, cfg, state) {
+    var s = state || AC.state;
+    if (!proto || !proto.supportsArgo || !s.features || !s.features.argo || !s.features.argo.enabled) return false;
+    var tpId = s.features.argo.targetProto;
+    if (tpId && (s.selectedProtocols || []).indexOf(tpId) >= 0) {
+      return proto.id === tpId;
+    }
+    return Number((cfg && cfg.port) || proto.defaultPort) === Number(s.features.argo.port);
+  };
+
   AC.isBehindArgoOrCdn = function(proto, cfg, state) {
-    if (proto.supportsArgo && state.features.argo.enabled && Number(cfg.port) === Number(state.features.argo.port)) return true;
+    if (AC.isArgoProto(proto, cfg, state)) return true;
     return Boolean(proto.supportsCDN && state.cdnIp);
   };
 
   AC.clientHostFor = function(proto, cfg, state) {
-    if (proto.supportsArgo && state.features.argo.enabled && Number(cfg.port || proto.defaultPort) === Number(state.features.argo.port)) {
+    if (AC.isArgoProto(proto, cfg, state)) {
       if (state.cdnIp) return state.cdnIp;
       if (state.features.argo.type === 'fixed' && state.features.argo.domain) return state.features.argo.domain;
       return '__ARGO_DOMAIN__';
@@ -50,7 +70,7 @@
   };
 
   AC.clientSniFor = function(proto, cfg, state) {
-    if (proto.supportsArgo && state.features.argo.enabled && Number(cfg.port || proto.defaultPort) === Number(state.features.argo.port)) {
+    if (AC.isArgoProto(proto, cfg, state)) {
       if (state.features.argo.type === 'fixed' && state.features.argo.domain) return state.features.argo.domain;
       return '__ARGO_DOMAIN__';
     }
@@ -58,7 +78,7 @@
   };
 
   AC.clientPortFor = function(proto, cfg, state) {
-    if (proto.supportsArgo && state.features.argo.enabled && Number(cfg.port || proto.defaultPort) === Number(state.features.argo.port)) return 443;
+    if (AC.isArgoProto(proto, cfg, state)) return 443;
     if (proto.supportsCDN && state.cdnIp) return 443;
     return Number(cfg.port || proto.defaultPort);
   };
