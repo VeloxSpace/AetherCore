@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const ROOT = path.resolve(import.meta.dirname, '..');
+const JS_DIR = path.join(ROOT, 'web', 'js');
+
+for (const rel of [
+  'icons.js', 'state.js', 'utils.js', 'validator.js',
+  'protocols/registry.js', 'protocols/xray-protos.js', 'protocols/singbox-protos.js',
+  'features/kernel.js', 'features/cert.js', 'features/warp.js', 'features/argo.js', 'features/port-hop.js',
+  'generators/cmdline.js', 'generators/node-links.js', 'generators/clash.js',
+  'generators/singbox-sub.js', 'generators/aggregate.js', 'generators/bash.js'
+]) {
+  require(path.join(JS_DIR, rel));
+}
+
+const AC = global.AetherCore;
+
+function lintBashScript(script, label) {
+  const lines = script.split(/\r?\n/);
+  assert.ok(lines[0].startsWith('#!/'), `${label}: missing shebang`);
+  const openHeredocs = [];
+  for (const line of lines) {
+    if (openHeredocs.length > 0) {
+      if (line === openHeredocs[openHeredocs.length - 1]) openHeredocs.pop();
+      continue;
+    }
+    const hd = /<<-?\s*['"]?([A-Za-z0-9_]+)['"]?\s*$/.exec(line);
+    if (hd) openHeredocs.push(hd[1]);
+  }
+  assert.equal(openHeredocs.length, 0, `${label}: unclosed heredoc(s): ${openHeredocs.join(', ')}`);
+  assert.ok(!script.includes('warp-svc'), `${label}: warp-svc daemon must not be installed`);
+}
+
+// 1. Zero Emoji check across web UI files
+const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+for (const rel of ['web/index.html', 'web/css/main.css', 'web/js/ui.js', 'web/js/wizard.js', 'web/js/icons.js', 'web/js/protocols/xray-protos.js', 'web/js/protocols/singbox-protos.js']) {
+  const txt = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  assert.ok(!emojiRe.test(txt), `Unexpected emoji found in ${rel}`);
+}
+
+// 2. Protocol count
+assert.equal(AC.protocols.length, 17, 'Expected 17 total protocols');
+assert.equal(AC.getProtosByCore('xray').length, 9, 'Expected 9 Xray protocols');
+assert.equal(AC.getProtosByCore('singbox').length, 8, 'Expected 8 Sing-box protocols');
+
+// 3. Presets
+for (const presetKey of Object.keys(AC.presets)) {
+  AC.state = AC.defaultState();
+  AC.applyPreset(presetKey);
+  AC.state.serverIp = '203.0.113.10';
+  if (presetKey === 'cdn') {
+    AC.state.domain = 'cdn.example.com';
+    AC.state.features.cert.cfToken = 'dummy-token';
+  }
+  const diag = AC.validate(AC.state);
+  assert.equal(diag.errors.length, 0, `Preset ${presetKey} failed: ${diag.errors.join('; ')}`);
+
+  const script = AC.generators.bash.generate(AC.state);
+  lintBashScript(script, `preset-${presetKey}`);
+  const sbClient = JSON.parse(AC.generators.singboxSub.generate(AC.state));
+  assert.ok(!JSON.stringify(sbClient).includes('WARP_PRIVATE_KEY_PLACEHOLDER'));
+  assert.ok(Buffer.from(AC.generators.aggregate.generate(AC.state), 'base64').toString('utf8').length > 10);
+}
+
+// 4. All 17 combined + Native WARP + Hysteria2 port hop
+AC.state = AC.defaultState();
+AC.state.serverIp = '198.51.100.42';
+AC.state.domain = 'node.example.com';
+AC.state.selectedProtocols = AC.protocols.map((p) => p.id);
+AC.state.features.warp.enabled = true;
+AC.state.features.warp.mode = 'ai_stream';
+AC.state.features.warp.extraTiktok = true;
+AC.state.features.warp.customDomains = 'ipinfo.io,reddit.com';
+AC.state.features.portHop.enabled = true;
+AC.state.features.portHop.range = '20000-50000';
+AC.state.features.argo.enabled = true;
+AC.state.features.argo.port = 8880;
+
+assert.equal(AC.validate(AC.state).errors.length, 0);
+const xrSrv = AC.generators.bash.buildXrayServerConfig(AC.state);
+assert.equal(xrSrv.inbounds.length, 9);
+assert.ok(xrSrv.outbounds.some((o) => o.tag === 'warp' && o.protocol === 'wireguard'));
+assert.ok(xrSrv.routing.rules.some((r) => r.outboundTag === 'warp' && r.domain.includes('domain:openai.com')));
+
+const sbSrv = AC.generators.bash.buildSingboxServerConfig(AC.state);
+assert.equal(sbSrv.inbounds.length, 8);
+assert.equal(sbSrv.endpoints.length, 1);
+assert.equal(sbSrv.endpoints[0].type, 'wireguard');
+assert.equal(sbSrv.inbounds.find((i) => i.tag === 'sb-hysteria2').listen, '::');
+assert.equal(sbSrv.inbounds.find((i) => i.tag === 'sb-hysteria2').listen_port, 8443);
+
+const allSh = AC.generators.bash.generate(AC.state);
+lintBashScript(allSh, 'all-17');
+
+// 5. All WARP modes
+for (const mode of ['ai_stream', 'ai_only', 'ipv4_warp', 'ipv6_warp', 'all', 'custom']) {
+  AC.state.features.warp.mode = mode;
+  AC.state.features.warp.customDomains = 'example.org';
+  const sb = AC.generators.bash.buildSingboxServerConfig(AC.state);
+  const xr = AC.generators.bash.buildXrayServerConfig(AC.state);
+  if (mode === 'all') {
+    assert.equal(sb.route.final, 'warp-out');
+    assert.ok(xr.routing.rules.some((r) => r.outboundTag === 'warp' && r.network === 'tcp,udp'));
+  } else if (mode === 'ipv4_warp') {
+    assert.ok(sb.route.rules.some((r) => r.ip_cidr && r.ip_cidr.includes('0.0.0.0/0')));
+  } else if (mode === 'ipv6_warp') {
+    assert.ok(sb.route.rules.some((r) => r.ip_cidr && r.ip_cidr.includes('::/0')));
+  } else {
+    assert.ok(sb.route.rules.some((r) => r.outbound === 'warp-out' && r.domain_suffix.length > 0));
+  }
+}
+
+// 6. Round-trip command import & argosbx import
+const cmd = AC.generators.cmdline.generate(AC.state);
+AC.state = AC.defaultState();
+assert.equal(AC.generators.cmdline.importCommand(cmd).ok, true);
+assert.equal(AC.state.selectedProtocols.length, 17);
+assert.equal(AC.state.features.warp.enabled, true);
+
+const impArgo = AC.generators.cmdline.importCommand('vlpt="20001" hypt="20002" warp="s" uuid="3d9780c6-446c-4ee5-8835-19f3823ac99b" sub="y" bash <(curl -Ls https://raw.githubusercontent.com/yonggekkk/argosbx/main/argosbx.sh)');
+assert.equal(impArgo.ok, true);
+assert.deepEqual(AC.state.selectedProtocols, ['xr-vless-reality', 'sb-hysteria2']);
+
+// 7. Static script lint
+lintBashScript(fs.readFileSync(path.join(ROOT, 'install.sh'), 'utf8'), 'install.sh');
+lintBashScript(fs.readFileSync(path.join(ROOT, 'server', 'aether-cli.sh'), 'utf8'), 'aether-cli.sh');
+
+console.log('AETHERCORE ALL TESTS PASSED (zero-emoji UI, 17 protocols, 4 presets, 6 WARP modes, round-trip import)');

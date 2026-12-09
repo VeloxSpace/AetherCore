@@ -1,0 +1,198 @@
+/* ======================================================
+   AetherCore — Global State & Smart Presets
+   ====================================================== */
+(function(root) {
+  var AC = root.AetherCore = root.AetherCore || {};
+
+  AC.defaultState = function() {
+    return {
+      step: 1,
+      preset: '',
+      serverIp: '',
+      domain: '',
+      cdnIp: '',
+      nodePrefix: 'Aether',
+      xrayVersion: 'latest',
+      singboxVersion: 'latest',
+      ipMode: 'auto',
+      repoSlug: 'VeloxSpace/AetherCore',
+      bbr: true,
+      firewall: true,
+      dlTool: 'curl',
+      shortcut: '',
+
+      selectedProtocols: ['xr-vless-reality', 'sb-hysteria2'],
+      protoConfig: {},
+
+      features: {
+        warp: {
+          enabled: false,
+          mode: 'ai_stream',
+          extraGoogle: false,
+          extraTiktok: false,
+          extraSpotify: false,
+          customDomains: '',
+          endpoint: 'engage.cloudflareclient.com:2408'
+        },
+        argo: {
+          enabled: false,
+          type: 'temp',
+          domain: '',
+          token: '',
+          port: 8880
+        },
+        portHop: {
+          enabled: false,
+          range: '20000-50000'
+        },
+        cert: {
+          type: 'selfsign',
+          email: '',
+          provider: 'http',
+          cfToken: '',
+          aliKey: '',
+          aliSecret: '',
+          certPath: '',
+          keyPath: ''
+        },
+        sub: {
+          enabled: true,
+          port: 25500,
+          token: ''
+        }
+      }
+    };
+  };
+
+  AC.state = AC.defaultState();
+
+  AC.presets = {
+    stealth: {
+      name: '无域名 · 极简抗封锁',
+      selectedProtocols: ['xr-vless-reality', 'sb-hysteria2'],
+      protoConfig: { 'xr-vless-reality': { port: 443 }, 'sb-hysteria2': { port: 8443 } },
+      warp: { enabled: false },
+      argo: { enabled: false },
+      portHop: { enabled: true, range: '20000-50000' },
+      cert: { type: 'selfsign' }
+    },
+    ai_warp: {
+      name: 'AI / 流媒体 · 原生 WARP 分流',
+      selectedProtocols: ['xr-vless-reality', 'sb-hysteria2'],
+      protoConfig: { 'xr-vless-reality': { port: 443 }, 'sb-hysteria2': { port: 8443 } },
+      warp: { enabled: true, mode: 'ai_stream', extraGoogle: false, extraTiktok: true, extraSpotify: false },
+      argo: { enabled: false },
+      portHop: { enabled: true, range: '20000-50000' },
+      cert: { type: 'selfsign' }
+    },
+    cdn: {
+      name: '有域名 · Cloudflare CDN 优选',
+      selectedProtocols: ['xr-xhttp-tls', 'xr-vmess-ws'],
+      protoConfig: { 'xr-xhttp-tls': { port: 443 }, 'xr-vmess-ws': { port: 2053 } },
+      warp: { enabled: false },
+      argo: { enabled: false },
+      portHop: { enabled: false },
+      cert: { type: 'acme', provider: 'cf' }
+    },
+    argo: {
+      name: '免端口 · Argo 隧道救急',
+      selectedProtocols: ['sb-vmess-ws', 'xr-vless-ws'],
+      protoConfig: { 'sb-vmess-ws': { port: 8880 }, 'xr-vless-ws': { port: 8881 } },
+      warp: { enabled: false },
+      argo: { enabled: true, type: 'temp', port: 8880 },
+      portHop: { enabled: false },
+      cert: { type: 'selfsign' }
+    }
+  };
+
+  AC.applyPreset = function(key) {
+    var p = AC.presets[key];
+    if (!p) return false;
+    var s = AC.state;
+    s.preset = key;
+    s.selectedProtocols = p.selectedProtocols.slice();
+    s.protoConfig = Object.assign({}, s.protoConfig, JSON.parse(JSON.stringify(p.protoConfig || {})));
+    if (p.warp) Object.assign(s.features.warp, p.warp);
+    if (p.argo) Object.assign(s.features.argo, p.argo);
+    if (p.portHop) Object.assign(s.features.portHop, p.portHop);
+    if (p.cert) Object.assign(s.features.cert, p.cert);
+    return true;
+  };
+
+  AC.getProto = function(id) {
+    return (AC.protocols || []).find(function(p) { return p.id === id; });
+  };
+
+  AC.effectiveHost = function(state) {
+    var s = state || AC.state;
+    return s.cdnIp || s.domain || s.serverIp || 'VPS_IP';
+  };
+
+  AC.directHost = function(state) {
+    var s = state || AC.state;
+    return s.domain || s.serverIp || 'VPS_IP';
+  };
+
+  AC.readState = function() {
+    if (typeof document === 'undefined') return AC.state;
+    var s = AC.state;
+    var val = function(id, def) { var el = document.getElementById(id); return el ? el.value.trim() : def; };
+    var chk = function(id, def) { var el = document.getElementById(id); return el ? !!el.checked : def; };
+    var rad = function(name, def) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : def; };
+
+    s.serverIp = val('f-server-ip', '');
+    s.domain = val('f-domain', '');
+    s.cdnIp = val('f-cdn-ip', '');
+    s.nodePrefix = val('f-node-prefix', 'Aether') || 'Aether';
+    s.xrayVersion = val('f-xray-ver', 'latest') || 'latest';
+    s.singboxVersion = val('f-singbox-ver', 'latest') || 'latest';
+    s.ipMode = val('f-ip-mode', 'auto') || 'auto';
+    s.repoSlug = val('f-repo-slug', 'VeloxSpace/AetherCore') || 'VeloxSpace/AetherCore';
+    s.bbr = chk('f-bbr', true);
+    s.firewall = chk('f-firewall', true);
+
+    s.features.warp.enabled = chk('f-warp-en', false);
+    s.features.warp.mode = rad('warp-mode', 'ai_stream');
+    s.features.warp.extraGoogle = chk('f-warp-google', false);
+    s.features.warp.extraTiktok = chk('f-warp-tiktok', false);
+    s.features.warp.extraSpotify = chk('f-warp-spotify', false);
+    s.features.warp.customDomains = val('f-warp-custom', '');
+    s.features.warp.endpoint = val('f-warp-endpoint', 'engage.cloudflareclient.com:2408') || 'engage.cloudflareclient.com:2408';
+
+    s.features.argo.enabled = chk('f-argo-en', false);
+    s.features.argo.type = rad('argo-type', 'temp');
+    s.features.argo.domain = val('f-argo-domain', '');
+    s.features.argo.token = val('f-argo-token', '');
+    s.features.argo.port = parseInt(val('f-argo-port', '8880'), 10) || 8880;
+
+    s.features.portHop.enabled = chk('f-porthop-en', false);
+    s.features.portHop.range = val('f-porthop-range', '20000-50000') || '20000-50000';
+
+    s.features.cert.type = rad('cert-type', 'selfsign');
+    s.features.cert.email = val('f-cert-email', '');
+    s.features.cert.provider = val('f-cert-provider', 'http');
+    s.features.cert.cfToken = val('f-cf-token', '');
+    s.features.cert.aliKey = val('f-ali-key', '');
+    s.features.cert.aliSecret = val('f-ali-secret', '');
+    s.features.cert.certPath = val('f-cert-path', '');
+    s.features.cert.keyPath = val('f-key-path', '');
+
+    s.features.sub.enabled = chk('f-sub-en', true);
+    s.features.sub.port = parseInt(val('f-sub-port', '25500'), 10) || 25500;
+    s.features.sub.token = val('f-sub-token', '');
+
+    s.selectedProtocols.forEach(function(id) {
+      var p = AC.getProto(id);
+      if (!p) return;
+      s.protoConfig[id] = s.protoConfig[id] || {};
+      (p.fields || []).forEach(function(f) {
+        var el = document.getElementById('pc-' + id + '-' + f.id);
+        if (el) {
+          s.protoConfig[id][f.id] = f.type === 'number' ? (parseInt(el.value, 10) || f.default) : el.value.trim();
+        }
+      });
+    });
+
+    return s;
+  };
+})(typeof window !== 'undefined' ? window : global);

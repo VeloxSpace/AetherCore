@@ -1,0 +1,80 @@
+/* ======================================================
+   AetherCore — Clash Meta / Mihomo YAML Generator
+   ====================================================== */
+(function(root) {
+  var AC = root.AetherCore = root.AetherCore || {};
+  AC.generators = AC.generators || {};
+
+  function yamlVal(v) {
+    if (v === null || v === undefined) return 'null';
+    if (typeof v === 'boolean') return v ? 'true' : 'false';
+    if (typeof v === 'number') return String(v);
+    if (Array.isArray(v)) return '[' + v.map(function(x) { return JSON.stringify(x); }).join(', ') + ']';
+    if (typeof v === 'object') return JSON.stringify(v);
+    var s = String(v);
+    return /[\s:#\[\]{},'"&*?|<>=!%@`]/.test(s) || s === '' ? JSON.stringify(s) : s;
+  }
+
+  function proxyToYaml(obj) {
+    var lines = [], first = true;
+    Object.keys(obj).forEach(function(k) {
+      if (obj[k] === undefined) return;
+      lines.push((first ? '  - ' : '    ') + k + ': ' + yamlVal(obj[k]));
+      first = false;
+    });
+    return lines.join('\n');
+  }
+
+  AC.generators.clash = {
+    generate: function(state) {
+      AC.ensureAllProtoDefaults(state);
+      var proxies = [];
+      state.selectedProtocols.forEach(function(id) {
+        var p = AC.getProto(id);
+        if (!p || typeof p.buildClash !== 'function') return;
+        var item = p.buildClash(state.protoConfig[id] || {}, state);
+        if (item) proxies.push(item);
+      });
+      if (proxies.length === 0) {
+        return '# 当前所选协议暂无 Clash Meta 原生支持（如 XHTTP / Naive），请使用“节点链接”或 Xray/v2rayN 客户端。';
+      }
+      var names = proxies.map(function(p) { return '      - ' + JSON.stringify(p.name); });
+      var lines = [
+        '# AetherCore — Clash Meta / Mihomo 配置',
+        'mixed-port: 7890',
+        'allow-lan: true',
+        'mode: rule',
+        'log-level: info',
+        'ipv6: true',
+        '',
+        'proxies:'
+      ];
+      proxies.forEach(function(p) { lines.push(proxyToYaml(p)); });
+      lines = lines.concat([
+        '',
+        'proxy-groups:',
+        '  - name: "Proxy"',
+        '    type: select',
+        '    proxies:',
+        '      - "Auto"',
+        '      - DIRECT'
+      ], names, [
+        '',
+        '  - name: "Auto"',
+        '    type: url-test',
+        '    url: http://www.gstatic.com/generate_204',
+        '    interval: 300',
+        '    tolerance: 50',
+        '    proxies:'
+      ], names, [
+        '',
+        'rules:',
+        '  - GEOIP,private,DIRECT,no-resolve',
+        '  - GEOSITE,cn,DIRECT',
+        '  - GEOIP,CN,DIRECT,no-resolve',
+        '  - MATCH,Proxy'
+      ]);
+      return lines.join('\n');
+    }
+  };
+})(typeof window !== 'undefined' ? window : global);

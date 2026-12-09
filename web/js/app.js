@@ -1,0 +1,142 @@
+/* ======================================================
+   AetherCore — App Entrypoint
+   ====================================================== */
+document.addEventListener('DOMContentLoaded', function() {
+  UI.initTheme();
+  UI.hydrateIcons();
+  UI.syncFormFromState();
+
+  document.getElementById('btn-theme-toggle').addEventListener('click', UI.toggleTheme);
+
+  document.querySelectorAll('.preset-card').forEach(function(card) {
+    card.addEventListener('click', function() {
+      AetherCore.applyPreset(card.dataset.preset);
+      UI.syncFormFromState();
+      AetherCore.toast('已应用模板：' + AetherCore.presets[card.dataset.preset].name);
+    });
+  });
+
+  document.getElementById('btn-import-cmd').addEventListener('click', function() {
+    var input = document.getElementById('f-import-cmd').value;
+    var res = AetherCore.generators.cmdline.importCommand(input);
+    if (res.ok) {
+      UI.syncFormFromState();
+      AetherCore.toast('已从 ' + res.source + ' 还原配置');
+    } else {
+      AetherCore.toast(res.error, true);
+    }
+  });
+
+  document.getElementById('btn-reset-all').addEventListener('click', function() {
+    AetherCore.state = AetherCore.defaultState();
+    document.getElementById('f-import-cmd').value = '';
+    UI.syncFormFromState();
+    AetherCore.toast('已重置为默认配置');
+  });
+
+  document.querySelectorAll('.step-tab').forEach(function(el) {
+    el.addEventListener('click', function() { Wizard.go(Number(el.dataset.step)); });
+  });
+  document.getElementById('btn-prev').addEventListener('click', Wizard.prev);
+  document.getElementById('btn-next').addEventListener('click', Wizard.next);
+  document.getElementById('btn-generate').addEventListener('click', Wizard.generate);
+  document.getElementById('btn-rail-gen').addEventListener('click', function() { Wizard.go(5); });
+
+  document.getElementById('f-warp-en').addEventListener('change', function(e) {
+    UI.toggleSection('warp-opts', e.target.checked);
+    AetherCore.readState();
+    UI.renderRailAndDiagnostics();
+  });
+  document.getElementById('f-argo-en').addEventListener('change', function(e) {
+    UI.toggleSection('argo-opts', e.target.checked);
+    AetherCore.readState();
+    UI.renderRailAndDiagnostics();
+  });
+  document.querySelectorAll('input[name="argo-type"]').forEach(function(r) {
+    r.addEventListener('change', function(e) {
+      UI.toggleSection('argo-fixed-opts', e.target.value === 'fixed');
+      AetherCore.readState();
+      UI.renderRailAndDiagnostics();
+    });
+  });
+  document.getElementById('f-porthop-en').addEventListener('change', function(e) {
+    UI.toggleSection('porthop-opts', e.target.checked);
+    AetherCore.readState();
+    UI.renderRailAndDiagnostics();
+  });
+  document.querySelectorAll('input[name="cert-type"]').forEach(function(r) {
+    r.addEventListener('change', function(e) {
+      UI.switchCertType(e.target.value);
+      AetherCore.readState();
+      UI.renderRailAndDiagnostics();
+    });
+  });
+  document.getElementById('f-cert-provider').addEventListener('change', function(e) {
+    UI.switchCertProvider(e.target.value);
+    AetherCore.readState();
+    UI.renderRailAndDiagnostics();
+  });
+  document.getElementById('f-sub-en').addEventListener('change', function(e) {
+    UI.toggleSection('sub-opts', e.target.checked);
+    AetherCore.readState();
+    UI.renderRailAndDiagnostics();
+  });
+
+  document.querySelectorAll('#step-1 input, #step-1 select, #step-3 input, #step-3 select').forEach(function(el) {
+    el.addEventListener('change', function() {
+      AetherCore.readState();
+      UI.renderRailAndDiagnostics();
+    });
+  });
+
+  document.querySelectorAll('.out-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.out-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.out-panel').forEach(function(p) { p.classList.remove('active'); });
+      tab.classList.add('active');
+      var panel = document.getElementById('out-' + tab.dataset.tab);
+      if (panel) panel.classList.add('active');
+    });
+  });
+
+  document.getElementById('btn-toggle-dl').addEventListener('click', function() {
+    AetherCore.state.dlTool = AetherCore.state.dlTool === 'curl' ? 'wget' : 'curl';
+    Wizard.renderCmdline();
+  });
+  document.querySelectorAll('.sc-btn').forEach(function(chip) {
+    chip.addEventListener('click', function() {
+      document.querySelectorAll('.sc-btn').forEach(function(c) { c.classList.remove('active'); });
+      chip.classList.add('active');
+      AetherCore.state.shortcut = chip.dataset.sc;
+      Wizard.renderCmdline();
+    });
+  });
+  document.getElementById('btn-copy-cmdline').addEventListener('click', function() {
+    AetherCore.copyText(document.getElementById('out-cmdline-box').textContent, '一行命令');
+  });
+  document.getElementById('btn-copy-script').addEventListener('click', function() {
+    AetherCore.copyText(document.getElementById('out-script-content').value, '安装脚本');
+  });
+  document.getElementById('btn-dl-script').addEventListener('click', function() {
+    AetherCore.downloadFile('aethercore-setup.sh', document.getElementById('out-script-content').value);
+  });
+  document.getElementById('btn-copy-all-nodes').addEventListener('click', function() {
+    var all = AetherCore.generators.nodeLinks.generate(AetherCore.state).map(function(x) { return x.link; }).join('\n');
+    AetherCore.copyText(all, '全部节点链接');
+  });
+  document.getElementById('btn-copy-clash').addEventListener('click', function() {
+    AetherCore.copyText(document.getElementById('out-clash-content').value, 'Clash 配置');
+  });
+  document.getElementById('btn-dl-clash').addEventListener('click', function() {
+    AetherCore.downloadFile('clash.yaml', document.getElementById('out-clash-content').value);
+  });
+  document.getElementById('btn-copy-sb').addEventListener('click', function() {
+    AetherCore.copyText(document.getElementById('out-singbox-content').value, 'Sing-box 配置');
+  });
+  document.getElementById('btn-dl-sb').addEventListener('click', function() {
+    AetherCore.downloadFile('singbox-client.json', document.getElementById('out-singbox-content').value);
+  });
+  document.getElementById('btn-copy-agg').addEventListener('click', function() {
+    AetherCore.copyText(document.getElementById('out-agg-content').value, 'Base64 订阅');
+  });
+});
