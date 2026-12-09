@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AetherCore — 双核节点编排与原生 WARP 分流控制台</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpolygon points='16,5 26,10.5 26,21.5 16,27 6,21.5 6,10.5' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3Cpath d='M16 5v22M6 10.5l10 5.5 10-5.5M6 21.5l10-5.5 10 5.5' fill='none' stroke='%23fff' stroke-width='1.4' stroke-opacity='0.75'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/tokens.css?v=1.2.0">
-<link rel="stylesheet" href="css/layout.css?v=1.2.0">
-<link rel="stylesheet" href="css/components.css?v=1.2.0">
+<link rel="stylesheet" href="css/tokens.css?v=1.3.0">
+<link rel="stylesheet" href="css/layout.css?v=1.3.0">
+<link rel="stylesheet" href="css/components.css?v=1.3.0">
 </head>
 <body>
 
@@ -40,7 +40,7 @@
 <nav class="stepper-bar">
   <div class="stepper-inner">
     <button type="button" class="step-tab active" data-step="1"><span class="step-num">1</span>场景与环境</button>
-    <button type="button" class="step-tab" data-step="2"><span class="step-num">2</span>协议矩阵 (17)</button>
+    <button type="button" class="step-tab" data-step="2"><span class="step-num">2</span>协议矩阵 (18)</button>
     <button type="button" class="step-tab" data-step="3"><span class="step-num">3</span>原生 WARP 与特性</button>
     <button type="button" class="step-tab" data-step="4"><span class="step-num">4</span>节点参数</button>
     <button type="button" class="step-tab" data-step="5"><span class="step-num">5</span>命令与订阅</button>
@@ -176,13 +176,13 @@
     <!-- STEP 2 -->
     <section id="step-2" class="step-panel">
       <div class="section-head">
-        <h1>选择代理协议（共 17 种）</h1>
+        <h1>选择代理协议（共 18 种）</h1>
         <p>同内核的多协议自动合并为单一配置文件与单一进程运行，共享原生 WARP 分流规则</p>
       </div>
 
       <div class="core-group">
         <div class="core-header">
-          <div class="core-title"><span class="core-badge core-xray">Xray-core</span><span>9 种入站协议</span></div>
+          <div class="core-title"><span class="core-badge core-xray">Xray-core</span><span>10 种入站协议</span></div>
         </div>
         <div class="proto-grid" id="proto-grid-xray"></div>
       </div>
@@ -294,7 +294,7 @@
             <div class="field"><label>Argo Tunnel Token</label><input type="text" id="f-argo-token" class="input" placeholder="eyJhIjoi..."></div>
           </div>
           <div class="field">
-            <label>本地反代目标端口（需匹配所选 WS / XHTTP 协议端口）</label>
+            <label>本地反代目标端口（需匹配所选 WS / XHTTP / gRPC 协议端口）</label>
             <input type="number" id="f-argo-port" class="input input-sm" value="8880">
           </div>
         </div>
@@ -304,15 +304,19 @@
         <div class="feature-hd">
           <div class="feature-ico" data-icon="shuffle"></div>
           <div class="feature-meta">
-            <div class="feature-title">UDP 端口跳跃（Hysteria2 原生跳跃 / TUIC 服务端 DNAT）</div>
-            <div class="feature-sub">Hysteria2 客户端与服务端均支持多端口跳跃 (mport)；TUIC 服务端可设 DNAT 重定向，客户端链接仅连主端口</div>
+            <div class="feature-title">UDP 端口跳跃（Hysteria2 / TUIC / XHTTP-UDP 服务端 DNAT）</div>
+            <div class="feature-sub">服务端统一注入 DNAT 跳跃转发；Hysteria2 全客户端原生支持 mport 跳跃，TUIC / XHTTP-UDP 客户端仅直连主端口（部分客户端可能不支持）</div>
           </div>
           <label class="switch"><input type="checkbox" id="f-porthop-en"><span class="slider"></span></label>
         </div>
         <div id="porthop-opts" class="feature-bd hidden">
           <div class="field">
-            <label>跳跃端口范围</label>
-            <input type="text" id="f-porthop-range" class="input input-sm" value="20000-50000" placeholder="20000-50000">
+            <label>跳跃端口范围（支持手动填写“起始-结束”或点击随机生成）</label>
+            <div class="inline-group">
+              <input type="text" id="f-porthop-range" class="input input-sm" value="20000-50000" placeholder="20000-50000">
+              <button type="button" class="btn btn-sm" id="btn-rand-porthop">随机范围</button>
+            </div>
+            <div class="hint">服务端将把该 UDP 范围转发至所选 Hysteria2 / TUIC / XHTTP-UDP 主监听端口</div>
           </div>
         </div>
       </div>
@@ -536,33 +540,33 @@
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="js/icons.js?v=1.2.0"></script>
-<script src="js/state.js?v=1.2.0"></script>
-<script src="js/utils.js?v=1.2.0"></script>
-<script src="js/validator.js?v=1.2.0"></script>
-<script src="js/protocols/registry.js?v=1.2.0"></script>
-<script src="js/protocols/xray/reality.js?v=1.2.0"></script>
-<script src="js/protocols/xray/cdn.js?v=1.2.0"></script>
-<script src="js/protocols/xray/classic.js?v=1.2.0"></script>
-<script src="js/protocols/singbox/quic.js?v=1.2.0"></script>
-<script src="js/protocols/singbox/reality-tls.js?v=1.2.0"></script>
-<script src="js/protocols/singbox/edge.js?v=1.2.0"></script>
-<script src="js/features/kernel.js?v=1.2.0"></script>
-<script src="js/features/cert.js?v=1.2.0"></script>
-<script src="js/features/warp.js?v=1.2.0"></script>
-<script src="js/features/argo.js?v=1.2.0"></script>
-<script src="js/features/port-hop.js?v=1.2.0"></script>
-<script src="js/generators/cmdline.js?v=1.2.0"></script>
-<script src="js/generators/node-links.js?v=1.2.0"></script>
-<script src="js/generators/clash.js?v=1.2.0"></script>
-<script src="js/generators/singbox-sub.js?v=1.2.0"></script>
-<script src="js/generators/aggregate.js?v=1.2.0"></script>
-<script src="js/generators/sub-server.js?v=1.2.0"></script>
-<script src="js/generators/bash.js?v=1.2.0"></script>
-<script src="js/theme.js?v=1.2.0"></script>
-<script src="js/rail.js?v=1.2.0"></script>
-<script src="js/ui.js?v=1.2.0"></script>
-<script src="js/wizard.js?v=1.2.0"></script>
-<script src="js/app.js?v=1.2.0"></script>
+<script src="js/icons.js?v=1.3.0"></script>
+<script src="js/state.js?v=1.3.0"></script>
+<script src="js/utils.js?v=1.3.0"></script>
+<script src="js/validator.js?v=1.3.0"></script>
+<script src="js/protocols/registry.js?v=1.3.0"></script>
+<script src="js/protocols/xray/reality.js?v=1.3.0"></script>
+<script src="js/protocols/xray/cdn.js?v=1.3.0"></script>
+<script src="js/protocols/xray/classic.js?v=1.3.0"></script>
+<script src="js/protocols/singbox/quic.js?v=1.3.0"></script>
+<script src="js/protocols/singbox/reality-tls.js?v=1.3.0"></script>
+<script src="js/protocols/singbox/edge.js?v=1.3.0"></script>
+<script src="js/features/kernel.js?v=1.3.0"></script>
+<script src="js/features/cert.js?v=1.3.0"></script>
+<script src="js/features/warp.js?v=1.3.0"></script>
+<script src="js/features/argo.js?v=1.3.0"></script>
+<script src="js/features/port-hop.js?v=1.3.0"></script>
+<script src="js/generators/cmdline.js?v=1.3.0"></script>
+<script src="js/generators/node-links.js?v=1.3.0"></script>
+<script src="js/generators/clash.js?v=1.3.0"></script>
+<script src="js/generators/singbox-sub.js?v=1.3.0"></script>
+<script src="js/generators/aggregate.js?v=1.3.0"></script>
+<script src="js/generators/sub-server.js?v=1.3.0"></script>
+<script src="js/generators/bash.js?v=1.3.0"></script>
+<script src="js/theme.js?v=1.3.0"></script>
+<script src="js/rail.js?v=1.3.0"></script>
+<script src="js/ui.js?v=1.3.0"></script>
+<script src="js/wizard.js?v=1.3.0"></script>
+<script src="js/app.js?v=1.3.0"></script>
 </body>
 </html>

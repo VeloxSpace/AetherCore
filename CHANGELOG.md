@@ -2,6 +2,12 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
+## [1.3.0] - 2026-12-09
+
+- **XHTTP Full Trio + gRPC Fixed Argo**: Added `VLESS+XHTTP+UDP/H3` (`force-brutal` + ALPN `h3` + server DNAT port hopping), added `security` mode (`auto`/`tls`/`none`) to `VLESS+XHTTP+TCP/CDN/Argo` for plain TCP direct / TLS / Argo, and enabled Argo tunnel support (`supportsArgo: true`) on `VLESS+gRPC+TLS`.
+- **Step 4 Close-Node Button & Port-Hop UX**: Added `×` close button with inline confirm/cancel bar on every Step 4 parameter card, added a random-range generator button for UDP port hopping (covering Hysteria2, TUIC v5, and XHTTP-UDP with clear client-compatibility hints), and synced card notes.
+- **Temp Argo Reboot Auto-Refresh**: Added `ac-argo-sync.sh` (`ExecStartPost`) and `apply_cfg.py --refresh-argo-sub` so VPS/Argo restarts automatically capture the new `trycloudflare.com` domain and refresh `nodes.txt`, Clash, Sing-box, and Base64 subscriptions with zero background RAM overhead.
+
 ## [1.2.0] - 2026-12-09
 
 - **Footer Icon Safety & Cache Busting**: Added explicit HTML `width`/`height` attributes on the Velox copyright mark (`width="16" height="15"`) and social SVG icons (`width="14" height="14"`), plus `?v=1.2.0` cache-busting on CSS/JS assets so cached stylesheets never cause oversized footer icons.

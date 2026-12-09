@@ -163,6 +163,28 @@ def toggle_argo(action: str):
         print("[OK] 已停止并清理 ac-argo 服务")
 
 
+def refresh_argo_sub(new_domain: str):
+    vars_path = "/etc/aethercore/sub/vars.json"
+    if not os.path.exists(vars_path) or not os.path.exists("/etc/aethercore/sub/nodes.tpl"):
+        return
+    repl = json.load(open(vars_path))
+    repl["__ARGO_DOMAIN__"] = new_domain
+    atomic_write_json(vars_path, repl)
+
+    def render(src: str, dst: str) -> str:
+        txt = open(src).read()
+        for k, v in repl.items():
+            txt = txt.replace(k, v)
+        open(dst, "w").write(txt)
+        return txt
+
+    nodes_txt = render("/etc/aethercore/sub/nodes.tpl", "/etc/aethercore/nodes.txt")
+    render("/etc/aethercore/sub/clash.tpl", "/etc/aethercore/sub/clash.yaml")
+    render("/etc/aethercore/sub/singbox.tpl", "/etc/aethercore/sub/singbox.json")
+    open("/etc/aethercore/sub/base64.txt", "w").write(base64.b64encode(nodes_txt.encode()).decode())
+    print(f"[OK] Argo 临时域名已自动刷新为 {new_domain} 并同步更新全部订阅")
+
+
 def render_from_cfg(b64url: str, out_path: str):
     data = decode_cfg(b64url)
     os.makedirs("/etc/aethercore", exist_ok=True)
@@ -208,11 +230,14 @@ def main():
     p.add_argument("--out", default="/etc/aethercore/deploy.sh")
     p.add_argument("--switch-warp")
     p.add_argument("--toggle-argo")
+    p.add_argument("--refresh-argo-sub")
     args = p.parse_args()
     if args.switch_warp:
         switch_warp_mode(args.switch_warp)
     elif args.toggle_argo:
         toggle_argo(args.toggle_argo)
+    elif args.refresh_argo_sub:
+        refresh_argo_sub(args.refresh_argo_sub)
     elif args.cfg:
         render_from_cfg(args.cfg, args.out)
     else:

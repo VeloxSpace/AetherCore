@@ -147,10 +147,52 @@ var UI = (function() {
         return '<div class="field"><label for="' + elemId + '">' + f.label + '</label>' + ctrl + '</div>';
       }).join('');
 
+      var hopHtml = '';
+      if (p.supportsPortHop) {
+        var hopOn = AetherCore.state.features.portHop.enabled;
+        var hopRange = AetherCore.state.features.portHop.range || '20000-50000';
+        var hopNote = id === 'sb-hysteria2'
+          ? (hopOn ? '已联动 UDP 端口跳跃 ' + hopRange + '（服务端 DNAT + 客户端 mport 原生支持）' : '提示：可在第 3 步开启 UDP 端口跳跃（随机或自定义范围，Hysteria2 全客户端支持）')
+          : (hopOn ? '已联动服务端 DNAT 跳跃 ' + hopRange + '（提示：客户端链接仅连主端口，部分客户端可能不支持）' : '提示：第 3 步支持为该 UDP 协议开启服务端 DNAT 跳跃（注意：部分客户端可能不支持）');
+        hopHtml = '<div class="cfg-note">' + hopNote + '</div>';
+      }
+
       card.innerHTML =
         '<div class="cfg-hd"><div class="cfg-hd-left">' + AetherCore.icon(p.icon || 'layers') + '<span>' + p.name + '</span></div>' +
-        '<span class="core-badge core-' + p.core + '">' + p.core + '</span></div><div class="cfg-grid">' + fieldsHtml + '</div>';
+        '<div class="cfg-hd-right"><span class="core-badge core-' + p.core + '">' + p.core + '</span>' +
+        '<button type="button" class="cfg-remove-btn" data-req-remove="' + id + '" title="关闭并移除此节点" aria-label="关闭此节点">&times;</button></div></div>' +
+        '<div class="cfg-confirm-bar hidden" id="cfg-confirm-' + id + '">' +
+        '<span>是否关闭部署节点 <strong>' + p.name + '</strong>？</span>' +
+        '<div class="inline-group"><button type="button" class="btn btn-sm btn-danger" data-confirm-remove="' + id + '">确认关闭</button>' +
+        '<button type="button" class="btn btn-sm" data-cancel-remove="' + id + '">取消</button></div></div>' +
+        '<div class="cfg-grid">' + fieldsHtml + '</div>' + hopHtml;
       container.appendChild(card);
+    });
+
+    container.querySelectorAll('[data-req-remove]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var bar = document.getElementById('cfg-confirm-' + btn.getAttribute('data-req-remove'));
+        if (bar) bar.classList.remove('hidden');
+      });
+    });
+
+    container.querySelectorAll('[data-cancel-remove]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var bar = document.getElementById('cfg-confirm-' + btn.getAttribute('data-cancel-remove'));
+        if (bar) bar.classList.add('hidden');
+      });
+    });
+
+    container.querySelectorAll('[data-confirm-remove]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var pid = btn.getAttribute('data-confirm-remove');
+        var p = AetherCore.getProto(pid);
+        AetherCore.state.selectedProtocols = AetherCore.state.selectedProtocols.filter(function(x) { return x !== pid; });
+        renderProtoGrids();
+        renderConfigPanels();
+        Rail.render();
+        AetherCore.toast('已关闭节点: ' + (p ? p.name : pid));
+      });
     });
 
     container.querySelectorAll('[data-rand-port]').forEach(function(btn) {

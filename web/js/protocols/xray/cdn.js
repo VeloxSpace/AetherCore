@@ -7,41 +7,112 @@
   var AC = root.AetherCore = root.AetherCore || {};
 
   AC.registerProto({
-    id: 'xr-xhttp-tls', name: 'VLESS+XHTTP+TLS/CDN', core: 'xray', transport: 'tcp', icon: 'cloud',
-    description: '支持 Cloudflare CDN 优选与 Argo 隧道的新一代 XHTTP 方案',
-    tags: [['cdn', 'CDN/Argo']],
+    id: 'xr-xhttp-tls', name: 'VLESS+XHTTP+TCP/CDN/Argo', core: 'xray', transport: 'tcp', icon: 'cloud',
+    description: '支持 TCP 直连 (none)、TLS/CDN 优选与 Argo 隧道的全能 XHTTP 入站',
+    tags: [['cdn', 'TCP/CDN/Argo']],
     supportsPortHop: false, supportsArgo: true, supportsCDN: true,
-    needsCert: true, needsDomain: true, defaultPort: 8444,
+    needsCert: true, needsDomain: false, defaultPort: 8444,
     fields: [
       { id: 'port', label: '监听端口', type: 'number', default: 8444 },
       { id: 'uuid', label: 'UUID', type: 'text', gen: 'uuid' },
       { id: 'path', label: 'XHTTP 路径', type: 'text', default: '/xhttp' },
       { id: 'mode', label: '传输模式', type: 'select', options: ['auto', 'stream-one', 'stream-up', 'packet-up'], default: 'auto' },
+      { id: 'security', label: 'TLS 模式', type: 'select', options: ['auto', 'tls', 'none'], default: 'auto' },
       { id: 'sni', label: '域名 / SNI', type: 'text', default: '' }
     ],
     buildInbound: function(c, s) {
       var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
+      var secMode = c.security || 'auto';
+      var useTls = secMode === 'none' ? false : (secMode === 'tls' ? true : !useArgo);
+      var clientObj = { id: c.uuid };
+      if (!useTls && !useArgo) clientObj.flow = 'xtls-rprx-vision';
       return {
         tag: 'xr-xhttp-tls', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
-        settings: { clients: [{ id: c.uuid }], decryption: s.mlkem768 ? '__XR_VLESS_DEC__' : 'none' },
-        streamSettings: AC.xrayTlsStream('xhttp', { path: c.path || '/xhttp', mode: c.mode || 'auto' }, !useArgo, c.sni || s.domain),
-        sniffing: { enabled: true, destOverride: ['http', 'tls'] }
+        settings: { clients: [clientObj], decryption: s.mlkem768 ? '__XR_VLESS_DEC__' : 'none' },
+        streamSettings: AC.xrayTlsStream('xhttp', { path: c.path || '/xhttp', mode: c.mode || 'auto' }, useTls, c.sni || s.domain),
+        sniffing: { enabled: true, destOverride: ['http', 'tls', 'quic'] }
       };
     },
     buildLink: function(c, s) {
+      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
+      var plainTcp = c.security === 'none' && !useArgo && !s.cdnIp;
       var sni = AC.clientSniFor(this, c, s);
+      if (plainTcp) {
+        return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
+          '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&flow=xtls-rprx-vision&security=none' +
+          '&type=xhttp&mode=' + encodeURIComponent(c.mode || 'auto') + '&path=' + encodeURIComponent(c.path || '/xhttp') +
+          '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-TCP'));
+      }
+      var insec = (!AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign') ? '&allowInsecure=1' : '';
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.clientHostFor(this, c, s), AC.clientPortFor(this, c, s)) +
         '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&security=tls&sni=' + encodeURIComponent(sni) + '&host=' + encodeURIComponent(sni) +
         '&fp=chrome&type=xhttp&mode=' + encodeURIComponent(c.mode || 'auto') + '&path=' + encodeURIComponent(c.path || '/xhttp') +
-        '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-TLS'));
+        insec + '#' + encodeURIComponent(AC.nodeLabel(s, useArgo ? 'XR-XHTTP-Argo' : 'XR-XHTTP-TLS'));
     },
     buildClash: function(c, s) {
+      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
+      var plainTcp = c.security === 'none' && !useArgo && !s.cdnIp;
       var sni = AC.clientSniFor(this, c, s);
       return {
-        name: AC.nodeLabel(s, 'XR-XHTTP-TLS'), type: 'vless', server: AC.clientHostFor(this, c, s), port: AC.clientPortFor(this, c, s),
-        uuid: c.uuid, tls: true, udp: true, servername: sni, 'client-fingerprint': 'chrome',
-        'skip-cert-verify': !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign',
-        network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp', host: sni, mode: c.mode || 'auto' }
+        name: AC.nodeLabel(s, plainTcp ? 'XR-XHTTP-TCP' : 'XR-XHTTP-TLS'), type: 'vless',
+        server: plainTcp ? AC.directHost(s) : AC.clientHostFor(this, c, s),
+        port: plainTcp ? Number(c.port) : AC.clientPortFor(this, c, s),
+        uuid: c.uuid, tls: !plainTcp, udp: true, servername: plainTcp ? undefined : sni, 'client-fingerprint': 'chrome',
+        flow: plainTcp ? 'xtls-rprx-vision' : undefined,
+        'skip-cert-verify': !plainTcp && !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign',
+        network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp', host: plainTcp ? undefined : sni, mode: c.mode || 'auto' }
+      };
+    }
+  });
+
+  AC.registerProto({
+    id: 'xr-xhttp-udp', name: 'VLESS+XHTTP+UDP/H3', core: 'xray', transport: 'udp', icon: 'zap',
+    description: '基于 HTTP/3 QUIC 与 force-brutal 拥塞控制的 UDP XHTTP（服务端支持 DNAT 端口跳跃，部分客户端不一定支持跳跃）',
+    tags: [['quic', 'H3 UDP'], ['cdn', 'XHTTP']],
+    supportsPortHop: true, supportsArgo: false, supportsCDN: false,
+    needsCert: true, needsDomain: false, defaultPort: 21443,
+    fields: [
+      { id: 'port', label: '监听端口 (UDP)', type: 'number', default: 21443 },
+      { id: 'uuid', label: 'UUID', type: 'text', gen: 'uuid' },
+      { id: 'path', label: 'XHTTP 路径', type: 'text', default: '/xhttp-udp' },
+      { id: 'brutalUp', label: 'Brutal 上行速率', type: 'text', default: '100 mbps' },
+      { id: 'sni', label: '域名 / SNI', type: 'text', default: '' }
+    ],
+    buildInbound: function(c, s) {
+      var brutal = c.brutalUp || '100 mbps';
+      return {
+        tag: 'xr-xhttp-udp', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
+        settings: { clients: [{ id: c.uuid }], decryption: s.mlkem768 ? '__XR_VLESS_DEC__' : 'none' },
+        streamSettings: {
+          network: 'xhttp',
+          security: 'tls',
+          tlsSettings: {
+            serverName: c.sni || s.domain || undefined,
+            alpn: ['h3'],
+            certificates: [{ certificateFile: '/etc/aethercore/certs/cert.pem', keyFile: '/etc/aethercore/certs/key.pem' }]
+          },
+          xhttpSettings: { path: c.path || '/xhttp-udp', mode: 'stream-one' },
+          finalmask: { quicParams: { congestion: 'force-brutal', brutalUp: brutal } }
+        },
+        sniffing: { enabled: true, destOverride: ['http', 'tls', 'quic'] }
+      };
+    },
+    buildLink: function(c, s) {
+      var sni = c.sni || s.domain || AC.directHost(s);
+      var insec = s.features.cert.type === 'selfsign' ? '&allowInsecure=1' : '';
+      var fm = encodeURIComponent(JSON.stringify({ quicParams: { congestion: 'force-brutal', brutalUp: c.brutalUp || '100 mbps' } }));
+      return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
+        '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&security=tls&sni=' + encodeURIComponent(sni) +
+        '&fp=chrome&alpn=h3&type=xhttp&path=' + encodeURIComponent(c.path || '/xhttp-udp') + '&mode=stream-one&fm=' + fm +
+        insec + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-UDP'));
+    },
+    buildClash: function(c, s) {
+      var sni = c.sni || s.domain || AC.directHost(s);
+      return {
+        name: AC.nodeLabel(s, 'XR-XHTTP-UDP'), type: 'vless', server: AC.directHost(s), port: Number(c.port),
+        uuid: c.uuid, tls: true, udp: true, servername: sni, 'client-fingerprint': 'chrome', alpn: ['h3'],
+        'skip-cert-verify': s.features.cert.type === 'selfsign',
+        network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp-udp', host: sni, mode: 'stream-one' }
       };
     }
   });
@@ -86,9 +157,9 @@
 
   AC.registerProto({
     id: 'xr-vless-grpc', name: 'VLESS+gRPC+TLS', core: 'xray', transport: 'tcp', icon: 'activity',
-    description: '基于 HTTP/2 多路复用，支持 Cloudflare gRPC 代理',
-    tags: [['cdn', 'CDN']],
-    supportsPortHop: false, supportsArgo: false, supportsCDN: true,
+    description: '基于 HTTP/2 多路复用，支持 Cloudflare gRPC 与 Argo 固定隧道',
+    tags: [['cdn', 'CDN/Argo']],
+    supportsPortHop: false, supportsArgo: true, supportsCDN: true,
     needsCert: true, needsDomain: true, defaultPort: 2083,
     fields: [
       { id: 'port', label: '监听端口', type: 'number', default: 2083 },
@@ -97,10 +168,11 @@
       { id: 'sni', label: '域名 / SNI', type: 'text', default: '' }
     ],
     buildInbound: function(c, s) {
+      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
       return {
         tag: 'xr-vless-grpc', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
         settings: { clients: [{ id: c.uuid }], decryption: 'none' },
-        streamSettings: AC.xrayTlsStream('grpc', { serviceName: c.serviceName || 'acgrpc' }, true, c.sni || s.domain),
+        streamSettings: AC.xrayTlsStream('grpc', { serviceName: c.serviceName || 'acgrpc' }, !useArgo, c.sni || s.domain),
         sniffing: { enabled: true, destOverride: ['http', 'tls'] }
       };
     },

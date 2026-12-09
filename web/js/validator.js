@@ -111,7 +111,7 @@
         return p && p.supportsArgo && Number(c.port || p.defaultPort) === argoPort;
       });
       if (!argoMatch) {
-        warnings.push('Argo 指向本地端口 ' + argoPort + '，当前无支持 Argo 的 WS/XHTTP 协议监听该端口。');
+        warnings.push('Argo 指向本地端口 ' + argoPort + '，当前无支持 Argo 的 WS / XHTTP / gRPC 协议监听该端口。');
       }
       if (s.features.argo.type === 'fixed') {
         if (!s.features.argo.domain || !s.features.argo.token) {

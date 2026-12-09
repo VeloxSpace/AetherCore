@@ -132,7 +132,7 @@ case "$cmd" in
       done < "${AC_DIR}/opened_ports.txt"
       ufw reload 2>/dev/null || firewall-cmd --reload 2>/dev/null || true
     fi
-    rm -rf /etc/aethercore /opt/aethercore /usr/local/xray /usr/local/bin/sing-box /usr/local/bin/xray /usr/local/bin/aether /usr/local/bin/ac-warp-watchdog.sh /var/log/aethercore
+    rm -rf /etc/aethercore /opt/aethercore /usr/local/xray /usr/local/bin/sing-box /usr/local/bin/xray /usr/local/bin/aether /usr/local/bin/ac-warp-watchdog.sh /usr/local/bin/ac-argo-sync.sh /var/log/aethercore
     echo "[OK] AetherCore 已完整卸载（服务、DNAT 跳跃与放行端口均已清理）" ;;
   *)
     echo "======================================="

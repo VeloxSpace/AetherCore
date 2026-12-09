@@ -19,9 +19,9 @@
   - Xray VLESS 支持可选后量子 `ML-KEM-768` 加密（`xray vlessenc`）。
   - 1GB SWAP 防 OOM、内存自适应 BBR、DNAT UDP 端口跳跃、升级前配置兼容预检熔断。
 
-## 支持协议（17 种）
+## 支持协议（18 种）
 
-- **Xray-core (9)**：`VLESS+TCP+Reality`、`VLESS+XHTTP+Reality`、`VLESS+XHTTP+TLS/CDN`、`VLESS+WS+TLS`、`VLESS+gRPC+TLS`、`VMess+WS+TLS`、`Trojan+TCP+TLS`、`Shadowsocks 2022`、`Socks5`
+- **Xray-core (10)**：`VLESS+TCP+Reality`、`VLESS+XHTTP+Reality`、`VLESS+XHTTP+TCP/CDN/Argo`、`VLESS+XHTTP+UDP/H3`、`VLESS+WS+TLS`、`VLESS+gRPC+TLS`、`VMess+WS+TLS`、`Trojan+TCP+TLS`、`Shadowsocks 2022`、`Socks5`
 - **Sing-box (8)**：`VLESS+Reality`、`Hysteria2`、`TUIC v5`、`AnyTLS`、`Any-Reality`、`VMess+WS`、`NaiveProxy`、`Shadowsocks 2022`
 
 ## 快速开始
@@ -50,7 +50,7 @@ aether del             # 彻底卸载清理
 - **Key Highlights**:
   - **Unified Single-Instance Cores**: Consolidates all Xray or Sing-box inbounds into one process per core (`ac-xray`, `ac-singbox`) instead of spawning per-protocol daemons.
   - **Native WireGuard WARP (No `warp-svc`)**: Registers native WireGuard credentials directly via Cloudflare API (with `wgcf` fallback), auto-adapts Sing-box `< 1.11` outbounds vs `>= 1.11` endpoints, includes `ipv6_only` DNS resolution for Google/Gemini, 11-app split routing, and a self-healing systemd watchdog.
-  - **17 Protocols**: VLESS (Reality / XHTTP / WS / gRPC), Hysteria2 (DNAT UDP port hopping), TUIC v5, AnyTLS, Any-Reality, VMess-WS, Trojan, NaiveProxy, Shadowsocks 2022, and Socks5.
+  - **18 Protocols**: VLESS (Reality / XHTTP-TCP / XHTTP-UDP H3 / WS / gRPC), Hysteria2, TUIC v5, AnyTLS, Any-Reality, VMess-WS, Trojan, NaiveProxy, Shadowsocks 2022, and Socks5 (with DNAT UDP port hopping for Hysteria2 / TUIC / XHTTP-UDP).
   - **One-Line Command & Bidirectional Import**: Generates compact `AC_CFG` one-liners or standalone offline scripts, and imports saved `AC_CFG` or `AC_PROTOS` commands back into the UI.
   - **Zero-Domain HTTPS & Certs**: Built-in P-384 `sslip.io` / `acme.sh` auto-TLS and HTTPS-capable subscription server (`Base64`, `Clash Meta`, `Sing-box`).
 

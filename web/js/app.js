@@ -57,6 +57,18 @@ document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('f-porthop-en').addEventListener('change', function(e) {
     UI.toggleSection('porthop-opts', e.target.checked); AetherCore.readState(); Rail.render();
   });
+  var randHopBtn = document.getElementById('btn-rand-porthop');
+  if (randHopBtn) {
+    randHopBtn.addEventListener('click', function() {
+      var start = 15000 + Math.floor(Math.random() * 3000) * 10;
+      var range = start + '-' + Math.min(start + 9999, 60000);
+      var inp = document.getElementById('f-porthop-range');
+      if (inp) inp.value = range;
+      AetherCore.readState();
+      Rail.render();
+      AetherCore.toast('已生成随机跳跃范围: ' + range);
+    });
+  }
   document.querySelectorAll('input[name="cert-type"]').forEach(function(r) {
     r.addEventListener('change', function(e) {
       UI.switchCertType(e.target.value); AetherCore.readState(); Rail.render();

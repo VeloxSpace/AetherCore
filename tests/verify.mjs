@@ -52,8 +52,8 @@ for (const rel of [
 }
 
 // 2. Protocol count
-assert.equal(AC.protocols.length, 17, 'Expected 17 total protocols');
-assert.equal(AC.getProtosByCore('xray').length, 9, 'Expected 9 Xray protocols');
+assert.equal(AC.protocols.length, 18, 'Expected 18 total protocols');
+assert.equal(AC.getProtosByCore('xray').length, 10, 'Expected 10 Xray protocols');
 assert.equal(AC.getProtosByCore('singbox').length, 8, 'Expected 8 Sing-box protocols');
 
 // 3. Presets
@@ -100,7 +100,7 @@ AC.state.features.cert.type = 'sslip';
 
 assert.equal(AC.validate(AC.state).errors.length, 0);
 const xrSrv = AC.generators.bash.buildXrayServerConfig(AC.state);
-assert.equal(xrSrv.inbounds.length, 9);
+assert.equal(xrSrv.inbounds.length, 10);
 assert.equal(xrSrv.inbounds.find((i) => i.tag === 'xr-vless-reality').settings.decryption, '__XR_VLESS_DEC__');
 assert.ok(xrSrv.outbounds.some((o) => o.tag === 'warp' && o.protocol === 'wireguard'));
 assert.ok(xrSrv.routing.rules.some((r) => r.outboundTag === 'warp' && r.domain.includes('domain:openai.com')));
@@ -161,7 +161,7 @@ for (const mode of ['selective', 'ipv4_warp', 'ipv6_warp', 'all', 'custom']) {
 const cmd = AC.generators.cmdline.generate(AC.state);
 AC.state = AC.defaultState();
 assert.equal(AC.generators.cmdline.importCommand(cmd).ok, true);
-assert.equal(AC.state.selectedProtocols.length, 17);
+assert.equal(AC.state.selectedProtocols.length, 18);
 assert.equal(AC.state.features.warp.enabled, true);
 
 const impEnv = AC.generators.cmdline.importCommand('AC_PROTOS="xr-vless-reality:20001,sb-hysteria2:20002" AC_WARP="selective" AC_SUB="25500" AC_HOP="20000-50000"');
@@ -244,4 +244,15 @@ const indexHtml = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
 assert.ok(indexHtml.includes('width="16" height="15"'), 'Footer logo PNG must declare explicit HTML size');
 assert.ok(indexHtml.includes('width="14" height="14"'), 'Footer social SVGs must declare explicit HTML size');
 
-console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 17 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');
+assert.ok(allSh.includes('ac-argo-sync.sh'), 'Temp Argo must install boot domain sync hook');
+assert.ok(allSh.includes('vars.json'), 'Sub server must save vars.json for Argo refresh');
+
+const xhttpUdpIb = xrSrv.inbounds.find((i) => i.tag === 'xr-xhttp-udp');
+assert.equal(xhttpUdpIb.streamSettings.finalmask.quicParams.congestion, 'force-brutal', 'XHTTP-UDP must set force-brutal');
+const xhttpTcpPlain = AC.getProto('xr-xhttp-tls').buildInbound({ port: 8444, uuid: AC.uuid(), security: 'none', path: '/x' }, AC.defaultState());
+assert.equal(xhttpTcpPlain.streamSettings.security, 'none', 'XHTTP-TCP none mode must disable TLS');
+const grpcArgoState = AC.defaultState();
+grpcArgoState.features.argo.enabled = true; grpcArgoState.features.argo.port = 2083;
+assert.equal(AC.getProto('xr-vless-grpc').buildInbound({ port: 2083, uuid: AC.uuid(), serviceName: 'acgrpc' }, grpcArgoState).streamSettings.security, 'none', 'gRPC on Argo port must strip TLS');
+
+console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

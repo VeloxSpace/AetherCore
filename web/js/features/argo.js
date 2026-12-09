@@ -15,7 +15,7 @@
           'if systemctl list-unit-files 2>/dev/null | grep -q "^ac-argo.service" || [ -f "${AC_DIR}/argo_domain" ]; then',
           '  log_step "清理并彻底关闭旧 Argo 隧道"',
           '  systemctl disable --now ac-argo 2>/dev/null || true',
-          '  rm -f /etc/systemd/system/ac-argo.service "${AC_DIR}/argo_domain" "${AC_DIR}/argo.token" /var/log/aethercore/argo.log',
+          '  rm -f /etc/systemd/system/ac-argo.service /usr/local/bin/ac-argo-sync.sh "${AC_DIR}/argo_domain" "${AC_DIR}/argo.token" /var/log/aethercore/argo.log',
           '  systemctl daemon-reload 2>/dev/null || true',
           'fi',
           ''
@@ -43,16 +43,27 @@
         lines.push('  systemctl daemon-reload && systemctl enable --now ac-argo');
       } else {
         lines.push('  rm -f "${AC_DIR}/argo.token"');
+        lines.push('  cat > /usr/local/bin/ac-argo-sync.sh << \'ARGOSYNC\'');
+        lines.push('#!/usr/bin/env bash');
+        lines.push('for _i in $(seq 1 18); do');
+        lines.push('  sleep 2');
+        lines.push('  dom=$(grep -oE "https://[a-zA-Z0-9-]+\\.trycloudflare\\.com" /var/log/aethercore/argo.log 2>/dev/null | tail -1 | sed "s|https://||" || true)');
+        lines.push('  if [ -n "$dom" ]; then');
+        lines.push('    echo "$dom" > /etc/aethercore/argo_domain');
+        lines.push('    python3 /opt/aethercore/server/apply_cfg.py --refresh-argo-sub "$dom" >/dev/null 2>&1 || true');
+        lines.push('    exit 0');
+        lines.push('  fi');
+        lines.push('done');
+        lines.push('ARGOSYNC');
+        lines.push('  chmod +x /usr/local/bin/ac-argo-sync.sh');
         lines.push('  cat > /etc/systemd/system/ac-argo.service << \'ARGOEOF\'');
         lines.push('[Unit]\nDescription=AetherCore Argo Temp Tunnel\nAfter=network.target');
-        lines.push('[Service]\nType=simple\nExecStart=/usr/local/bin/cloudflared tunnel --url http://127.0.0.1:' + (argo.port || 8880) + ' --no-autoupdate --edge-ip-version auto --protocol ' + proto + ' --logfile /var/log/aethercore/argo.log\nRestart=always\nRestartSec=5');
+        lines.push('[Service]\nType=simple\nExecStartPre=/bin/sh -c ": > /var/log/aethercore/argo.log"\nExecStart=/usr/local/bin/cloudflared tunnel --url http://127.0.0.1:' + (argo.port || 8880) + ' --no-autoupdate --edge-ip-version auto --protocol ' + proto + ' --logfile /var/log/aethercore/argo.log\nExecStartPost=-/usr/local/bin/ac-argo-sync.sh\nRestart=always\nRestartSec=5');
         lines.push('[Install]\nWantedBy=multi-user.target\nARGOEOF');
-        lines.push('  : > /var/log/aethercore/argo.log');
         lines.push('  systemctl daemon-reload && systemctl enable --now ac-argo');
         lines.push('  local argo_dom=""');
-        lines.push('  for _i in 1 2 3 4 5 6; do sleep 2; argo_dom=$(grep -oE "https://[a-zA-Z0-9-]+\\.trycloudflare\\.com" /var/log/aethercore/argo.log 2>/dev/null | head -1 | sed "s|https://||" || true); [ -n "$argo_dom" ] && break; done');
-        lines.push('  echo "$argo_dom" > "${AC_DIR}/argo_domain"');
-        lines.push('  log_info "Argo 临时域名: ${argo_dom:-稍后执行 aether argo 查看}"');
+        lines.push('  argo_dom=$(cat "${AC_DIR}/argo_domain" 2>/dev/null || true)');
+        lines.push('  log_info "Argo 临时域名 (重启自动刷新订阅): ${argo_dom:-稍后执行 aether argo 查看}"');
       }
       lines.push('}', 'setup_argo', '');
       return lines.join('\n');
