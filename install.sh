@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 VeloxSpace
 # ==============================================================
 # AetherCore — 一行命令入口与项目安装器
 # 用法: AC_CFG='<base64url>' bash <(curl -Ls https://raw.githubusercontent.com/<owner>/<repo>/main/install.sh) [subcmd]

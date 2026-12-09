@@ -56,4 +56,10 @@ aether del             # 彻底卸载清理
 
 ## License
 
+Copyright (C) 2026 VeloxSpace
+
 Licensed under the [GNU General Public License v3.0](LICENSE).
+
+- **Author**: VeloxSpace
+- **Repository**: https://github.com/VeloxSpace/AetherCore
+- **Telegram**: [@Velox95](https://t.me/Velox95)

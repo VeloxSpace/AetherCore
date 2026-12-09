@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 VeloxSpace
 /* ======================================================
    AetherCore — HTTPS-Capable Subscription Server & CLI Snippet
    ====================================================== */

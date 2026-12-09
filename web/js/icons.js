@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 VeloxSpace
 /* ======================================================
    AetherCore — Minimal 1.5px Vector SVG Icons (Zero Emoji)
    ====================================================== */

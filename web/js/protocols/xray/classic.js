@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 VeloxSpace
 /* ======================================================
    AetherCore — Xray Classic Protocols (Trojan / SS2022 / Socks5)
    ====================================================== */

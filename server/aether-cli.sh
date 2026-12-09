@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 VeloxSpace
 # ==============================================================
 # AetherCore — 统一运维 CLI (/usr/local/bin/aether)
 # ==============================================================

@@ -167,3 +167,11 @@
 .btn-block { width: 100%; justify-content: center; margin-top: 12px; padding: 9px 14px; }
 .toast { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); background: var(--text-primary); color: var(--bg-page); padding: 8px 18px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; box-shadow: var(--shadow-md); z-index: 999; }
 .toast.error { background: var(--rose); color: #fff; }
+
+.ui-copyright {
+  margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
+  font-size: 0.76rem; color: var(--text-muted); text-align: center;
+}
+.ui-copyright a { color: var(--text-secondary); text-decoration: none; font-weight: 600; }
+.ui-copyright a:hover { color: var(--accent); text-decoration: underline; }

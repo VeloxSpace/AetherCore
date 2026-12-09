@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 VeloxSpace
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -174,4 +176,24 @@ assert.equal(AC.state.features.portHop.enabled, true);
 lintBashScript(fs.readFileSync(path.join(ROOT, 'install.sh'), 'utf8'), 'install.sh');
 lintBashScript(fs.readFileSync(path.join(ROOT, 'server', 'aether-cli.sh'), 'utf8'), 'aether-cli.sh');
 
-console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 17 protocols, 11 WARP apps, ML-KEM-768, sslip.io)');
+// 8. SPDX / Copyright headers & zero legacy-string hygiene check
+const spdxTargets = ['install.sh', 'server/aether-cli.sh', 'server/apply_cfg.py', 'tests/verify.mjs'];
+(function collectJs(dir) {
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) collectJs(full);
+    else if (ent.name.endsWith('.js')) spdxTargets.push(path.relative(ROOT, full).replace(/\\/g, '/'));
+  }
+})(JS_DIR);
+for (const rel of spdxTargets) {
+  const txt = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  assert.ok(txt.includes('SPDX-License-Identifier: GPL-3.0-only'), `Missing SPDX header in ${rel}`);
+  assert.ok(txt.includes('Copyright (C) 2026 VeloxSpace'), `Missing Copyright header in ${rel}`);
+}
+const forbiddenRe = new RegExp(['argos' + 'bx', 'PF_' + 'CFG', 'yong' + 'ge', 'vl' + 'pt', 'hy' + 'pt', 'prox' + 'forge'].join('|'), 'i');
+for (const rel of [...spdxTargets, 'README.md', 'SECURITY.md', 'CHANGELOG.md', 'web/index.html']) {
+  const txt = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  assert.ok(!forbiddenRe.test(txt), `Forbidden legacy identifier found in ${rel}`);
+}
+
+console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 17 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

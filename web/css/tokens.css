@@ -42,13 +42,13 @@
 }
 
 html[data-theme="dark"] {
-  --bg-page: #090b10;
-  --bg-surface: #11151f;
-  --bg-subtle: #181d2b;
-  --bg-code: #080a0f;
-  --bg-header: rgba(9, 11, 16, 0.85);
-  --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --bg-page: #0f141e;
+  --bg-surface: #171e2c;
+  --bg-subtle: #1f283a;
+  --bg-code: #0b0f17;
+  --bg-header: rgba(15, 20, 30, 0.88);
+  --border: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.2);
 
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;

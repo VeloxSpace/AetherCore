@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 VeloxSpace
 /* ======================================================
    AetherCore — Native WireGuard WARP + App Split Routing + Watchdog
    ====================================================== */
