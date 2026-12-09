@@ -49,10 +49,14 @@
           lines.push('  (ufw delete allow 80/tcp || firewall-cmd --remove-port=80/tcp) >/dev/null 2>&1 || true');
           lines.push('  [ "$acme_rc" -eq 0 ] || log_error "ACME HTTP-01 证书申请失败"');
         }
-        lines.push('  "$HOME/.acme.sh/acme.sh" --install-cert -d "$acme_domain" --ecc \\');
+        lines.push('  ("$HOME/.acme.sh/acme.sh" --install-cert -d "$acme_domain" --ecc \\');
         lines.push('    --cert-file "${AC_DIR}/certs/cert.pem" --key-file "${AC_DIR}/certs/key.pem" \\');
         lines.push('    --fullchain-file "${AC_DIR}/certs/fullchain.pem" \\');
-        lines.push('    --reloadcmd "systemctl restart ac-xray ac-singbox ac-sub 2>/dev/null || true"');
+        lines.push('    --reloadcmd "systemctl restart ac-xray ac-singbox ac-sub 2>/dev/null || true" || \\');
+        lines.push('  "$HOME/.acme.sh/acme.sh" --install-cert -d "$acme_domain" \\');
+        lines.push('    --cert-file "${AC_DIR}/certs/cert.pem" --key-file "${AC_DIR}/certs/key.pem" \\');
+        lines.push('    --fullchain-file "${AC_DIR}/certs/fullchain.pem" \\');
+        lines.push('    --reloadcmd "systemctl restart ac-xray ac-singbox ac-sub 2>/dev/null || true")');
       } else if (cert.type === 'manual' && cert.certPath && cert.keyPath) {
         lines.push('  [ -f "' + cert.certPath + '" ] && [ -f "' + cert.keyPath + '" ] || log_error "手动证书路径不存在"');
         lines.push('  cp -f "' + cert.certPath + '" "${AC_DIR}/certs/cert.pem" && cp -f "' + cert.keyPath + '" "${AC_DIR}/certs/key.pem"');

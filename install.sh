@@ -26,13 +26,13 @@ mkdir -p "$AC_DIR" "${AC_DIR}/sub" "${AC_DIR}/certs" "$AC_HOME/server" /var/log/
 
 if command -v apt-get &>/dev/null; then
   apt-get update -qq >/dev/null 2>&1 || true
-  apt-get install -y -qq curl wget unzip tar openssl python3 >/dev/null 2>&1 || true
+  apt-get install -y -qq curl wget unzip tar openssl python3 ca-certificates >/dev/null 2>&1 || true
 elif command -v dnf &>/dev/null; then
-  dnf install -y -q curl wget unzip tar openssl python3 >/dev/null 2>&1 || true
+  dnf install -y -q curl wget unzip tar openssl python3 ca-certificates >/dev/null 2>&1 || true
 elif command -v yum &>/dev/null; then
-  yum install -y -q curl wget unzip tar openssl python3 >/dev/null 2>&1 || true
+  yum install -y -q curl wget unzip tar openssl python3 ca-certificates >/dev/null 2>&1 || true
 elif command -v apk &>/dev/null; then
-  apk add --no-cache bash curl wget unzip tar openssl python3 >/dev/null 2>&1 || true
+  apk add --no-cache bash curl wget unzip tar openssl python3 ca-certificates >/dev/null 2>&1 || true
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -2,6 +2,11 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
+## [1.4.3] - 2026-12-10
+
+- **VPS Bootstrap Self-Overwrite Fix**: Moved Node.js runtime installation and `web/js/` fetch inside `server/apply_cfg.py`'s `ensure_node_and_js()` before writing `/etc/aethercore/deploy.sh` atomically, eliminating the `line 15: syntax error near unexpected token ')'` crash caused when the old bash bootstrap overwrote its own script file while running.
+- **Standalone Dependency & Cert Hardening**: Added `socat`, `cron`, `iptables`, `ca-certificates` to system dependency installs, added non-ECC RSA fallback for `--install-cert`, and resolved `python3` dynamically via `$(command -v python3)` in `ac-sub.service`.
+
 ## [1.4.2] - 2026-12-10
 
 - **Step 2 Tag & Naming Clarity**: Removed `/Argo` from `VLESS+XHTTP+TCP` protocol title and separated colored primary transport tags (`TCP / CDN`, `WS / CDN`, `gRPC / CDN`) from neutral gray-outlined optional capability tags (`Argo 可选`, `Argo 可选 · 仅固定`) on the same single tag line without changing card height.

@@ -82,7 +82,7 @@
         'log_step "初始化系统、TUN 与依赖"',
         'detect_system',
         '$PKG_U >/dev/null 2>&1 || true',
-        '$PKG_I curl wget unzip tar openssl python3 jq >/dev/null 2>&1 || true',
+        '$PKG_I curl wget unzip tar openssl python3 jq socat cron iptables ca-certificates >/dev/null 2>&1 || true',
         'if [ ! -e /dev/net/tun ]; then mkdir -p /dev/net && mknod /dev/net/tun c 10 200 2>/dev/null || true; chmod 0666 /dev/net/tun 2>/dev/null || true; fi',
         'detect_vps_ip',
         'if [ -f "${AC_DIR}/opened_ports.txt" ]; then',

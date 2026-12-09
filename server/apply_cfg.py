@@ -185,43 +185,62 @@ def refresh_argo_sub(new_domain: str):
     print(f"[OK] Argo 临时域名已自动刷新为 {new_domain} 并同步更新全部订阅")
 
 
+def ensure_node_and_js():
+    js_entry = "/opt/aethercore/web/js/generators/bash.js"
+    has_node = subprocess.run(["which", "node"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    if has_node and os.path.exists(js_entry):
+        return
+    print("[*] 正在准备 Node.js 运行时与 AetherCore 生成模块...", flush=True)
+    if not has_node:
+        for mgr, cmd in [
+            ("apt-get", ["apt-get", "install", "-y", "-qq", "nodejs"]),
+            ("dnf", ["dnf", "install", "-y", "-q", "nodejs"]),
+            ("yum", ["yum", "install", "-y", "-q", "nodejs"]),
+            ("apk", ["apk", "add", "--no-cache", "nodejs"]),
+        ]:
+            if subprocess.run(["which", mgr], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+                subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+                break
+    if subprocess.run(["which", "node"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+        raise SystemExit("[ERR] 无法自动安装 nodejs，请使用面板「完整离线脚本」模式部署。")
+
+    repo = os.environ.get("AC_REPO") or "VeloxSpace/AetherCore"
+    raw_base = f"https://raw.githubusercontent.com/{repo}/main/web/js"
+    js_files = [
+        "state.js", "utils.js", "validator.js", "protocols/registry.js",
+        "protocols/xray/reality.js", "protocols/xray/cdn.js", "protocols/xray/classic.js",
+        "protocols/singbox/quic.js", "protocols/singbox/reality-tls.js", "protocols/singbox/edge.js",
+        "features/kernel.js", "features/cert.js", "features/warp.js", "features/argo.js", "features/port-hop.js",
+        "generators/cmdline.js", "generators/node-links.js", "generators/clash.js",
+        "generators/singbox-sub.js", "generators/aggregate.js", "generators/sub-server.js", "generators/bash.js",
+    ]
+    for rel in js_files:
+        dst = f"/opt/aethercore/web/js/{rel}"
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        subprocess.run(["curl", "-fsSL", "-o", dst, f"{raw_base}/{rel}"], check=True)
+
+
 def render_from_cfg(b64url: str, out_path: str):
     data = decode_cfg(b64url)
     os.makedirs("/etc/aethercore", exist_ok=True)
     atomic_write_json("/etc/aethercore/raw_cfg.json", data)
-    if subprocess.run(["which", "node"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0 and os.path.exists("/opt/aethercore/web/js/generators/bash.js"):
-        js = f"""
-        const fs = require('fs');
-        for (const f of [
-          'state.js','utils.js','validator.js',
-          'protocols/registry.js',
-          'protocols/xray/reality.js','protocols/xray/cdn.js','protocols/xray/classic.js',
-          'protocols/singbox/quic.js','protocols/singbox/reality-tls.js','protocols/singbox/edge.js',
-          'features/kernel.js','features/cert.js','features/warp.js','features/argo.js','features/port-hop.js',
-          'generators/cmdline.js','generators/node-links.js','generators/clash.js','generators/singbox-sub.js','generators/aggregate.js','generators/sub-server.js','generators/bash.js'
-        ]) require('/opt/aethercore/web/js/' + f);
-        AetherCore.generators.cmdline.importCommand("AC_CFG='{b64url}'");
-        fs.writeFileSync({json.dumps(out_path)}, AetherCore.generators.bash.generate(AetherCore.state));
-        """
-        subprocess.run(["node", "-e", js], check=True)
-    else:
-        script = f"""#!/usr/bin/env bash
-set -euo pipefail
-echo "[*] 正在准备 Node.js 运行时与 AetherCore 生成模块..."
-if command -v apt-get &>/dev/null; then apt-get install -y -qq nodejs >/dev/null 2>&1 || true
-elif command -v dnf &>/dev/null; then dnf install -y -q nodejs >/dev/null 2>&1 || true
-elif command -v apk &>/dev/null; then apk add --no-cache nodejs >/dev/null 2>&1 || true
-fi
-command -v node &>/dev/null || {{ echo "[ERR] 无法安装 nodejs，请使用面板完整离线脚本模式。"; exit 1; }}
-REPO_RAW="https://raw.githubusercontent.com/${{AC_REPO:-VeloxSpace/AetherCore}}/main/web/js"
-mkdir -p /opt/aethercore/web/js/{{protocols/xray,protocols/singbox,features,generators}}
-for f in state.js utils.js validator.js protocols/registry.js protocols/xray/reality.js protocols/xray/cdn.js protocols/xray/classic.js protocols/singbox/quic.js protocols/singbox/reality-tls.js protocols/singbox/edge.js features/kernel.js features/cert.js features/warp.js features/argo.js features/port-hop.js generators/cmdline.js generators/node-links.js generators/clash.js generators/singbox-sub.js generators/aggregate.js generators/sub-server.js generators/bash.js; do
-  curl -fsSL -o "/opt/aethercore/web/js/$f" "${{REPO_RAW}}/$f"
-done
-python3 /opt/aethercore/server/apply_cfg.py --cfg {json.dumps(b64url)} --out {json.dumps(out_path)}
-exec bash {json.dumps(out_path)}
-"""
-        open(out_path, "w").write(script)
+    ensure_node_and_js()
+    tmp_out = f"{out_path}.tmp.{os.getpid()}"
+    js = f"""
+    const fs = require('fs');
+    for (const f of [
+      'state.js','utils.js','validator.js',
+      'protocols/registry.js',
+      'protocols/xray/reality.js','protocols/xray/cdn.js','protocols/xray/classic.js',
+      'protocols/singbox/quic.js','protocols/singbox/reality-tls.js','protocols/singbox/edge.js',
+      'features/kernel.js','features/cert.js','features/warp.js','features/argo.js','features/port-hop.js',
+      'generators/cmdline.js','generators/node-links.js','generators/clash.js','generators/singbox-sub.js','generators/aggregate.js','generators/sub-server.js','generators/bash.js'
+    ]) require('/opt/aethercore/web/js/' + f);
+    AetherCore.generators.cmdline.importCommand("AC_CFG='{b64url}'");
+    fs.writeFileSync({json.dumps(tmp_out)}, AetherCore.generators.bash.generate(AetherCore.state));
+    """
+    subprocess.run(["node", "-e", js], check=True)
+    os.replace(tmp_out, out_path)
 
 
 def main():

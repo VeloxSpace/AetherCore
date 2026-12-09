@@ -82,7 +82,7 @@
           'PYSUBSRV',
           'cat > /etc/systemd/system/ac-sub.service << SUBSVC',
           '[Unit]\nDescription=AetherCore Subscription Server\nAfter=network.target',
-          '[Service]\nType=simple\nEnvironment=SUB_TOKEN=${SUB_TOKEN}\nEnvironment=SUB_PORT=${SUB_PORT}\nExecStart=/usr/bin/python3 /etc/aethercore/sub_server.py\nRestart=always',
+          '[Service]\nType=simple\nEnvironment=SUB_TOKEN=${SUB_TOKEN}\nEnvironment=SUB_PORT=${SUB_PORT}\nExecStart=$(command -v python3) /etc/aethercore/sub_server.py\nRestart=always',
           '[Install]\nWantedBy=multi-user.target',
           'SUBSVC',
           'systemctl daemon-reload && systemctl enable --now ac-sub',
