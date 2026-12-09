@@ -2,6 +2,11 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
+## [1.1.1] - 2026-12-09
+
+- **Footer Centering & Polaris-Style Attribution**: Spanned `.ui-copyright` across the full workbench grid (`grid-column: 1 / -1`) so it centers relative to the entire page rather than only the left column; added Polaris-style GitHub & Telegram (`@Velox95`) SVG pill links and removed click focus outlines.
+- **Mobile Responsive Polish**: Refined `<= 640px` breakpoints in `layout.css` and `components.css` for header truncation, stepper scrolling, import bar stacking, single-column parameter/protocol grids, and compact aggregate link rows.
+
 ## [1.1.0] - 2026-12-09
 
 - **Copyright & Repository Metadata**: Added `SPDX-License-Identifier: GPL-3.0-only` and `Copyright (C) 2026 VeloxSpace` headers across all shell, Python, and JavaScript source files; added `SECURITY.md`, `CHANGELOG.md`, and author/Telegram links in `README.md` and the Web UI footer.
