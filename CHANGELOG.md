@@ -2,6 +2,11 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
+## [1.4.4] - 2026-12-10
+
+- **WARP Registration SIGPIPE Fix**: Replaced `tr -dc "a-f0-9" </dev/urandom | head -c 16` and `yes | wgcf register` inside `web/js/features/warp.js` with `python3 -c 'import secrets; print(secrets.token_hex(8))'` and `<<< "y"`, eliminating silent `SIGPIPE` (`exit 141`) script aborts under `set -euo pipefail` during native WARP registration.
+- **Pipefail & Fallback Hardening**: Replaced remaining `grep -q` / `; exit` early-close pipes in `cert.js`, `argo.js`, and `bash.js`, added graceful `xray.json` WARP outbound/rule stripping if Cloudflare registration is temporarily unavailable, and made `iptables` DNAT failures non-fatal warnings in `port-hop.js`.
+
 ## [1.4.3] - 2026-12-10
 
 - **VPS Bootstrap Self-Overwrite Fix**: Moved Node.js runtime installation and `web/js/` fetch inside `server/apply_cfg.py`'s `ensure_node_and_js()` before writing `/etc/aethercore/deploy.sh` atomically, eliminating the `line 15: syntax error near unexpected token ')'` crash caused when the old bash bootstrap overwrote its own script file while running.

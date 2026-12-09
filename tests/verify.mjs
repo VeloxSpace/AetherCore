@@ -123,6 +123,8 @@ assert.ok(allSh.includes('sslip.io'), 'sslip.io auto cert');
 assert.ok(allSh.includes('DNAT --to-destination'), 'DNAT UDP port hopping');
 assert.ok(allSh.includes('xray vlessenc'), 'ML-KEM-768 keygen');
 assert.ok(!allSh.includes('cat > /usr/local/bin/aether'), 'Must never overwrite canonical server/aether-cli.sh');
+assert.ok(!allSh.includes('tr -dc "a-f0-9" </dev/urandom | head'), 'Must avoid /dev/urandom SIGPIPE under pipefail');
+assert.ok(!allSh.includes('yes | wgcf'), 'Must avoid yes|wgcf SIGPIPE under pipefail');
 
 // Check Argo http2 & quic protocol switch
 AC.state.features.argo.protocol = 'quic';

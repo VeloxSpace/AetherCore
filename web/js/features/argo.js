@@ -12,7 +12,7 @@
       var argo = state.features.argo;
       if (!argo.enabled) {
         return [
-          'if systemctl list-unit-files 2>/dev/null | grep -q "^ac-argo.service" || [ -f "${AC_DIR}/argo_domain" ]; then',
+          'if systemctl list-unit-files 2>/dev/null | grep "^ac-argo.service" >/dev/null || [ -f "${AC_DIR}/argo_domain" ]; then',
           '  log_step "清理并彻底关闭旧 Argo 隧道"',
           '  systemctl disable --now ac-argo 2>/dev/null || true',
           '  rm -f /etc/systemd/system/ac-argo.service /usr/local/bin/ac-argo-sync.sh "${AC_DIR}/argo_domain" "${AC_DIR}/argo.token" /var/log/aethercore/argo.log',

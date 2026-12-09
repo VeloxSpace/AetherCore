@@ -42,7 +42,7 @@
           lines.push('  export Ali_Key="' + (cert.aliKey || '') + '" Ali_Secret="' + (cert.aliSecret || '') + '"');
           lines.push('  "$HOME/.acme.sh/acme.sh" --issue --dns dns_ali -d "$acme_domain" --keylength ec-384 --force');
         } else {
-          lines.push('  ss -tlnp 2>/dev/null | grep -q ":80 " && log_error "80 端口被占用，HTTP-01 申请无法进行"');
+          lines.push('  if ss -tlnp 2>/dev/null | grep ":80 " >/dev/null; then log_error "80 端口被占用，HTTP-01 申请无法进行"; fi');
           lines.push('  (ufw allow 80/tcp || firewall-cmd --add-port=80/tcp) >/dev/null 2>&1 || true');
           lines.push('  local acme_rc=0');
           lines.push('  "$HOME/.acme.sh/acme.sh" --issue -d "$acme_domain" --standalone --keylength ec-384 --httpport 80 --force || "$HOME/.acme.sh/acme.sh" --issue -d "$acme_domain" --standalone --keylength 2048 --httpport 80 --force || acme_rc=$?');

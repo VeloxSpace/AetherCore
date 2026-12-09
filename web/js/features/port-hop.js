@@ -70,7 +70,7 @@
         '  printf \'%s\\n\' ' + ports.join(' ') + ' > "${AC_DIR}/hop_ports.txt"'
       );
       ports.forEach(function(port) {
-        lines.push('  iptables -t nat -I PREROUTING -p udp --dport "$ph_range" -m comment --comment aethercore-hop -j DNAT --to-destination :' + port + ' 2>/dev/null || iptables -t nat -I PREROUTING -p udp --dport "$ph_range" -j DNAT --to-destination :' + port);
+        lines.push('  iptables -t nat -I PREROUTING -p udp --dport "$ph_range" -m comment --comment aethercore-hop -j DNAT --to-destination :' + port + ' 2>/dev/null || iptables -t nat -I PREROUTING -p udp --dport "$ph_range" -j DNAT --to-destination :' + port + ' 2>/dev/null || log_warn "UDP DNAT 规则写入受限 (端口 ' + port + ')"');
         lines.push('  command -v ip6tables &>/dev/null && (ip6tables -t nat -I PREROUTING -p udp --dport "$ph_range" -m comment --comment aethercore-hop -j DNAT --to-destination [::]:' + port + ' 2>/dev/null || ip6tables -t nat -I PREROUTING -p udp --dport "$ph_range" -j DNAT --to-destination [::]:' + port + ' 2>/dev/null) || true');
       });
       lines.push('  command -v netfilter-persistent &>/dev/null && netfilter-persistent save >/dev/null 2>&1 || true');

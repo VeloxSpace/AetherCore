@@ -145,8 +145,8 @@
       if (needXrReality) {
         lines = lines.concat([
           'XR_KEY_OUT=$(xray x25519 2>/dev/null || true)',
-          'XR_REALITY_PRIV=$(echo "$XR_KEY_OUT" | awk -F\': *\' \'/Private[Kk]ey|Private key/{print $2; exit}\')',
-          'XR_REALITY_PUB=$(echo "$XR_KEY_OUT" | awk -F\': *\' \'/Public[Kk]ey|Public key|Password/{print $2; exit}\')',
+          'XR_REALITY_PRIV=$(echo "$XR_KEY_OUT" | awk -F\': *\' \'/Private[Kk]ey|Private key/{print $2}\' || true)',
+          'XR_REALITY_PUB=$(echo "$XR_KEY_OUT" | awk -F\': *\' \'/Public[Kk]ey|Public key|Password/{print $2}\' || true)',
           '[ -n "$XR_REALITY_PRIV" ] && [ -n "$XR_REALITY_PUB" ] || log_error "Xray Reality 密钥生成失败"'
         ]);
       }
@@ -161,8 +161,8 @@
       if (needSbReality) {
         lines = lines.concat([
           'SB_KEY_OUT=$(sing-box generate reality-keypair 2>/dev/null || true)',
-          'SB_REALITY_PRIV=$(echo "$SB_KEY_OUT" | awk -F\': *\' \'/PrivateKey/{print $2; exit}\')',
-          'SB_REALITY_PUB=$(echo "$SB_KEY_OUT" | awk -F\': *\' \'/PublicKey/{print $2; exit}\')',
+          'SB_REALITY_PRIV=$(echo "$SB_KEY_OUT" | awk -F\': *\' \'/PrivateKey/{print $2}\' || true)',
+          'SB_REALITY_PUB=$(echo "$SB_KEY_OUT" | awk -F\': *\' \'/PublicKey/{print $2}\' || true)',
           '[ -n "$SB_REALITY_PRIV" ] && [ -n "$SB_REALITY_PUB" ] || log_error "Sing-box Reality 密钥生成失败"'
         ]);
       }
@@ -193,6 +193,9 @@
           '            ob["settings"]["secretKey"] = w["priv"]',
           '            ob["settings"]["address"] = [w["addr4"] + "/32", w["addr6"] + "/128"]',
           '            ob["settings"]["reserved"] = w["reserved"]',
+          'else:',
+          '    cfg["outbounds"] = [ob for ob in cfg.get("outbounds", []) if ob.get("tag") != "warp"]',
+          '    cfg["routing"]["rules"] = [r for r in cfg.get("routing", {}).get("rules", []) if r.get("outboundTag") != "warp"]',
           'json.dump(cfg, open("/etc/aethercore/xray.json", "w"), indent=2)',
           'PYXR',
           'xray run -test -c "${AC_DIR}/xray.json" >/dev/null || log_error "Xray 配置校验失败"',
