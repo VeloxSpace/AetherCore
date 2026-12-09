@@ -2,6 +2,10 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
+## [1.1.2] - 2026-12-09
+
+- **Copyright Mark**: Added the clean geometric V copyright mark (`web/assets/velox-mark.png`, without wordmark text) directly inside the centered Web UI attribution footer alongside GitHub and Telegram `@Velox95` badges.
+
 ## [1.1.1] - 2026-12-09
 
 - **Footer Centering & Polaris-Style Attribution**: Spanned `.ui-copyright` across the full workbench grid (`grid-column: 1 / -1`) so it centers relative to the entire page rather than only the left column; added Polaris-style GitHub & Telegram (`@Velox95`) SVG pill links and removed click focus outlines.

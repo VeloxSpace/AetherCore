@@ -175,6 +175,8 @@
   display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 10px;
   font-size: 0.77rem; color: var(--text-muted); text-align: center;
 }
+.ui-copyright-brand { display: inline-flex; align-items: center; gap: 7px; }
+.footer-velox-logo { height: 15px; width: auto; display: block; flex-shrink: 0; }
 .ui-copyright .ui-sep { opacity: 0.55; }
 .ui-copyright a.ui-text-link {
   color: var(--text-secondary); text-decoration: none; font-weight: 600;
