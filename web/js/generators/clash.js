@@ -36,7 +36,7 @@
         if (item) proxies.push(item);
       });
       if (proxies.length === 0) {
-        return '# 当前所选协议暂无 Clash Meta 原生支持（如 XHTTP / Naive），请使用“节点链接”或 Xray/v2rayN 客户端。';
+        return '# 当前所选协议（如 NaiveProxy）暂无 Clash Meta 原生出站支持，请使用“节点链接”或 Sing-box / Naive 客户端。';
       }
       var names = proxies.map(function(p) { return '      - ' + JSON.stringify(p.name); });
       var lines = [

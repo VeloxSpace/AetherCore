@@ -65,6 +65,11 @@ for (const presetKey of Object.keys(AC.presets)) {
   }
   const diag = AC.validate(AC.state);
   assert.equal(diag.errors.length, 0, `Preset ${presetKey} failed: ${diag.errors.join('; ')}`);
+  if (presetKey === 'argo') {
+    for (const pid of AC.state.selectedProtocols) {
+      assert.equal(Number(AC.state.protoConfig[pid].port), AC.state.features.argo.port, 'Argo preset port mismatch');
+    }
+  }
 
   const script = AC.generators.bash.generate(AC.state);
   lintBashScript(script, `preset-${presetKey}`);
@@ -115,6 +120,22 @@ assert.ok(allSh.includes('ac-warp-watchdog'), 'WARP watchdog service');
 assert.ok(allSh.includes('sslip.io'), 'sslip.io auto cert');
 assert.ok(allSh.includes('DNAT --to-destination'), 'DNAT UDP port hopping');
 assert.ok(allSh.includes('xray vlessenc'), 'ML-KEM-768 keygen');
+assert.ok(!allSh.includes('cat > /usr/local/bin/aether'), 'Must never overwrite canonical server/aether-cli.sh');
+
+// Check Argo http2 & quic protocol switch
+AC.state.features.argo.protocol = 'quic';
+const quicSh = AC.generators.bash.generate(AC.state);
+assert.ok(quicSh.includes('--protocol quic'), 'Argo must emit --protocol quic when selected');
+
+// Check TUIC link uses primary port (not portHop range) and XHTTP Clash + Naive Sing-box
+const linksAll = AC.generators.nodeLinks.generate(AC.state);
+const tuicLink = linksAll.find((x) => x.id === 'sb-tuic').link;
+assert.ok(tuicLink.includes(':9443?'), 'TUIC link must output primary port 9443');
+const clashYamlAll = AC.generators.clash.generate(AC.state);
+assert.ok(clashYamlAll.includes('network: xhttp'), 'Clash must include XHTTP');
+assert.ok(clashYamlAll.includes('xhttp-opts:'), 'Clash must include xhttp-opts');
+const sbClientAll = JSON.parse(AC.generators.singboxSub.generate(AC.state));
+assert.ok(sbClientAll.outbounds.some((o) => o.type === 'naive'), 'Sing-box client must include naive outbound');
 
 // 5. All WARP modes
 for (const mode of ['selective', 'ipv4_warp', 'ipv6_warp', 'all', 'custom']) {

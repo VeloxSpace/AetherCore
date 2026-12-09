@@ -48,7 +48,7 @@
 
   AC.registerProto({
     id: 'sb-tuic', name: 'TUIC v5', core: 'singbox', transport: 'udp', icon: 'zap',
-    description: '0-RTT QUIC 协议，支持 BBR 拥塞控制与 UDP 端口跳跃',
+    description: '0-RTT QUIC 协议，支持 BBR 拥塞控制（服务端可设 DNAT 重定向，客户端链接仅连主端口）',
     tags: [['quic', 'QUIC']],
     supportsPortHop: true, supportsArgo: false, supportsCDN: false,
     needsCert: true, needsDomain: false, defaultPort: 9443,
@@ -62,9 +62,8 @@
       return { type: 'tuic', tag: 'sb-tuic', listen: '::', listen_port: Number(c.port), users: [{ uuid: c.uuid, password: c.password }], congestion_control: c.cc || 'bbr', tls: AC.sbCertTls(s.domain) };
     },
     buildLink: function(c, s) {
-      var port = s.features.portHop.enabled ? s.features.portHop.range.split('-')[0] : c.port;
       var insec = s.features.cert.type === 'selfsign' ? '&allow_insecure=1' : '';
-      return 'tuic://' + c.uuid + ':' + encodeURIComponent(c.password) + '@' + AC.formatHostPort(AC.directHost(s), port) +
+      return 'tuic://' + c.uuid + ':' + encodeURIComponent(c.password) + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
         '?congestion_control=' + (c.cc || 'bbr') + '&alpn=h3&udp_relay_mode=native' + insec + '#' + encodeURIComponent(AC.nodeLabel(s, 'TUIC'));
     },
     buildClash: function(c, s) {

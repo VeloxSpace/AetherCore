@@ -60,6 +60,14 @@
     buildLink: function(c, s) {
       return 'naive+https://' + encodeURIComponent(c.username || 'aether') + ':' + encodeURIComponent(c.password) +
         '@' + AC.formatHostPort(s.domain || AC.directHost(s), c.port) + '#' + encodeURIComponent(AC.nodeLabel(s, 'Naive'));
+    },
+    buildSingboxClient: function(c, s) {
+      return {
+        tag: AC.nodeLabel(s, 'Naive'), type: 'naive',
+        server: s.domain || AC.directHost(s), server_port: Number(c.port),
+        username: c.username || 'aether', password: c.password,
+        tls: { enabled: true, server_name: s.domain || AC.directHost(s), insecure: s.features.cert.type === 'selfsign' }
+      };
     }
   });
 

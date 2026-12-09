@@ -67,7 +67,7 @@
         </button>
         <button type="button" class="preset-card" data-preset="argo">
           <div class="preset-head" data-icon="globe">免端口 · Argo 隧道救急</div>
-          <div class="preset-desc">VMess+WS + VLESS+WS + Cloudflared Argo 隧道，适合端口受限或被墙环境</div>
+          <div class="preset-desc">VMess+WS (8880) + Cloudflared Argo 隧道，端口完全对齐且免开公网入站</div>
         </button>
       </div>
 
@@ -276,6 +276,13 @@
               <label class="radio-opt"><input type="radio" name="argo-type" value="fixed"> 固定隧道（自有域名 + Token）</label>
             </div>
           </div>
+          <div class="field">
+            <label>边缘传输协议（cloudflared --protocol）</label>
+            <div class="radio-row">
+              <label class="radio-opt"><input type="radio" name="argo-proto" value="http2" checked> HTTP/2（推荐，兼容禁用 UDP 的机房）</label>
+              <label class="radio-opt"><input type="radio" name="argo-proto" value="quic"> QUIC（UDP 传输，高并发低延迟）</label>
+            </div>
+          </div>
           <div id="argo-fixed-opts" class="grid-2 hidden" style="margin-bottom:12px;">
             <div class="field"><label>固定隧道域名</label><input type="text" id="f-argo-domain" class="input" placeholder="argo.example.com"></div>
             <div class="field"><label>Argo Tunnel Token</label><input type="text" id="f-argo-token" class="input" placeholder="eyJhIjoi..."></div>
@@ -291,8 +298,8 @@
         <div class="feature-hd">
           <div class="feature-ico" data-icon="shuffle"></div>
           <div class="feature-meta">
-            <div class="feature-title">UDP 端口跳跃（Hysteria2 / TUIC 抗限速）</div>
-            <div class="feature-sub">通过 iptables / ip6tables NAT 重定向将端口段转发至核心监听端口</div>
+            <div class="feature-title">UDP 端口跳跃（Hysteria2 原生跳跃 / TUIC 服务端 DNAT）</div>
+            <div class="feature-sub">Hysteria2 客户端与服务端均支持多端口跳跃 (mport)；TUIC 服务端可设 DNAT 重定向，客户端链接仅连主端口</div>
           </div>
           <label class="switch"><input type="checkbox" id="f-porthop-en"><span class="slider"></span></label>
         </div>

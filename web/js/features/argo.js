@@ -1,5 +1,5 @@
 /* ======================================================
-   AetherCore — Cloudflare Argo Tunnel (Token-File Hardened)
+   AetherCore — Cloudflare Argo Tunnel (HTTP/2 & QUIC + Token-File)
    ====================================================== */
 (function(root) {
   var AC = root.AetherCore = root.AetherCore || {};
@@ -9,9 +9,10 @@
     generate: function(state) {
       var argo = state.features.argo;
       if (!argo.enabled) return '';
+      var proto = argo.protocol === 'quic' ? 'quic' : 'http2';
       var lines = [
         'setup_argo() {',
-        '  log_step "配置 Cloudflare Argo 隧道"',
+        '  log_step "配置 Cloudflare Argo 隧道 (协议: ' + proto + ')"',
         '  mkdir -p /var/log/aethercore',
         '  if ! command -v cloudflared &>/dev/null; then',
         '    curl -fsSL -o /usr/local/bin/cloudflared "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-${CF_ARCH}" || log_error "cloudflared 下载失败"',
@@ -25,13 +26,13 @@
         lines.push('  chmod 600 "${AC_DIR}/argo.token"');
         lines.push('  cat > /etc/systemd/system/ac-argo.service << \'ARGOEOF\'');
         lines.push('[Unit]\nDescription=AetherCore Argo Fixed Tunnel\nAfter=network.target');
-        lines.push('[Service]\nType=simple\nExecStart=/usr/local/bin/cloudflared tunnel --no-autoupdate --edge-ip-version auto --protocol http2 run --token-file /etc/aethercore/argo.token\nRestart=always\nRestartSec=5');
+        lines.push('[Service]\nType=simple\nExecStart=/usr/local/bin/cloudflared tunnel --no-autoupdate --edge-ip-version auto --protocol ' + proto + ' run --token-file /etc/aethercore/argo.token\nRestart=always\nRestartSec=5');
         lines.push('[Install]\nWantedBy=multi-user.target\nARGOEOF');
         lines.push('  systemctl daemon-reload && systemctl enable --now ac-argo');
       } else {
         lines.push('  cat > /etc/systemd/system/ac-argo.service << \'ARGOEOF\'');
         lines.push('[Unit]\nDescription=AetherCore Argo Temp Tunnel\nAfter=network.target');
-        lines.push('[Service]\nType=simple\nExecStart=/usr/local/bin/cloudflared tunnel --url http://127.0.0.1:' + (argo.port || 8880) + ' --no-autoupdate --logfile /var/log/aethercore/argo.log\nRestart=always\nRestartSec=5');
+        lines.push('[Service]\nType=simple\nExecStart=/usr/local/bin/cloudflared tunnel --url http://127.0.0.1:' + (argo.port || 8880) + ' --no-autoupdate --edge-ip-version auto --protocol ' + proto + ' --logfile /var/log/aethercore/argo.log\nRestart=always\nRestartSec=5');
         lines.push('[Install]\nWantedBy=multi-user.target\nARGOEOF');
         lines.push('  : > /var/log/aethercore/argo.log');
         lines.push('  systemctl daemon-reload && systemctl enable --now ac-argo');

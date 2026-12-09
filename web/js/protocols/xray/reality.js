@@ -82,6 +82,14 @@
         '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&security=reality&sni=' + encodeURIComponent(c.sni) +
         '&fp=chrome&pbk=__XR_REALITY_PUB__&sid=' + c.shortId + '&type=xhttp&mode=' + encodeURIComponent(c.mode || 'auto') +
         '&path=' + encodeURIComponent(c.path || '/xhttp-r') + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-Reality'));
+    },
+    buildClash: function(c, s) {
+      return {
+        name: AC.nodeLabel(s, 'XR-XHTTP-Reality'), type: 'vless', server: AC.directHost(s), port: Number(c.port),
+        uuid: c.uuid, tls: true, udp: true, servername: c.sni, 'client-fingerprint': 'chrome',
+        network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp-r', mode: c.mode || 'auto' },
+        'reality-opts': { 'public-key': '__XR_REALITY_PUB__', 'short-id': c.shortId }
+      };
     }
   });
 })(typeof window !== 'undefined' ? window : global);

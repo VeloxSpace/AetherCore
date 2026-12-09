@@ -38,6 +38,7 @@ var UI = (function() {
     setChk('f-argo-en', s.features.argo.enabled);
     toggleSection('argo-opts', s.features.argo.enabled);
     setRad('argo-type', s.features.argo.type);
+    setRad('argo-proto', s.features.argo.protocol || 'http2');
     toggleSection('argo-fixed-opts', s.features.argo.type === 'fixed');
     setVal('f-argo-domain', s.features.argo.domain);
     setVal('f-argo-token', s.features.argo.token);

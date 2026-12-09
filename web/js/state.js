@@ -39,6 +39,7 @@
         argo: {
           enabled: false,
           type: 'temp',
+          protocol: 'http2',
           domain: '',
           token: '',
           port: 8880
@@ -98,10 +99,10 @@
     },
     argo: {
       name: '免端口 · Argo 隧道救急',
-      selectedProtocols: ['sb-vmess-ws', 'xr-vless-ws'],
-      protoConfig: { 'sb-vmess-ws': { port: 8880 }, 'xr-vless-ws': { port: 8881 } },
+      selectedProtocols: ['sb-vmess-ws'],
+      protoConfig: { 'sb-vmess-ws': { port: 8880 } },
       warp: { enabled: false },
-      argo: { enabled: true, type: 'temp', port: 8880 },
+      argo: { enabled: true, type: 'temp', protocol: 'http2', port: 8880 },
       portHop: { enabled: false },
       cert: { type: 'selfsign' }
     }
@@ -155,6 +156,7 @@
 
     s.features.argo.enabled = chk('f-argo-en', false);
     s.features.argo.type = rad('argo-type', 'temp');
+    s.features.argo.protocol = rad('argo-proto', 'http2');
     s.features.argo.domain = val('f-argo-domain', '');
     var rawTok = val('f-argo-token', '');
     var tokM = /eyJ[A-Za-z0-9_-]{30,}/.exec(rawTok);

@@ -87,39 +87,13 @@
       }
 
       lines = lines.concat([
-        'cat > /usr/local/bin/aether << \'CLIEOF\'',
-        '#!/usr/bin/env bash',
-        'set -euo pipefail',
-        'AC_DIR="/etc/aethercore"',
-        'cmd="${1:-menu}"',
-        'case "$cmd" in',
-        '  status)',
-        '    for s in ac-xray ac-singbox ac-argo ac-sub ac-warp-watchdog; do',
-        '      systemctl list-unit-files | grep -q "^${s}.service" && echo "$s: $(systemctl is-active $s || true)"',
-        '    done ;;',
-        '  nodes) cat "${AC_DIR}/nodes.txt" ;;',
-        '  sub)',
-        '    host=$(cat "${AC_DIR}/cert_domain" 2>/dev/null || curl -s4 --max-time 4 https://api4.ipify.org 2>/dev/null || echo "YOUR_VPS_IP")',
-        '    scheme=$([ -f "${AC_DIR}/cert_domain" ] && echo "https" || echo "http")',
-        '    tok=$(python3 -c "import json;print(json.load(open(\'/etc/aethercore/state.json\'))[\'sub\'][\'token\'])")',
-        '    port=$(python3 -c "import json;print(json.load(open(\'/etc/aethercore/state.json\'))[\'sub\'][\'port\'])")',
-        '    echo "Base64:   ${scheme}://${host}:${port}/${tok}/base64"',
-        '    echo "Clash:    ${scheme}://${host}:${port}/${tok}/clash.yaml"',
-        '    echo "Sing-box: ${scheme}://${host}:${port}/${tok}/singbox.json" ;;',
-        '  sub-reset)',
-        '    ntok=$(openssl rand -hex 12)',
-        '    python3 -c "import json;p=\'/etc/aethercore/state.json\';d=json.load(open(p));d[\'sub\'][\'token\']=(\'$ntok\');json.dump(d,open(p,\'w\'),indent=2)"',
-        '    systemctl restart ac-sub 2>/dev/null || true; aether sub ;;',
-        '  argo) cat "${AC_DIR}/argo_domain" 2>/dev/null || echo "未启用 Argo" ;;',
-        '  restart) systemctl restart ac-xray ac-singbox ac-argo ac-sub ac-warp-watchdog 2>/dev/null || true; echo "[OK] 服务已重启" ;;',
-        '  del|uninstall)',
-        '    for s in ac-xray ac-singbox ac-argo ac-sub ac-warp-watchdog; do systemctl disable --now "$s" 2>/dev/null || true; rm -f "/etc/systemd/system/${s}.service"; done',
-        '    systemctl daemon-reload; rm -rf /etc/aethercore /opt/aethercore /usr/local/xray /usr/local/bin/sing-box /usr/local/bin/xray /usr/local/bin/aether /usr/local/bin/ac-warp-watchdog.sh /var/log/aethercore',
-        '    echo "[OK] AetherCore 已完整卸载" ;;',
-        '  *) echo "AetherCore CLI — 用法: aether {status|nodes|sub|sub-reset|argo|restart|del}" ;;',
-        'esac',
-        'CLIEOF',
-        'chmod +x /usr/local/bin/aether'
+        'if [ ! -x /usr/local/bin/aether ] || [ ! -f /opt/aethercore/server/apply_cfg.py ]; then',
+        '  mkdir -p /opt/aethercore/server',
+        '  RAW_SRV="https://raw.githubusercontent.com/${AC_REPO:-' + (state.repoSlug || 'VeloxSpace/AetherCore') + '}/main/server"',
+        '  curl -fsSL -o /opt/aethercore/server/apply_cfg.py "${RAW_SRV}/apply_cfg.py" || log_warn "apply_cfg.py 下载失败"',
+        '  curl -fsSL -o /usr/local/bin/aether "${RAW_SRV}/aether-cli.sh" || log_warn "aether CLI 下载失败"',
+        '  chmod +x /usr/local/bin/aether /opt/aethercore/server/apply_cfg.py 2>/dev/null || true',
+        'fi'
       ]);
 
       return lines.join('\n');

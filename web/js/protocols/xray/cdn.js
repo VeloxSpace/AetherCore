@@ -32,6 +32,15 @@
         '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&security=tls&sni=' + encodeURIComponent(sni) + '&host=' + encodeURIComponent(sni) +
         '&fp=chrome&type=xhttp&mode=' + encodeURIComponent(c.mode || 'auto') + '&path=' + encodeURIComponent(c.path || '/xhttp') +
         '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-TLS'));
+    },
+    buildClash: function(c, s) {
+      var sni = AC.clientSniFor(this, c, s);
+      return {
+        name: AC.nodeLabel(s, 'XR-XHTTP-TLS'), type: 'vless', server: AC.clientHostFor(this, c, s), port: AC.clientPortFor(this, c, s),
+        uuid: c.uuid, tls: true, udp: true, servername: sni, 'client-fingerprint': 'chrome',
+        'skip-cert-verify': !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign',
+        network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp', host: sni, mode: c.mode || 'auto' }
+      };
     }
   });
 
