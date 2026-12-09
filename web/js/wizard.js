@@ -52,8 +52,17 @@ var Wizard = (function() {
 
   function generateAllOutputs() {
     AetherCore.readState();
-    if (AetherCore.validate(AetherCore.state).errors.length > 0) {
-      AetherCore.toast('配置存在冲突，请查看右侧诊断提示', true);
+    var diag = AetherCore.validate(AetherCore.state);
+    if (diag.errors.length > 0) {
+      AetherCore.toast('请先修正配置错误：' + diag.errors[0], true);
+      var errText = '# 请先修正以下配置错误后重试：\n' + diag.errors.map(function(e) { return '# - ' + e; }).join('\n');
+      var cmdEl = document.getElementById('out-cmdline-box'); if (cmdEl) cmdEl.textContent = errText;
+      ['out-script-content', 'out-clash-content', 'out-singbox-content', 'out-agg-content'].forEach(function(id) {
+        var el = document.getElementById(id); if (el) el.value = errText;
+      });
+      var nl = document.getElementById('out-nodes-list'); if (nl) nl.innerHTML = '';
+      var ah = document.getElementById('agg-http-links'); if (ah) ah.innerHTML = '';
+      return;
     }
 
     renderCmdline();

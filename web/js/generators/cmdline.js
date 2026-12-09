@@ -65,6 +65,18 @@
             Object.assign(next.features.cert, data.f.cert || {});
             Object.assign(next.features.sub, data.f.sub || {});
           }
+          if (next.features.argo.enabled && !next.features.argo.targetProto) {
+            var acCands = (next.selectedProtocols || []).map(function(id) { return AC.getProto(id); }).filter(function(p) {
+              return p && p.supportsArgo && !(next.features.argo.type === 'temp' && p.argoFixedOnly);
+            });
+            var acPick = acCands.find(function(p) {
+              return Number((next.protoConfig[p.id] && next.protoConfig[p.id].port) || p.defaultPort) === Number(next.features.argo.port);
+            }) || acCands[0];
+            if (acPick) {
+              next.features.argo.targetProto = acPick.id;
+              next.features.argo.port = Number((next.protoConfig[acPick.id] && next.protoConfig[acPick.id].port) || acPick.defaultPort);
+            }
+          }
           AC.state = next;
           return { ok: true, source: 'AetherCore AC_CFG' };
         } catch (e) {
@@ -117,6 +129,20 @@
         s.features.argo.type = kv.AC_ARGO === 'fixed' ? 'fixed' : 'temp';
         if (kv.AC_ARGO_TOKEN) s.features.argo.token = kv.AC_ARGO_TOKEN;
         if (kv.AC_ARGO_DOMAIN) s.features.argo.domain = kv.AC_ARGO_DOMAIN;
+        if (kv.AC_ARGO_PORT && parseInt(kv.AC_ARGO_PORT, 10) > 0) s.features.argo.port = parseInt(kv.AC_ARGO_PORT, 10);
+        var envCands = (s.selectedProtocols || []).map(function(id) { return AC.getProto(id); }).filter(function(p) {
+          return p && p.supportsArgo && !(s.features.argo.type === 'temp' && p.argoFixedOnly);
+        });
+        var envPick = (kv.AC_ARGO_PROTO && envCands.find(function(p) { return p.id === kv.AC_ARGO_PROTO; })) ||
+          (kv.AC_ARGO_PORT && envCands.find(function(p) { return Number((s.protoConfig[p.id] && s.protoConfig[p.id].port) || p.defaultPort) === parseInt(kv.AC_ARGO_PORT, 10); })) ||
+          envCands.find(function(p) { return !p.argoFixedOnly; }) ||
+          envCands[0];
+        if (envPick) {
+          s.features.argo.targetProto = envPick.id;
+          s.features.argo.port = Number((s.protoConfig[envPick.id] && s.protoConfig[envPick.id].port) || envPick.defaultPort);
+        } else {
+          s.features.argo.targetProto = '';
+        }
       }
       if (kv.AC_SUB) {
         s.features.sub.enabled = kv.AC_SUB !== 'off';

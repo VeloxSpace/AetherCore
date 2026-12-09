@@ -75,7 +75,7 @@ var UI = (function() {
     Rail.render();
   }
 
-  function renderArgoTargets() {
+  function renderArgoTargets(opts) {
     var box = document.getElementById('argo-target-list');
     var hintEl = document.getElementById('argo-mode-hint');
     var portInp = document.getElementById('f-argo-port');
@@ -92,18 +92,25 @@ var UI = (function() {
       return;
     }
 
+    var prevTargetId = s.features.argo.targetProto;
+    var prevProto = prevTargetId && candidates.find(function(p) { return p.id === prevTargetId; });
     var eligible = candidates.filter(function(p) { return !(argoType === 'temp' && p.argoFixedOnly); });
     if (eligible.length === 0) {
       s.features.argo.targetProto = '';
       if (hintEl) hintEl.textContent = '说明：XHTTP 与 gRPC 必须使用 Cloudflare Zero Trust 固定隧道；TryCloudflare 临时隧道只支持 WebSocket（VMess+WS / VLESS+WS）。';
     } else {
       var cur = candidates.find(function(p) { return p.id === s.features.argo.targetProto; });
+      var switchedFromFixedOnly = false;
       if (!cur || (argoType === 'temp' && cur.argoFixedOnly)) {
+        switchedFromFixedOnly = Boolean(argoType === 'temp' && prevProto && prevProto.argoFixedOnly);
         cur = eligible.find(function(p) {
           var port = Number((s.protoConfig[p.id] || {}).port || p.defaultPort);
           return port === Number(s.features.argo.port);
         }) || eligible[0];
         s.features.argo.targetProto = cur.id;
+      }
+      if (switchedFromFixedOnly && opts && opts.notifyOnSwitch && s.features.argo.enabled && prevProto) {
+        AetherCore.toast('临时模式不支持 ' + prevProto.name + '，已自动把 Argo 目标换成 ' + cur.name);
       }
       var syncedPort = Number((s.protoConfig[cur.id] || {}).port || cur.defaultPort);
       s.features.argo.port = syncedPort;
@@ -119,12 +126,15 @@ var UI = (function() {
       var locked = argoType === 'temp' && p.argoFixedOnly;
       var checked = !locked && s.features.argo.targetProto === p.id;
       var port = Number((s.protoConfig[p.id] || {}).port || p.defaultPort);
+      var coreLabel = p.core === 'singbox' ? 'Sing-box' : 'Xray';
+      var coreCls = p.core === 'singbox' ? 'core-singbox' : 'core-xray';
       var tagHtml = p.argoFixedOnly
-        ? (locked ? '<span class="ptag" style="background:var(--rose-soft);color:var(--rose);">仅限固定 · 临时禁用</span>' : '<span class="ptag ptag-cdn">仅限固定隧道</span>')
+        ? (locked ? '<span class="ptag ptag-locked">仅限固定 · 临时禁用</span>' : '<span class="ptag ptag-cdn">仅限固定隧道</span>')
         : '<span class="ptag ptag-rec">支持临时 / 固定</span>';
       return '<label class="radio-opt' + (locked ? ' disabled' : (checked ? ' selected-argo' : '')) + '">' +
         '<input type="radio" name="argo-target" value="' + p.id + '"' + (checked ? ' checked' : '') + (locked ? ' disabled' : '') + '>' +
-        '<span><strong>' + p.name + '</strong> <code style="font-family:var(--font-mono);">:' + port + '</code> ' + tagHtml + '</span>' +
+        '<span><strong>' + p.name + '</strong> <code style="font-family:var(--font-mono);">:' + port + '</code> ' +
+        '<span class="ptag ' + coreCls + '">' + coreLabel + '</span> ' + tagHtml + '</span>' +
       '</label>';
     }).join('');
 
@@ -293,7 +303,9 @@ var UI = (function() {
     });
 
     container.querySelectorAll('input, select').forEach(function(el) {
-      el.addEventListener('change', function() { AetherCore.readState(); renderArgoTargets(); Rail.render(); });
+      var syncStep4 = function() { AetherCore.readState(); renderArgoTargets(); Rail.render(); };
+      el.addEventListener('change', syncStep4);
+      if (el.tagName === 'INPUT') el.addEventListener('input', syncStep4);
     });
   }
 

@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', function() {
     r.addEventListener('change', function(e) {
       UI.toggleSection('argo-fixed-opts', e.target.value === 'fixed');
       AetherCore.state.features.argo.type = e.target.value;
-      UI.renderArgoTargets();
+      UI.renderArgoTargets({ notifyOnSwitch: true });
       AetherCore.readState();
       Rail.render();
     });

@@ -7,6 +7,7 @@
   var AC = root.AetherCore = root.AetherCore || {};
 
   var HOST_RE = /^(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
+  var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   function isValidIpv4(ip) {
     var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
@@ -72,6 +73,18 @@
       if (s.features.sub.enabled && Number(s.features.sub.port) === port) {
         errors.push('订阅端口 ' + port + ' 与 ' + p.name + ' 端口冲突。');
       }
+      (p.fields || []).forEach(function(f) {
+        var fv = c[f.id];
+        if (f.id === 'uuid' || f.gen === 'uuid') {
+          if (fv !== undefined && String(fv).trim() !== '' && !UUID_RE.test(String(fv).trim())) {
+            errors.push(p.name + ' 的 UUID 格式无效（需标准 36 位 UUID，可点“换一个”生成）。');
+          } else if (s.step >= 4 && fv !== undefined && String(fv).trim() === '') {
+            errors.push(p.name + ' 的 UUID 不能为空（可点“换一个”生成）。');
+          }
+        } else if (s.step >= 4 && (f.id === 'password' || f.gen === 'password' || f.gen === 'ss2022') && fv !== undefined && String(fv).trim() === '') {
+          errors.push(p.name + ' 的 ' + f.label + ' 不能为空。');
+        }
+      });
     });
 
     var needsDomainProtos = s.selectedProtocols.filter(function(id) {

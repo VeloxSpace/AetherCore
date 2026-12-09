@@ -49,8 +49,11 @@ var Rail = (function() {
       list.innerHTML = s.selectedProtocols.map(function(id) {
         var p = AetherCore.getProto(id);
         if (!p) return '';
-        var port = (s.protoConfig[id] && s.protoConfig[id].port) || p.defaultPort;
-        return '<div class="rail-chip"><span>' + p.name + '</span><span>:' + port + '</span></div>';
+        var cfg = s.protoConfig[id] || {};
+        var port = cfg.port || p.defaultPort;
+        var coreTag = p.core === 'singbox' ? 'SB' : 'XR';
+        var argoBadge = AetherCore.isArgoProto(p, cfg, s) ? ' <span class="rail-argo-tag">Argo</span>' : '';
+        return '<div class="rail-chip"><span>' + p.name + ' <span class="rail-core-tag">' + coreTag + '</span>' + argoBadge + '</span><span>:' + port + '</span></div>';
       }).join('');
     }
   }

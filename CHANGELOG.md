@@ -2,6 +2,11 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
+## [1.4.1] - 2026-12-10
+
+- **UUID Validation & Non-Blocking Toast**: Added strict 36-char UUID validation (`validator.js` + live Step 4 `input` event feedback) rejecting malformed UUIDs before Step 5 generation; cleared Step 5 output panels whenever validation errors exist; added `pointer-events: none` to `.toast` so notifications never block clicks on underlying buttons.
+- **Argo Importer, Core Tags & Switch Feedback**: Updated `AC_PROTOS` (and legacy `AC_CFG`) importer in `cmdline.js` to always restore an eligible `targetProto` and sync `argo.port`; added toast notification when switching to Temp Argo auto-reassigns away from XHTTP/gRPC; added `[Xray]` / `[Sing-box]` / `[Argo]` core badges in Step 3 picker and right rail, plus higher-contrast `.ptag-locked` styling.
+
 ## [1.4.0] - 2026-12-10
 
 - **Explicit Argo Target Selector & Strict Wizard Gate**: Replaced implicit port-matching guesswork with an explicit single-select target protocol picker inside Step 3 (`#argo-target-list`) synced directly to `#f-argo-port`. When **Temp Tunnel** is chosen, XHTTP and gRPC are physically disabled and blocked with inline guidance; under **Fixed Tunnel**, users can pick any WS/XHTTP/gRPC node while unselected nodes automatically retain TLS. Added Step 3 -> 4/5 validation blocking so red errors prevent advancing until fixed.
