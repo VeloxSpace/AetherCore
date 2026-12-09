@@ -134,16 +134,20 @@ for (const mode of ['selective', 'ipv4_warp', 'ipv6_warp', 'all', 'custom']) {
   }
 }
 
-// 6. Round-trip command import & argosbx import
+// 6. Round-trip AC_CFG import & AetherCore AC_PROTOS env import
 const cmd = AC.generators.cmdline.generate(AC.state);
 AC.state = AC.defaultState();
 assert.equal(AC.generators.cmdline.importCommand(cmd).ok, true);
 assert.equal(AC.state.selectedProtocols.length, 17);
 assert.equal(AC.state.features.warp.enabled, true);
 
-const impArgo = AC.generators.cmdline.importCommand('vlpt="20001" hypt="20002" warp="s" uuid="3d9780c6-446c-4ee5-8835-19f3823ac99b" sub="y" bash <(curl -Ls https://raw.githubusercontent.com/yonggekkk/argosbx/main/argosbx.sh)');
-assert.equal(impArgo.ok, true);
+const impEnv = AC.generators.cmdline.importCommand('AC_PROTOS="xr-vless-reality:20001,sb-hysteria2:20002" AC_WARP="selective" AC_SUB="25500" AC_HOP="20000-50000"');
+assert.equal(impEnv.ok, true);
 assert.deepEqual(AC.state.selectedProtocols, ['xr-vless-reality', 'sb-hysteria2']);
+assert.equal(AC.state.protoConfig['xr-vless-reality'].port, 20001);
+assert.equal(AC.state.protoConfig['sb-hysteria2'].port, 20002);
+assert.equal(AC.state.features.warp.enabled, true);
+assert.equal(AC.state.features.portHop.enabled, true);
 
 // 7. Static script lint
 lintBashScript(fs.readFileSync(path.join(ROOT, 'install.sh'), 'utf8'), 'install.sh');

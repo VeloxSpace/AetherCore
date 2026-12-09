@@ -13,7 +13,7 @@
   - 不安装官方 `warp-svc` 守护进程，零后台内存叠加。
   - 直连 Cloudflare API 注册（Sing-box 缺失时自动回退 `wgcf`），自动适配 Sing-box `< 1.11`（`outbounds`）与 `>= 1.11`（`endpoints`）。
   - 支持 `ChatGPT/OpenAI`、`Gemini 独立专线`（含 `ipv6_only` 优先解析）、`Claude`、`Netflix`、`Disney+`、`TikTok`、`YouTube`、`Meta`、`X/Reddit`、`Prime/Spotify`、`Google/Play` 与自定义域名，内置 `127.0.0.1:40000` 探针与 `ac-warp-watchdog` 断线自愈。
-- **双模式部署 + 双向导入**：支持极简一行命令（`AC_CFG='...'`）与完整独立离线脚本，且支持把 `AC_CFG`、`PF_CFG` 或 `argosbx` 环境变量命令贴回面板一键还原。
+- **双模式部署 + 双向导入**：支持极简一行命令（`AC_CFG='...'`）与完整独立离线脚本，且支持把已保存的 `AC_CFG` 或 `AC_PROTOS` 环境变量命令贴回面板一键还原。
 - **生产级安全与防呆**：
   - `sslip.io` 免域名自动签发 Let's Encrypt P-384 证书；存在 CA 证书时动态订阅自动启用 HTTPS。
   - Xray VLESS 支持可选后量子 `ML-KEM-768` 加密（`xray vlessenc`）。
@@ -51,7 +51,7 @@ aether del             # 彻底卸载清理
   - **Unified Single-Instance Cores**: Consolidates all Xray or Sing-box inbounds into one process per core (`ac-xray`, `ac-singbox`) instead of spawning per-protocol daemons.
   - **Native WireGuard WARP (No `warp-svc`)**: Registers native WireGuard credentials directly via Cloudflare API (with `wgcf` fallback), auto-adapts Sing-box `< 1.11` outbounds vs `>= 1.11` endpoints, includes `ipv6_only` DNS resolution for Google/Gemini, 11-app split routing, and a self-healing systemd watchdog.
   - **17 Protocols**: VLESS (Reality / XHTTP / WS / gRPC), Hysteria2 (DNAT UDP port hopping), TUIC v5, AnyTLS, Any-Reality, VMess-WS, Trojan, NaiveProxy, Shadowsocks 2022, and Socks5.
-  - **One-Line Command & Bidirectional Import**: Generates compact `AC_CFG` one-liners or standalone offline scripts, and imports saved commands (including `argosbx` env variables) back into the UI.
+  - **One-Line Command & Bidirectional Import**: Generates compact `AC_CFG` one-liners or standalone offline scripts, and imports saved `AC_CFG` or `AC_PROTOS` commands back into the UI.
   - **Zero-Domain HTTPS & Certs**: Built-in P-384 `sslip.io` / `acme.sh` auto-TLS and HTTPS-capable subscription server (`Base64`, `Clash Meta`, `Sing-box`).
 
 ## License

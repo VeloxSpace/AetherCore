@@ -5,12 +5,6 @@
   var AC = root.AetherCore = root.AetherCore || {};
   AC.generators = AC.generators || {};
 
-  var ARGOSBX_MAP = {
-    vlpt: 'xr-vless-reality', xhpt: 'xr-xhttp-reality', vxpt: 'xr-xhttp-tls', vwpt: 'xr-vless-ws',
-    vmpt: 'sb-vmess-ws', hypt: 'sb-hysteria2', tupt: 'sb-tuic', anpt: 'sb-anytls',
-    arpt: 'sb-any-reality', nvpt: 'sb-naive', sspt: 'sb-ss2022', sopt: 'xr-socks5'
-  };
-
   function encodePayload(state) {
     var compact = {
       ip: state.serverIp || '', dom: state.domain || '', cdn: state.cdnIp || '',
@@ -43,7 +37,8 @@
     importCommand: function(cmdStr) {
       if (!cmdStr || !cmdStr.trim()) return { ok: false, error: '请输入要导入的命令' };
       var raw = cmdStr.trim();
-      var m = /(?:AC_CFG|PF_CFG)=['"]?([A-Za-z0-9\-_]+=*)['"]?/.exec(raw);
+
+      var m = /AC_CFG=['"]?([A-Za-z0-9\-_]+=*)['"]?/.exec(raw);
       if (m) {
         try {
           var data = decodePayload(m[1]);
@@ -69,51 +64,64 @@
             Object.assign(next.features.sub, data.f.sub || {});
           }
           AC.state = next;
-          return { ok: true, source: 'AetherCore' };
+          return { ok: true, source: 'AetherCore AC_CFG' };
         } catch (e) {
-          return { ok: false, error: '配置解析失败：' + e.message };
+          return { ok: false, error: 'AC_CFG 解析失败：' + e.message };
         }
       }
 
+      // Parse AetherCore readable env vars: AC_PROTOS="xr-vless-reality:443,sb-hysteria2:8443" AC_WARP="selective" ...
       var kv = {};
-      var re = /\b([a-zA-Z_][a-zA-Z0-9_]*)=("([^"]*)"|'([^']*)'|(\S+))/g;
+      var re = /\b(AC_[A-Z0-9_]+)=("([^"]*)"|'([^']*)'|(\S+))/g;
       var match;
       while ((match = re.exec(raw)) !== null) {
         kv[match[1]] = match[3] !== undefined ? match[3] : (match[4] !== undefined ? match[4] : match[5]);
       }
+
       var foundProtos = [], pCfg = {};
-      Object.keys(ARGOSBX_MAP).forEach(function(k) {
-        if (kv[k] !== undefined) {
-          var pid = ARGOSBX_MAP[k];
-          foundProtos.push(pid);
-          var portNum = parseInt(kv[k], 10);
-          pCfg[pid] = {};
-          if (portNum > 0) pCfg[pid].port = portNum;
-          if (kv.uuid) pCfg[pid].uuid = kv.uuid;
-          if (kv.reym) { pCfg[pid].sni = kv.reym; pCfg[pid].dest = kv.reym + ':443'; }
-        }
-      });
-      if (foundProtos.length === 0 && !kv.warp && !kv.argo) {
-        return { ok: false, error: '未识别到有效的 AC_CFG 或 argosbx 环境变量参数' };
+      if (kv.AC_PROTOS) {
+        kv.AC_PROTOS.split(',').forEach(function(item) {
+          var parts = item.trim().split(':');
+          var pid = parts[0];
+          if (AC.getProto(pid)) {
+            foundProtos.push(pid);
+            pCfg[pid] = {};
+            if (parts[1] && parseInt(parts[1], 10) > 0) pCfg[pid].port = parseInt(parts[1], 10);
+          }
+        });
       }
+
+      if (foundProtos.length === 0 && !kv.AC_WARP && !kv.AC_ARGO) {
+        return { ok: false, error: '未识别到有效的 AC_CFG 或 AC_PROTOS 环境变量参数' };
+      }
+
       var s = AC.defaultState();
       if (foundProtos.length > 0) s.selectedProtocols = foundProtos;
       s.protoConfig = pCfg;
-      if (kv.cfip) s.cdnIp = kv.cfip.split(/\s+/)[0];
-      if (kv.cdnym) s.domain = kv.cdnym;
-      if (kv.name) s.nodePrefix = kv.name;
-      if (kv.warp) { s.features.warp.enabled = true; s.features.warp.mode = 'selective'; }
-      if (kv.hyjpt) { s.features.portHop.enabled = true; s.features.portHop.range = kv.hyjpt.split(/\s+/)[0].replace(':', '-'); }
-      if (kv.argo && kv.argo !== 'n') {
-        s.features.argo.enabled = true;
-        s.features.argo.type = kv.agk ? 'fixed' : 'temp';
-        s.features.argo.token = kv.agk || '';
-        s.features.argo.domain = kv.agn || '';
+      if (kv.AC_IP) s.serverIp = kv.AC_IP;
+      if (kv.AC_DOMAIN) s.domain = kv.AC_DOMAIN;
+      if (kv.AC_CDN) s.cdnIp = kv.AC_CDN;
+      if (kv.AC_PREFIX) s.nodePrefix = kv.AC_PREFIX;
+      if (kv.AC_WARP && kv.AC_WARP !== 'off') {
+        s.features.warp.enabled = true;
+        s.features.warp.mode = kv.AC_WARP;
       }
-      if (kv.sub === 'y') s.features.sub.enabled = true;
-      if (kv.subpt) s.features.sub.port = parseInt(kv.subpt, 10) || 25500;
+      if (kv.AC_HOP) {
+        s.features.portHop.enabled = true;
+        s.features.portHop.range = kv.AC_HOP.replace(':', '-');
+      }
+      if (kv.AC_ARGO && kv.AC_ARGO !== 'off') {
+        s.features.argo.enabled = true;
+        s.features.argo.type = kv.AC_ARGO === 'fixed' ? 'fixed' : 'temp';
+        if (kv.AC_ARGO_TOKEN) s.features.argo.token = kv.AC_ARGO_TOKEN;
+        if (kv.AC_ARGO_DOMAIN) s.features.argo.domain = kv.AC_ARGO_DOMAIN;
+      }
+      if (kv.AC_SUB) {
+        s.features.sub.enabled = kv.AC_SUB !== 'off';
+        if (parseInt(kv.AC_SUB, 10) > 0) s.features.sub.port = parseInt(kv.AC_SUB, 10);
+      }
       AC.state = s;
-      return { ok: true, source: 'ArgoSBX 兼容变量' };
+      return { ok: true, source: 'AetherCore 环境变量' };
     }
   };
 })(typeof window !== 'undefined' ? window : global);

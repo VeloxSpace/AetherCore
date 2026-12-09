@@ -49,7 +49,7 @@
     <section id="step-1" class="step-panel active">
       <div class="section-head">
         <h1>场景预设与基础设施配置</h1>
-        <p>选择推荐拓扑一键填充，或导入已保存的 AetherCore / ArgoSBX 部署命令继续编辑</p>
+        <p>选择推荐拓扑一键填充，或导入已保存的 AetherCore 部署命令继续编辑</p>
       </div>
 
       <div class="preset-grid">
@@ -72,9 +72,9 @@
       </div>
 
       <div class="import-card">
-        <label style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">反向导入已有命令（支持 <code style="font-family:var(--font-mono);">AC_CFG="..."</code> 或 <code style="font-family:var(--font-mono);">vlpt= hypt= warp=</code> 环境变量）</label>
+        <label style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">反向导入已有命令（支持 <code style="font-family:var(--font-mono);">AC_CFG="..."</code> 或 <code style="font-family:var(--font-mono);">AC_PROTOS="..."</code> 环境变量）</label>
         <div class="import-row">
-          <input type="text" id="f-import-cmd" class="input" placeholder="粘贴 AetherCore 一行命令或 argosbx 变量命令...">
+          <input type="text" id="f-import-cmd" class="input" placeholder="粘贴之前生成的 AetherCore 一行命令（AC_CFG=... 或 AC_PROTOS=...）">
           <button type="button" class="btn btn-primary" id="btn-import-cmd">还原配置</button>
           <button type="button" class="btn" id="btn-reset-all">重置</button>
         </div>
