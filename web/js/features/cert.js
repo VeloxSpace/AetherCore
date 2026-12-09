@@ -9,7 +9,17 @@
 
   AC.features.cert = {
     generate: function(state) {
-      var needsCert = state.selectedProtocols.some(function(id) { var p = AC.getProto(id); return p && p.needsCert; });
+      var needsCert = state.selectedProtocols.some(function(id) {
+        var p = AC.getProto(id);
+        if (!p) return false;
+        if (p.needsCert) return true;
+        if (id === 'sb-vmess-ws') {
+          var port = Number((state.protoConfig[id] || {}).port || p.defaultPort);
+          var useArgo = state.features.argo.enabled && port === Number(state.features.argo.port);
+          return !useArgo;
+        }
+        return false;
+      });
       if (!needsCert && state.features.cert.type === 'selfsign') return '# 跳过证书生成\n';
 
       var cert = state.features.cert;

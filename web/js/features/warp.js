@@ -123,7 +123,17 @@
     },
 
     generate: function(state) {
-      if (!state.features.warp.enabled) return '';
+      if (!state.features.warp.enabled) {
+        return [
+          'if systemctl list-unit-files 2>/dev/null | grep -q "^ac-warp-watchdog.service" || [ -f "${AC_DIR}/warp.json" ]; then',
+          '  log_step "清理并彻底关闭旧原生 WARP 与 Watchdog"',
+          '  systemctl disable --now ac-warp-watchdog 2>/dev/null || true',
+          '  rm -f /etc/systemd/system/ac-warp-watchdog.service /usr/local/bin/ac-warp-watchdog.sh "${AC_DIR}/warp.json"',
+          '  systemctl daemon-reload 2>/dev/null || true',
+          'fi',
+          ''
+        ].join('\n');
+      }
       var lines = [
         'register_warp_native() {',
         '  log_step "直连 Cloudflare API 注册原生 WireGuard WARP (零后台守护)"',
@@ -190,6 +200,8 @@
           'systemctl daemon-reload && systemctl enable --now ac-warp-watchdog',
           ''
         ]);
+      } else {
+        lines.push('systemctl disable --now ac-warp-watchdog 2>/dev/null || true; rm -f /etc/systemd/system/ac-warp-watchdog.service /usr/local/bin/ac-warp-watchdog.sh', '');
       }
       return lines.join('\n');
     }

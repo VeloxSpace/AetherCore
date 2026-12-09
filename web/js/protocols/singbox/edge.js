@@ -20,28 +20,21 @@
     buildInbound: function(c, s) {
       var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
       var obj = { type: 'vmess', tag: 'sb-vmess-ws', listen: '::', listen_port: Number(c.port), users: [{ uuid: c.uuid, alterId: 0 }], transport: { type: 'ws', path: c.path || '/sbvm' } };
-      if (!useArgo && (s.domain || s.features.cert.type !== 'selfsign')) obj.tls = AC.sbCertTls(s.domain);
+      if (!useArgo) obj.tls = AC.sbCertTls(s.domain || AC.directHost(s));
       return obj;
     },
     buildLink: function(c, s) {
-      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
-      var useTls = useArgo || Boolean(s.cdnIp) || Boolean(s.domain);
       var sni = AC.clientSniFor(this, c, s);
-      return 'vmess://' + AC.base64Encode(JSON.stringify({ v: '2', ps: AC.nodeLabel(s, 'SB-VMess-WS'), add: AC.clientHostFor(this, c, s), port: String(AC.clientPortFor(this, c, s)), id: c.uuid, aid: '0', scy: 'auto', net: 'ws', type: 'none', host: useTls ? sni : '', path: c.path || '/sbvm', tls: useTls ? 'tls' : '', sni: useTls ? sni : '' }));
+      var allowInsecure = !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign' ? '1' : '';
+      return 'vmess://' + AC.base64Encode(JSON.stringify({ v: '2', ps: AC.nodeLabel(s, 'SB-VMess-WS'), add: AC.clientHostFor(this, c, s), port: String(AC.clientPortFor(this, c, s)), id: c.uuid, aid: '0', scy: 'auto', net: 'ws', type: 'none', host: sni, path: c.path || '/sbvm', tls: 'tls', sni: sni, allowInsecure: allowInsecure }));
     },
     buildClash: function(c, s) {
-      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
-      var useTls = useArgo || Boolean(s.cdnIp) || Boolean(s.domain);
       var sni = AC.clientSniFor(this, c, s);
-      return { name: AC.nodeLabel(s, 'SB-VMess-WS'), type: 'vmess', server: AC.clientHostFor(this, c, s), port: AC.clientPortFor(this, c, s), uuid: c.uuid, alterId: 0, cipher: 'auto', tls: useTls, servername: useTls ? sni : undefined, network: 'ws', 'ws-opts': { path: c.path || '/sbvm', headers: useTls ? { Host: sni } : {} } };
+      return { name: AC.nodeLabel(s, 'SB-VMess-WS'), type: 'vmess', server: AC.clientHostFor(this, c, s), port: AC.clientPortFor(this, c, s), uuid: c.uuid, alterId: 0, cipher: 'auto', tls: true, servername: sni, 'skip-cert-verify': !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign', network: 'ws', 'ws-opts': { path: c.path || '/sbvm', headers: { Host: sni } } };
     },
     buildSingboxClient: function(c, s) {
-      var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
-      var useTls = useArgo || Boolean(s.cdnIp) || Boolean(s.domain);
       var sni = AC.clientSniFor(this, c, s);
-      var out = { tag: AC.nodeLabel(s, 'SB-VMess-WS'), type: 'vmess', server: AC.clientHostFor(this, c, s), server_port: AC.clientPortFor(this, c, s), uuid: c.uuid, security: 'auto', alter_id: 0, transport: { type: 'ws', path: c.path || '/sbvm', headers: useTls ? { Host: sni } : {} } };
-      if (useTls) out.tls = { enabled: true, server_name: sni };
-      return out;
+      return { tag: AC.nodeLabel(s, 'SB-VMess-WS'), type: 'vmess', server: AC.clientHostFor(this, c, s), server_port: AC.clientPortFor(this, c, s), uuid: c.uuid, security: 'auto', alter_id: 0, transport: { type: 'ws', path: c.path || '/sbvm', headers: { Host: sni } }, tls: { enabled: true, server_name: sni, insecure: !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign' } };
     }
   });
 

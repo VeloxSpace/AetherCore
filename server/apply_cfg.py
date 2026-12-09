@@ -122,7 +122,45 @@ def switch_warp_mode(mode: str):
         atomic_write_json(sb_path, scfg)
         subprocess.run(["systemctl", "restart", "ac-singbox"], check=False)
 
+    if mode == "off":
+        subprocess.run(["systemctl", "stop", "ac-warp-watchdog"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    else:
+        subprocess.run(["systemctl", "restart", "ac-warp-watchdog"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
     print(f"[OK] 原生 WARP 分流已热切换为: {mode}")
+
+
+def toggle_argo(action: str):
+    if action != "off":
+        raise SystemExit("用法: apply_cfg.py --toggle-argo off")
+    subprocess.run(["systemctl", "disable", "--now", "ac-argo"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    for fpath in [
+        "/etc/systemd/system/ac-argo.service",
+        "/etc/aethercore/argo_domain",
+        "/etc/aethercore/argo.token",
+        "/var/log/aethercore/argo.log",
+    ]:
+        try:
+            os.remove(fpath)
+        except OSError:
+            pass
+    subprocess.run(["systemctl", "daemon-reload"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+    raw_path = "/etc/aethercore/raw_cfg.json"
+    if os.path.exists(raw_path):
+        data = json.load(open(raw_path))
+        if isinstance(data.get("argo"), dict):
+            data["argo"]["enabled"] = False
+        if isinstance(data.get("features"), dict) and isinstance(data["features"].get("argo"), dict):
+            data["features"]["argo"]["enabled"] = False
+        atomic_write_json(raw_path, data)
+        encoded = base64.urlsafe_b64encode(json.dumps(data, separators=(",", ":")).encode("utf-8")).decode("ascii").rstrip("=")
+        render_from_cfg(encoded, "/etc/aethercore/deploy.sh")
+        subprocess.run(["chmod", "+x", "/etc/aethercore/deploy.sh"], check=False)
+        subprocess.run(["bash", "/etc/aethercore/deploy.sh"], check=True)
+        print("[OK] 已彻底关闭 Argo 隧道，原 Argo 端口协议已自动恢复 TLS 并更新订阅")
+    else:
+        print("[OK] 已停止并清理 ac-argo 服务")
 
 
 def render_from_cfg(b64url: str, out_path: str):
@@ -169,9 +207,12 @@ def main():
     p.add_argument("--cfg")
     p.add_argument("--out", default="/etc/aethercore/deploy.sh")
     p.add_argument("--switch-warp")
+    p.add_argument("--toggle-argo")
     args = p.parse_args()
     if args.switch_warp:
         switch_warp_mode(args.switch_warp)
+    elif args.toggle_argo:
+        toggle_argo(args.toggle_argo)
     elif args.cfg:
         render_from_cfg(args.cfg, args.out)
     else:

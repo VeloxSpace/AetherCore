@@ -10,7 +10,17 @@
   AC.features.argo = {
     generate: function(state) {
       var argo = state.features.argo;
-      if (!argo.enabled) return '';
+      if (!argo.enabled) {
+        return [
+          'if systemctl list-unit-files 2>/dev/null | grep -q "^ac-argo.service" || [ -f "${AC_DIR}/argo_domain" ]; then',
+          '  log_step "清理并彻底关闭旧 Argo 隧道"',
+          '  systemctl disable --now ac-argo 2>/dev/null || true',
+          '  rm -f /etc/systemd/system/ac-argo.service "${AC_DIR}/argo_domain" "${AC_DIR}/argo.token" /var/log/aethercore/argo.log',
+          '  systemctl daemon-reload 2>/dev/null || true',
+          'fi',
+          ''
+        ].join('\n');
+      }
       var proto = argo.protocol === 'quic' ? 'quic' : 'http2';
       var lines = [
         'setup_argo() {',
@@ -32,6 +42,7 @@
         lines.push('[Install]\nWantedBy=multi-user.target\nARGOEOF');
         lines.push('  systemctl daemon-reload && systemctl enable --now ac-argo');
       } else {
+        lines.push('  rm -f "${AC_DIR}/argo.token"');
         lines.push('  cat > /etc/systemd/system/ac-argo.service << \'ARGOEOF\'');
         lines.push('[Unit]\nDescription=AetherCore Argo Temp Tunnel\nAfter=network.target');
         lines.push('[Service]\nType=simple\nExecStart=/usr/local/bin/cloudflared tunnel --url http://127.0.0.1:' + (argo.port || 8880) + ' --no-autoupdate --edge-ip-version auto --protocol ' + proto + ' --logfile /var/log/aethercore/argo.log\nRestart=always\nRestartSec=5');

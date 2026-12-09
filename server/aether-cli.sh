@@ -87,7 +87,12 @@ case "$cmd" in
     python3 -c "import json;p='/etc/aethercore/state.json';d=json.load(open(p));d['sub']['token']='$ntok';json.dump(d,open(p,'w'),indent=2)"
     systemctl restart ac-sub 2>/dev/null || true
     show_sub ;;
-  argo)    cat "${AC_DIR}/argo_domain" 2>/dev/null || echo "未启用 Argo" ;;
+  argo)
+    if [ "${2:-}" = "off" ]; then
+      python3 "${AC_HOME}/server/apply_cfg.py" --toggle-argo off
+    else
+      cat "${AC_DIR}/argo_domain" 2>/dev/null || echo "未启用 Argo"
+    fi ;;
   warp)
     mode="${2:-}"
     [ -n "$mode" ] || { echo "用法: aether warp <selective|ipv4_warp|ipv6_warp|all|off>"; exit 1; }
@@ -100,8 +105,35 @@ case "$cmd" in
       rm -f "/etc/systemd/system/${s}.service"
     done
     systemctl daemon-reload
+    old_hops=$(cat "${AC_DIR}/hop_ports.txt" 2>/dev/null || true)
+    for ipt in iptables ip6tables; do
+      command -v "$ipt" &>/dev/null || continue
+      fail=0
+      while true; do
+        rn=$("$ipt" -t nat -nL PREROUTING --line-numbers 2>/dev/null | grep -E "aethercore-hop" | awk 'NR==1{print $1}' || true)
+        [ -n "$rn" ] || break
+        "$ipt" -t nat -D PREROUTING "$rn" 2>/dev/null || { fail=$((fail+1)); [ $fail -gt 10 ] && break; }
+      done
+      for op in $old_hops; do
+        fail=0
+        while true; do
+          rn=$("$ipt" -t nat -nL PREROUTING --line-numbers 2>/dev/null | grep -E "to:.*:${op}\b" | awk 'NR==1{print $1}' || true)
+          [ -n "$rn" ] || break
+          "$ipt" -t nat -D PREROUTING "$rn" 2>/dev/null || { fail=$((fail+1)); [ $fail -gt 10 ] && break; }
+        done
+      done
+    done
+    command -v netfilter-persistent &>/dev/null && netfilter-persistent save >/dev/null 2>&1 || true
+    if [ -f "${AC_DIR}/opened_ports.txt" ]; then
+      while read -r op_spec; do
+        [ -n "$op_spec" ] || continue
+        ufw delete allow "$op_spec" >/dev/null 2>&1 || true
+        firewall-cmd --permanent --remove-port="$op_spec" >/dev/null 2>&1 || true
+      done < "${AC_DIR}/opened_ports.txt"
+      ufw reload 2>/dev/null || firewall-cmd --reload 2>/dev/null || true
+    fi
     rm -rf /etc/aethercore /opt/aethercore /usr/local/xray /usr/local/bin/sing-box /usr/local/bin/xray /usr/local/bin/aether /usr/local/bin/ac-warp-watchdog.sh /var/log/aethercore
-    echo "[OK] AetherCore 已完整卸载" ;;
+    echo "[OK] AetherCore 已完整卸载（服务、DNAT 跳跃与放行端口均已清理）" ;;
   *)
     echo "======================================="
     echo "  AetherCore 命令行运维工具 (aether)"
@@ -112,7 +144,7 @@ case "$cmd" in
     echo "  aether sub-reset       重置订阅 Token（防泄露）"
     echo "  aether warp <mode>     热切换原生 WARP 分流"
     echo "                         (selective|ipv4_warp|ipv6_warp|all|off)"
-    echo "  aether argo            查看 Argo 域名"
+    echo "  aether argo [off]      查看 Argo 域名或关闭隧道（自动恢复 TLS）"
     echo "  aether upgrade [core]  预检兼容后无损升级 Xray / Sing-box"
     echo "  aether restart         重启全部服务"
     echo "  aether del             彻底卸载" ;;

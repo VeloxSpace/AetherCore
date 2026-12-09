@@ -2,6 +2,12 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
+## [1.2.0] - 2026-12-09
+
+- **Footer Icon Safety & Cache Busting**: Added explicit HTML `width`/`height` attributes on the Velox copyright mark (`width="16" height="15"`) and social SVG icons (`width="14" height="14"`), plus `?v=1.2.0` cache-busting on CSS/JS assets so cached stylesheets never cause oversized footer icons.
+- **Stronger Foolproof Validation**: Added strict hostname, IPv4/IPv6, Argo Tunnel Token, manual cert path, WARP endpoint, subscription port-80 conflict, and UDP port-hopping overlap checks, plus instant mobile alert banners (`#diag-mobile`) and real-time `input` validation.
+- **Thorough Cleanup & `vx`-Style Argo TLS Auto-Toggle**: Re-deploying cleanly replaces prior configs, closes previously opened firewall ports (`opened_ports.txt`), cleans all old `aethercore-hop` DNAT rules across IPv4/IPv6 even when disabled or ported elsewhere, stops/removes `ac-argo`, `ac-warp-watchdog`, or unused cores cleanly, and aligns both `xr-vmess-ws` and `sb-vmess-ws` + `aether argo off` to automatically strip TLS under Argo and restore TLS when Argo is disabled.
+
 ## [1.1.2] - 2026-12-09
 
 - **Copyright Mark**: Added the clean geometric V copyright mark (`web/assets/velox-mark.png`, without wordmark text) directly inside the centered Web UI attribution footer alongside GitHub and Telegram `@Velox95` badges.

@@ -196,4 +196,52 @@ for (const rel of [...spdxTargets, 'README.md', 'SECURITY.md', 'CHANGELOG.md', '
   assert.ok(!forbiddenRe.test(txt), `Forbidden legacy identifier found in ${rel}`);
 }
 
+// 9. Foolproof validation, thorough cleanup & Argo VMess TLS auto-toggle
+const badState = AC.defaultState();
+badState.serverIp = 'http://1.2.3.4:80';
+badState.domain = 'https://bad-domain.com/';
+badState.features.argo.enabled = true;
+badState.features.argo.type = 'fixed';
+badState.features.argo.domain = 'bad domain';
+badState.features.argo.token = 'cloudflared tunnel run abc';
+badState.features.portHop.enabled = true;
+badState.features.portHop.range = '10000-50000';
+badState.selectedProtocols.push('sb-tuic');
+badState.protoConfig['sb-tuic'] = { port: 19000 };
+const badDiag = AC.validate(badState);
+assert.ok(badDiag.errors.some((e) => e.includes('公网 IP')), 'Expected invalid serverIp error');
+assert.ok(badDiag.errors.some((e) => e.includes('绑定域名')), 'Expected invalid domain error');
+assert.ok(badDiag.errors.some((e) => e.includes('Argo 固定域名')), 'Expected invalid Argo domain error');
+assert.ok(badDiag.errors.some((e) => e.includes('Argo Tunnel Token')), 'Expected invalid Argo token error');
+
+const vmState = AC.defaultState();
+vmState.selectedProtocols = ['xr-vmess-ws', 'sb-vmess-ws'];
+vmState.protoConfig['xr-vmess-ws'] = { port: 8880, uuid: AC.uuid(), path: '/vmws' };
+vmState.protoConfig['sb-vmess-ws'] = { port: 8881, uuid: AC.uuid(), path: '/sbvm' };
+vmState.features.argo.enabled = true;
+vmState.features.argo.port = 8880;
+const xrOn = AC.generators.bash.buildXrayServerConfig(vmState);
+const sbOn = AC.generators.bash.buildSingboxServerConfig(vmState);
+assert.equal(xrOn.inbounds[0].streamSettings.security, 'none', 'xr-vmess-ws must strip TLS on Argo port');
+assert.ok(sbOn.inbounds[0].tls && sbOn.inbounds[0].tls.enabled === true, 'sb-vmess-ws off Argo port keeps TLS');
+
+vmState.features.argo.enabled = false;
+vmState.features.warp.enabled = false;
+vmState.features.portHop.enabled = false;
+const xrOff = AC.generators.bash.buildXrayServerConfig(vmState);
+const sbOff = AC.generators.bash.buildSingboxServerConfig(vmState);
+assert.equal(xrOff.inbounds[0].streamSettings.security, 'tls', 'xr-vmess-ws must restore TLS when Argo is OFF');
+assert.ok(sbOff.inbounds[0].tls && sbOff.inbounds[0].tls.enabled === true, 'sb-vmess-ws must restore TLS when Argo is OFF');
+
+const cleanupSh = AC.generators.bash.generate(vmState);
+lintBashScript(cleanupSh, 'cleanup-off');
+assert.ok(cleanupSh.includes('cleanup_port_hop'), 'Must always clean previous port-hop DNAT rules');
+assert.ok(cleanupSh.includes('systemctl disable --now ac-argo'), 'Must cleanly stop ac-argo when disabled');
+assert.ok(cleanupSh.includes('systemctl disable --now ac-warp-watchdog'), 'Must cleanly stop ac-warp-watchdog when disabled');
+assert.ok(cleanupSh.includes('opened_ports.txt'), 'Must track & clean previously opened firewall ports');
+
+const indexHtml = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
+assert.ok(indexHtml.includes('width="16" height="15"'), 'Footer logo PNG must declare explicit HTML size');
+assert.ok(indexHtml.includes('width="14" height="14"'), 'Footer social SVGs must declare explicit HTML size');
+
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 17 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

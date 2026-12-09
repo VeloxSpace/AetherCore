@@ -91,9 +91,12 @@
 .footer-inner > :last-child { justify-self: end; }
 .step-counter { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
 
+.diag-mobile-only { display: none; }
+
 @media (max-width: 960px) {
   .workbench { grid-template-columns: 1fr; padding-bottom: 92px; }
   .rail-col { position: static; }
+  .diag-mobile-only { display: block; margin-bottom: 12px; }
 }
 @media (max-width: 640px) {
   .grid-2, .grid-3, .preset-grid { grid-template-columns: 1fr; }

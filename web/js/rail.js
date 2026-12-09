@@ -28,6 +28,8 @@ var Rail = (function() {
         html += '<div class="diag-box ok">配置检查通过，可直接生成部署命令</div>';
       }
       box.innerHTML = html;
+      var mob = document.getElementById('diag-mobile');
+      if (mob) mob.innerHTML = (res.errors.length > 0 || res.warnings.length > 0) ? html : '';
     }
 
     var hasXr = s.selectedProtocols.some(function(id) { var p = AetherCore.getProto(id); return p && p.core === 'xray'; });

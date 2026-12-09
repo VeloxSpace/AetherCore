@@ -70,7 +70,11 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   document.querySelectorAll('#step-1 input, #step-1 select, #step-3 input, #step-3 select').forEach(function(el) {
-    el.addEventListener('change', function() { AetherCore.readState(); Rail.render(); });
+    var syncDiag = function() { AetherCore.readState(); Rail.render(); };
+    el.addEventListener('change', syncDiag);
+    if (el.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio') {
+      el.addEventListener('input', syncDiag);
+    }
   });
 
   document.querySelectorAll('.out-tab').forEach(function(tab) {

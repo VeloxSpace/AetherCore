@@ -85,8 +85,20 @@
         '$PKG_I curl wget unzip tar openssl python3 jq >/dev/null 2>&1 || true',
         'if [ ! -e /dev/net/tun ]; then mkdir -p /dev/net && mknod /dev/net/tun c 10 200 2>/dev/null || true; chmod 0666 /dev/net/tun 2>/dev/null || true; fi',
         'detect_vps_ip',
+        'if [ -f "${AC_DIR}/opened_ports.txt" ]; then',
+        '  while read -r op_spec; do',
+        '    [ -n "$op_spec" ] || continue',
+        '    ufw delete allow "$op_spec" >/dev/null 2>&1 || true',
+        '    firewall-cmd --permanent --remove-port="$op_spec" >/dev/null 2>&1 || true',
+        '  done < "${AC_DIR}/opened_ports.txt"',
+        '  rm -f "${AC_DIR}/opened_ports.txt"',
+        'fi',
+        (xrayCfg ? '' : 'systemctl disable --now ac-xray 2>/dev/null || true; rm -f /etc/systemd/system/ac-xray.service "${AC_DIR}/xray.json" "${AC_DIR}/xray.json.tpl"'),
+        (sbCfg ? '' : 'systemctl disable --now ac-singbox 2>/dev/null || true; rm -f /etc/systemd/system/ac-singbox.service "${AC_DIR}/sing-box.json" "${AC_DIR}/sing-box.json.tpl"'),
+        (state.features.sub.enabled ? '' : 'systemctl disable --now ac-sub 2>/dev/null || true; rm -f /etc/systemd/system/ac-sub.service "${AC_DIR}/sub_server.py"'),
+        'systemctl daemon-reload 2>/dev/null || true',
         ''
-      ];
+      ].filter(function(x) { return x !== undefined; });
 
       if (state.swapGuard) {
         lines = lines.concat([
@@ -242,14 +254,20 @@
 
       if (state.firewall) {
         lines.push('log_step "配置防火墙端口放行"');
+        lines.push(': > "${AC_DIR}/opened_ports.txt"');
         state.selectedProtocols.forEach(function(id) {
           var p = AC.getProto(id);
           if (!p) return;
           var port = Number((state.protoConfig[id] || {}).port || p.defaultPort);
+          var isArgoLocal = p.supportsArgo && state.features.argo.enabled && port === Number(state.features.argo.port);
+          if (isArgoLocal) return;
+          lines.push('echo "' + port + '/tcp" >> "${AC_DIR}/opened_ports.txt"; echo "' + port + '/udp" >> "${AC_DIR}/opened_ports.txt"');
           lines.push('(ufw allow ' + port + '/tcp && ufw allow ' + port + '/udp) 2>/dev/null || (firewall-cmd --permanent --add-port=' + port + '/tcp --add-port=' + port + '/udp) 2>/dev/null || true');
         });
         if (state.features.sub.enabled) {
-          lines.push('ufw allow ' + (state.features.sub.port || 25500) + '/tcp 2>/dev/null || firewall-cmd --permanent --add-port=' + (state.features.sub.port || 25500) + '/tcp 2>/dev/null || true');
+          var subP = Number(state.features.sub.port || 25500);
+          lines.push('echo "' + subP + '/tcp" >> "${AC_DIR}/opened_ports.txt"');
+          lines.push('ufw allow ' + subP + '/tcp 2>/dev/null || firewall-cmd --permanent --add-port=' + subP + '/tcp 2>/dev/null || true');
         }
         lines.push('ufw reload 2>/dev/null || firewall-cmd --reload 2>/dev/null || true', '');
       }
