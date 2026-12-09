@@ -45,7 +45,11 @@
           lines.push('  "$HOME/.acme.sh/acme.sh" --issue --dns dns_ali -d "$acme_domain" --keylength ec-384 --force');
         } else {
           lines.push('  ss -tlnp 2>/dev/null | grep -q ":80 " && log_error "80 端口被占用，HTTP-01 申请无法进行"');
-          lines.push('  "$HOME/.acme.sh/acme.sh" --issue -d "$acme_domain" --standalone --keylength ec-384 --httpport 80 --force || "$HOME/.acme.sh/acme.sh" --issue -d "$acme_domain" --standalone --keylength 2048 --httpport 80 --force');
+          lines.push('  (ufw allow 80/tcp || firewall-cmd --add-port=80/tcp) >/dev/null 2>&1 || true');
+          lines.push('  local acme_rc=0');
+          lines.push('  "$HOME/.acme.sh/acme.sh" --issue -d "$acme_domain" --standalone --keylength ec-384 --httpport 80 --force || "$HOME/.acme.sh/acme.sh" --issue -d "$acme_domain" --standalone --keylength 2048 --httpport 80 --force || acme_rc=$?');
+          lines.push('  (ufw delete allow 80/tcp || firewall-cmd --remove-port=80/tcp) >/dev/null 2>&1 || true');
+          lines.push('  [ "$acme_rc" -eq 0 ] || log_error "ACME HTTP-01 证书申请失败"');
         }
         lines.push('  "$HOME/.acme.sh/acme.sh" --install-cert -d "$acme_domain" --ecc \\');
         lines.push('    --cert-file "${AC_DIR}/certs/cert.pem" --key-file "${AC_DIR}/certs/key.pem" \\');

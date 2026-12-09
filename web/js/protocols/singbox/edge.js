@@ -20,7 +20,7 @@
     buildInbound: function(c, s) {
       var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
       var obj = { type: 'vmess', tag: 'sb-vmess-ws', listen: '::', listen_port: Number(c.port), users: [{ uuid: c.uuid, alterId: 0 }], transport: { type: 'ws', path: c.path || '/sbvm' } };
-      if (!useArgo) obj.tls = AC.sbCertTls(s.domain || AC.directHost(s));
+      if (!useArgo) obj.tls = AC.sbCertTls(AC.certDomain(s) || AC.directHost(s));
       return obj;
     },
     buildLink: function(c, s) {
@@ -50,18 +50,20 @@
       { id: 'password', label: '密码', type: 'text', gen: 'password' }
     ],
     buildInbound: function(c, s) {
-      return { type: 'naive', tag: 'sb-naive', listen: '::', listen_port: Number(c.port), users: [{ username: c.username || 'aether', password: c.password }], tls: AC.sbCertTls(s.domain) };
+      return { type: 'naive', tag: 'sb-naive', listen: '::', listen_port: Number(c.port), users: [{ username: c.username || 'aether', password: c.password }], tls: AC.sbCertTls(AC.certDomain(s)) };
     },
     buildLink: function(c, s) {
+      var host = AC.certDomain(s) || AC.directHost(s);
       return 'naive+https://' + encodeURIComponent(c.username || 'aether') + ':' + encodeURIComponent(c.password) +
-        '@' + AC.formatHostPort(s.domain || AC.directHost(s), c.port) + '#' + encodeURIComponent(AC.nodeLabel(s, 'Naive'));
+        '@' + AC.formatHostPort(host, c.port) + '#' + encodeURIComponent(AC.nodeLabel(s, 'Naive'));
     },
     buildSingboxClient: function(c, s) {
+      var host = AC.certDomain(s) || AC.directHost(s);
       return {
         tag: AC.nodeLabel(s, 'Naive'), type: 'naive',
-        server: s.domain || AC.directHost(s), server_port: Number(c.port),
+        server: host, server_port: Number(c.port),
         username: c.username || 'aether', password: c.password,
-        tls: { enabled: true, server_name: s.domain || AC.directHost(s), insecure: s.features.cert.type === 'selfsign' }
+        tls: { enabled: true, server_name: host, insecure: s.features.cert.type === 'selfsign' }
       };
     }
   });

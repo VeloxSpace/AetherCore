@@ -2,6 +2,11 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
+## [1.3.2] - 2026-12-09
+
+- **Temp Argo Guard for XHTTP & gRPC**: Marked `xr-xhttp-tls` and `xr-vless-grpc` as `argoFixedOnly` and added validation blocking Temp Argo (`trycloudflare.com`) on those ports, clearly explaining single-instance Argo routing limits.
+- **Complete `sslip.io` Numeric-Domain Support + Auto Port-80 Open/Close**: Extended `AC.certDomain()` SNI/host resolution to Trojan, AnyTLS, NaiveProxy, and Sing-box VMess-WS, suppressed false missing-domain warnings under `sslip.io`, and wrapped HTTP-01 ACME issuance with temporary firewall port-80 allow/cleanup.
+
 ## [1.3.1] - 2026-12-09
 
 - **sslip.io SNI Alignment & Multi-Argo Hint**: Added `AetherCore.certDomain()` and `__CERT_DOMAIN__` substitution so `sslip.io` deployments without a custom domain automatically align TLS SNI (`x-x-x-x.sslip.io`) across Hysteria2, TUIC, and XHTTP-UDP even when `serverIp` is filled; added clear diagnostic hint when multiple Argo-capable protocols are selected together.

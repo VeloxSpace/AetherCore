@@ -77,9 +77,9 @@
     var needsDomainProtos = s.selectedProtocols.filter(function(id) {
       var p = AC.getProto(id); return p && p.needsDomain;
     });
-    if (needsDomainProtos.length > 0 && !s.domain && !s.features.argo.enabled) {
+    if (needsDomainProtos.length > 0 && !s.domain && !s.features.argo.enabled && s.features.cert.type !== 'sslip') {
       var names = needsDomainProtos.map(function(id) { return AC.getProto(id).name; }).join('、');
-      warnings.push(names + ' 建议绑定域名与受信任 TLS 证书。');
+      warnings.push(names + ' 建议绑定域名或改用 sslip.io 签发受信任 TLS 证书。');
     }
 
     if (s.features.cert.type === 'sslip' && portMap['tcp:80']) {
@@ -105,17 +105,23 @@
       if (!Number.isInteger(argoPort) || argoPort < 1 || argoPort > 65535) {
         errors.push('Argo 本地映射端口无效（需在 1–65535 之间）。');
       }
-      var argoMatch = s.selectedProtocols.some(function(id) {
-        var p = AC.getProto(id);
-        var c = s.protoConfig[id] || {};
-        return p && p.supportsArgo && Number(c.port || p.defaultPort) === argoPort;
+      var argoMatches = s.selectedProtocols.map(function(id) { return AC.getProto(id); }).filter(function(p) {
+        if (!p || !p.supportsArgo) return false;
+        var c = s.protoConfig[p.id] || {};
+        return Number(c.port || p.defaultPort) === argoPort;
       });
-      if (!argoMatch) {
-        warnings.push('Argo 指向本地端口 ' + argoPort + '，当前无支持 Argo 的 WS / XHTTP / gRPC 协议监听该端口。');
+      if (argoMatches.length === 0) {
+        warnings.push('Argo 指向本地端口 ' + argoPort + '，当前无支持 Argo 的 WS / XHTTP / gRPC 协议监听该端口（单机仅运行 1 个统一 Argo 隧道实例）。');
       } else {
+        if (s.features.argo.type === 'temp') {
+          var fixedOnlyHit = argoMatches.find(function(p) { return p.argoFixedOnly; });
+          if (fixedOnlyHit) {
+            errors.push('临时隧道 (trycloudflare.com) 仅支持 WebSocket（VMess-WS / VLESS-WS）；' + fixedOnlyHit.name + ' 不支持临时 Argo，请改用固定隧道或更换为 VMess-WS。');
+          }
+        }
         var argoProtosCount = s.selectedProtocols.filter(function(id) { var p = AC.getProto(id); return p && p.supportsArgo; }).length;
         if (argoProtosCount > 1) {
-          warnings.push('当前勾选了 ' + argoProtosCount + ' 个可走 Argo 的协议：仅端口为 ' + argoPort + ' 的协议会脱 TLS 走该隧道；其余将保留 TLS（走自有域名 / CDN，或可在 CF Zero Trust 为同一 Token 绑定额外域名）。');
+          warnings.push('当前勾选了 ' + argoProtosCount + ' 个可走 Argo 的协议：AetherCore 仅启用 1 个 Argo 隧道，仅端口为 ' + argoPort + ' 的协议会脱 TLS 走隧道；其余将保留 TLS 走直连 / 数字域名 / CDN。');
         }
       }
       if (s.features.argo.type === 'fixed') {

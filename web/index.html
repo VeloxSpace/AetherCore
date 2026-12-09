@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AetherCore — 双核节点编排与原生 WARP 分流控制台</title>
+<title>AetherCore ???�核?�点编�?与�???WARP ?��??�制??/title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpolygon points='16,5 26,10.5 26,21.5 16,27 6,21.5 6,10.5' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3Cpath d='M16 5v22M6 10.5l10 5.5 10-5.5M6 21.5l10-5.5 10 5.5' fill='none' stroke='%23fff' stroke-width='1.4' stroke-opacity='0.75'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/tokens.css?v=1.3.0">
-<link rel="stylesheet" href="css/layout.css?v=1.3.0">
-<link rel="stylesheet" href="css/components.css?v=1.3.0">
+<link rel="stylesheet" href="css/tokens.css?v=1.3.2">
+<link rel="stylesheet" href="css/layout.css?v=1.3.2">
+<link rel="stylesheet" href="css/components.css?v=1.3.2">
 </head>
 <body>
 
@@ -29,9 +29,9 @@
     <div class="topbar-right">
       <span class="pill-tag"><span class="dot"></span>Unified Dual-Core</span>
       <span class="pill-tag">CLI: aether</span>
-      <button type="button" class="theme-btn" id="btn-theme-toggle" title="切换浅色 / 曜石黑主题">
+      <button type="button" class="theme-btn" id="btn-theme-toggle" title="?�换浅色 / ?�石黑主�?>
         <span id="theme-icon"></span>
-        <span id="theme-label">曜石黑</span>
+        <span id="theme-label">?�石�?/span>
       </button>
     </div>
   </div>
@@ -39,11 +39,11 @@
 
 <nav class="stepper-bar">
   <div class="stepper-inner">
-    <button type="button" class="step-tab active" data-step="1"><span class="step-num">1</span>场景与环境</button>
-    <button type="button" class="step-tab" data-step="2"><span class="step-num">2</span>协议矩阵 (18)</button>
-    <button type="button" class="step-tab" data-step="3"><span class="step-num">3</span>原生 WARP 与特性</button>
-    <button type="button" class="step-tab" data-step="4"><span class="step-num">4</span>节点参数</button>
-    <button type="button" class="step-tab" data-step="5"><span class="step-num">5</span>命令与订阅</button>
+    <button type="button" class="step-tab active" data-step="1"><span class="step-num">1</span>?�景与环�?/button>
+    <button type="button" class="step-tab" data-step="2"><span class="step-num">2</span>?�议?�阵 (18)</button>
+    <button type="button" class="step-tab" data-step="3"><span class="step-num">3</span>?��? WARP 与特??/button>
+    <button type="button" class="step-tab" data-step="4"><span class="step-num">4</span>?�点?�数</button>
+    <button type="button" class="step-tab" data-step="5"><span class="step-num">5</span>?�令与订??/button>
   </div>
 </nav>
 
@@ -54,119 +54,119 @@
     <!-- STEP 1 -->
     <section id="step-1" class="step-panel active">
       <div class="section-head">
-        <h1>场景预设与基础设施配置</h1>
-        <p>选择推荐拓扑一键填充，或导入已保存的 AetherCore 部署命令继续编辑</p>
+        <h1>?�景预设与基础设施?�置</h1>
+        <p>?�择?��??��?一?�填?��??�导?�已保�???AetherCore ?�署?�令继续编�?</p>
       </div>
 
       <div class="preset-grid">
         <button type="button" class="preset-card" data-preset="stealth">
-          <div class="preset-head" data-icon="shield">无域名 · 极简抗封锁</div>
-          <div class="preset-desc">VLESS+TCP+Reality + Hysteria2（端口跳跃）+ P-384 自签证书 + BBR</div>
+          <div class="preset-head" data-icon="shield">?��???· ?��??��???/div>
+          <div class="preset-desc">VLESS+TCP+Reality + Hysteria2（端??��跃�?+ P-384 ?�签证书 + BBR</div>
         </button>
         <button type="button" class="preset-card" data-preset="ai_warp">
-          <div class="preset-head" data-icon="zap">AI / 流媒体 · 原生 WARP 分流</div>
-          <div class="preset-desc">Reality + Hysteria2 + 内核原生 WireGuard WARP，零守护进程仅分流 AI 与流媒体</div>
+          <div class="preset-head" data-icon="zap">AI / 流�?�?· ?��? WARP ?��?</div>
+          <div class="preset-desc">Reality + Hysteria2 + ?�核?��? WireGuard WARP，零守护进�?仅�?�?AI 与�?媒�?</div>
         </button>
         <button type="button" class="preset-card" data-preset="cdn">
-          <div class="preset-head" data-icon="cloud">有域名 · Cloudflare CDN 优选</div>
-          <div class="preset-desc">VLESS+XHTTP+TLS + VMess+WS + 优选 IP + acme.sh 自动续签</div>
+          <div class="preset-head" data-icon="cloud">?��???· Cloudflare CDN 优�?/div>
+          <div class="preset-desc">VLESS+XHTTP+TLS + VMess+WS + 优�?IP + acme.sh ?�动续签</div>
         </button>
         <button type="button" class="preset-card" data-preset="argo">
-          <div class="preset-head" data-icon="globe">免端口 · Argo 隧道救急</div>
-          <div class="preset-desc">VMess+WS (8880) + Cloudflared Argo 隧道，端口完全对齐且免开公网入站</div>
+          <div class="preset-head" data-icon="globe">?�端??· Argo ?��??��?/div>
+          <div class="preset-desc">VMess+WS (8880) + Cloudflared Argo ?��?，端????�对齐�??��??��??��?</div>
         </button>
       </div>
 
       <div class="import-card">
-        <label style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">反向导入已有命令（支持 <code style="font-family:var(--font-mono);">AC_CFG="..."</code> 或 <code style="font-family:var(--font-mono);">AC_PROTOS="..."</code> 环境变量）</label>
+        <label style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">?��?导入已�??�令（支??<code style="font-family:var(--font-mono);">AC_CFG="..."</code> ??<code style="font-family:var(--font-mono);">AC_PROTOS="..."</code> ?��??��?�?/label>
         <div class="import-row">
-          <input type="text" id="f-import-cmd" class="input" placeholder="粘贴之前生成的 AetherCore 一行命令（AC_CFG=... 或 AC_PROTOS=...）">
-          <button type="button" class="btn btn-primary" id="btn-import-cmd">还原配置</button>
-          <button type="button" class="btn" id="btn-reset-all">重置</button>
+          <input type="text" id="f-import-cmd" class="input" placeholder="粘贴之�??��???AetherCore 一行命令�?AC_CFG=... ??AC_PROTOS=...�?>
+          <button type="button" class="btn btn-primary" id="btn-import-cmd">还�??�置</button>
+          <button type="button" class="btn" id="btn-reset-all">?�置</button>
         </div>
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <div class="card-title" data-icon="server">节点主机与域名</div>
+          <div class="card-title" data-icon="server">?�点主机与�???/div>
           <div class="field">
-            <label>VPS 公网 IP（留空则在部署时自动探测双栈）</label>
-            <input type="text" id="f-server-ip" class="input" placeholder="例如 1.2.3.4">
+            <label>VPS ?��? IP（�?空�??�部署时?�动?��??��?�?/label>
+            <input type="text" id="f-server-ip" class="input" placeholder="例�? 1.2.3.4">
           </div>
           <div class="field">
-            <label>绑定域名（TLS / acme / Naive 协议需要）</label>
+            <label>绑�??��?（TLS / acme / Naive ?�议?�要�?</label>
             <input type="text" id="f-domain" class="input" placeholder="example.com">
           </div>
           <div class="field">
-            <label>CDN 优选 IP 或域名（CDN / Argo 节点客户端连接入口）</label>
-            <input type="text" id="f-cdn-ip" class="input" placeholder="例如 104.16.0.0 或优选域名">
+            <label>CDN 优�?IP ?��??��?CDN / Argo ?�点客户端�??�入???</label>
+            <input type="text" id="f-cdn-ip" class="input" placeholder="例�? 104.16.0.0 ?��??��???>
           </div>
           <div class="field">
-            <label>导出节点名称前缀</label>
+            <label>导出?�点?�称?��?</label>
             <input type="text" id="f-node-prefix" class="input" value="Aether">
           </div>
         </div>
 
         <div class="card">
-          <div class="card-title" data-icon="cpu">内核版本与网络栈</div>
+          <div class="card-title" data-icon="cpu">?�核?�本与�?络�?</div>
           <div class="field">
-            <label>Xray-core 版本</label>
+            <label>Xray-core ?�本</label>
             <select id="f-xray-ver" class="select">
-              <option value="latest">latest（自动安装最新稳定版）</option>
+              <option value="latest">latest（自?��?装�??�稳定�?�?/option>
               <option value="v25.5.16">v25.5.16</option>
               <option value="v25.3.6">v25.3.6</option>
             </select>
           </div>
           <div class="field">
-            <label>Sing-box 版本</label>
+            <label>Sing-box ?�本</label>
             <select id="f-singbox-ver" class="select">
-              <option value="latest">latest（自动适配 1.11+ endpoints / 1.10 outbounds）</option>
+              <option value="latest">latest（自?�适�? 1.11+ endpoints / 1.10 outbounds�?/option>
               <option value="1.11.4">v1.11.4</option>
               <option value="1.10.7">v1.10.7</option>
             </select>
           </div>
           <div class="field">
-            <label>IP 导出优先级</label>
+            <label>IP 导出优�?�?/label>
             <select id="f-ip-mode" class="select">
-              <option value="auto">自动识别（优先 IPv4，纯 IPv6 自动切换）</option>
+              <option value="auto">?�动识别（�???IPv4，纯 IPv6 ?�动?�换�?/option>
               <option value="v4">强制 IPv4</option>
               <option value="v6">强制 IPv6</option>
             </select>
           </div>
           <div class="field">
-            <label>GitHub 仓库（用于一行命令模式）</label>
+            <label>GitHub 仓�?（用于�?行命令模式�?</label>
             <input type="text" id="f-repo-slug" class="input" value="VeloxSpace/AetherCore" placeholder="owner/repo">
           </div>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title" data-icon="sliders">系统调优与高阶特性</div>
+        <div class="card-title" data-icon="sliders">系�?调�?与�??�特??/div>
         <div class="toggle-item">
           <div>
-            <div class="toggle-title">内存自适应 TCP BBR + TFO</div>
-            <div class="toggle-sub">按 VPS 物理内存自动匹配 8/16/32MB 缓冲区与 tcp_fastopen=3</div>
+            <div class="toggle-title">?��??�适�? TCP BBR + TFO</div>
+            <div class="toggle-sub">??VPS ?��??��??�动?��? 8/16/32MB 缓冲?��? tcp_fastopen=3</div>
           </div>
           <label class="switch"><input type="checkbox" id="f-bbr" checked><span class="slider"></span></label>
         </div>
         <div class="toggle-item">
           <div>
-            <div class="toggle-title">1GB SWAP 防 OOM 护盾</div>
-            <div class="toggle-sub">当检测到无 Swap 时自动挂载 1GB 虚拟内存并压低 swappiness=10</div>
+            <div class="toggle-title">1GB SWAP ??OOM ?�盾</div>
+            <div class="toggle-sub">当�?测到??Swap ?�自?��?�?1GB ?��??��?并�?�?swappiness=10</div>
           </div>
           <label class="switch"><input type="checkbox" id="f-swap-guard" checked><span class="slider"></span></label>
         </div>
         <div class="toggle-item">
           <div>
-            <div class="toggle-title">Xray VLESS 后量子 ML-KEM-768 加密</div>
-            <div class="toggle-sub">自动运行 xray vlessenc 注入后量子密钥交换（需新版客户端）</div>
+            <div class="toggle-title">Xray VLESS ?��?�?ML-KEM-768 ?��?</div>
+            <div class="toggle-sub">?�动运�? xray vlessenc 注入?��?子�??�交?��??�?��?客户端�?</div>
           </div>
           <label class="switch"><input type="checkbox" id="f-mlkem768"><span class="slider"></span></label>
         </div>
         <div class="toggle-item">
           <div>
-            <div class="toggle-title">自动放行防火墙端口</div>
-            <div class="toggle-sub">自动配置 ufw / firewalld 放行入站端口与订阅服务端口</div>
+            <div class="toggle-title">?�动?��??�火墙端??/div>
+            <div class="toggle-sub">?�动?�置 ufw / firewalld ?��??��?端口与订?��??�端??/div>
           </div>
           <label class="switch"><input type="checkbox" id="f-firewall" checked><span class="slider"></span></label>
         </div>
@@ -176,20 +176,20 @@
     <!-- STEP 2 -->
     <section id="step-2" class="step-panel">
       <div class="section-head">
-        <h1>选择代理协议（共 18 种）</h1>
-        <p>同内核的多协议自动合并为单一配置文件与单一进程运行，共享原生 WARP 分流规则</p>
+        <h1>?�择�???�议（共 18 种�?</h1>
+        <p>?��??��?多�?议自?��?并为?��??�置?�件与�?一进�?运�?，共享�???WARP ?��?规�?</p>
       </div>
 
       <div class="core-group">
         <div class="core-header">
-          <div class="core-title"><span class="core-badge core-xray">Xray-core</span><span>10 种入站协议</span></div>
+          <div class="core-title"><span class="core-badge core-xray">Xray-core</span><span>10 种入站�?�?/span></div>
         </div>
         <div class="proto-grid" id="proto-grid-xray"></div>
       </div>
 
       <div class="core-group">
         <div class="core-header">
-          <div class="core-title"><span class="core-badge core-singbox">Sing-box</span><span>8 种入站协议</span></div>
+          <div class="core-title"><span class="core-badge core-singbox">Sing-box</span><span>8 种入站�?�?/span></div>
         </div>
         <div class="proto-grid" id="proto-grid-singbox"></div>
       </div>
@@ -198,35 +198,35 @@
     <!-- STEP 3 -->
     <section id="step-3" class="step-panel">
       <div class="section-head">
-        <h1>原生 WARP 分流与高阶能力</h1>
-        <p>不安装官方重型 warp-svc 守护进程，全部由 Sing-box / Xray 原生 WireGuard 接管</p>
+        <h1>?��? WARP ?��?与�??�能??/h1>
+        <p>不�?装�??��???warp-svc 守护进�?，全?�由 Sing-box / Xray ?��? WireGuard ?�管</p>
       </div>
 
       <div class="feature-card">
         <div class="feature-hd">
           <div class="feature-ico" data-icon="shield"></div>
           <div class="feature-meta">
-            <div class="feature-title">Sing-box / Xray 原生 WireGuard WARP（极低内存）</div>
-            <div class="feature-sub">初始化时通过 wgcf 获取密钥与 reserved 字节，运行时零额外后台进程</div>
+            <div class="feature-title">Sing-box / Xray ?��? WireGuard WARP（�?低�?存�?</div>
+            <div class="feature-sub">?��??�时?��? wgcf ?��?密钥�?reserved 字�?，�?行时?��?外�??��?�?/div>
           </div>
           <label class="switch"><input type="checkbox" id="f-warp-en"><span class="slider"></span></label>
         </div>
         <div id="warp-opts" class="feature-bd hidden">
           <div class="field">
-            <label>分流策略（Routing Strategy）</label>
+            <label>?��?策略（Routing Strategy�?/label>
             <div class="radio-list">
-              <label class="radio-opt"><input type="radio" name="warp-mode" value="selective" checked><span><strong>靶向应用分流（推荐）</strong>：按下方勾选的 AI / 流媒体走 WARP，其余直连</span></label>
-              <label class="radio-opt"><input type="radio" name="warp-mode" value="ipv4_warp"><span><strong>IPv4 走 WARP / IPv6 直连</strong>：适合纯 IPv6 VPS 或 IPv4 信誉差场景</span></label>
-              <label class="radio-opt"><input type="radio" name="warp-mode" value="ipv6_warp"><span><strong>IPv6 走 WARP / IPv4 直连</strong>：适合纯 IPv4 VPS 补全双栈出口</span></label>
-              <label class="radio-opt"><input type="radio" name="warp-mode" value="all"><span><strong>全局双栈走 WARP</strong>：所有出站流量经过 WARP，隐藏 VPS 源站 IP</span></label>
-              <label class="radio-opt"><input type="radio" name="warp-mode" value="custom"><span><strong>仅自定义域名</strong>：只让下方填写的域名后缀走 WARP</span></label>
+              <label class="radio-opt"><input type="radio" name="warp-mode" value="selective" checked><span><strong>?��?应用?��?（推?��?</strong>：�?下方?�选�? AI / 流�?体走 WARP，其余直�?/span></label>
+              <label class="radio-opt"><input type="radio" name="warp-mode" value="ipv4_warp"><span><strong>IPv4 �?WARP / IPv6 ?��?</strong>：适�?�?IPv6 VPS ??IPv4 信�?差场??/span></label>
+              <label class="radio-opt"><input type="radio" name="warp-mode" value="ipv6_warp"><span><strong>IPv6 �?WARP / IPv4 ?��?</strong>：适�?�?IPv4 VPS 补全?��??�口</span></label>
+              <label class="radio-opt"><input type="radio" name="warp-mode" value="all"><span><strong>?��??��?�?WARP</strong>：�??�出站�??��?�?WARP，�???VPS 源�? IP</span></label>
+              <label class="radio-opt"><input type="radio" name="warp-mode" value="custom"><span><strong>仅自定�??��?</strong>：只让�??�填?��??��??��?�?WARP</span></label>
             </div>
           </div>
           <div class="field">
-            <label>靶向分流应用矩阵（支持多选，每项独立规则互不冲突）</label>
+            <label>?��??��?应用?�阵（支?��??��?每项?��?规�?互�??��?�?/label>
             <div class="chip-row">
               <label class="chip-opt"><input type="checkbox" name="warp-app" value="openai" checked> ChatGPT / OpenAI</label>
-              <label class="chip-opt"><input type="checkbox" name="warp-app" value="gemini" checked> Gemini 独立专线</label>
+              <label class="chip-opt"><input type="checkbox" name="warp-app" value="gemini" checked> Gemini ?��?专线</label>
               <label class="chip-opt"><input type="checkbox" name="warp-app" value="claude" checked> Claude</label>
               <label class="chip-opt"><input type="checkbox" name="warp-app" value="netflix" checked> Netflix</label>
               <label class="chip-opt"><input type="checkbox" name="warp-app" value="disney" checked> Disney+</label>
@@ -240,22 +240,22 @@
           </div>
           <div class="toggle-item">
             <div>
-              <div class="toggle-title">Google / Gemini IPv6-Only 优先解析</div>
-              <div class="toggle-sub">强制先解析 AAAA 经 WARP IPv6 出站，显著降低人机验证概率</div>
+              <div class="toggle-title">Google / Gemini IPv6-Only 优�?�??</div>
+              <div class="toggle-sub">强制?�解??AAAA �?WARP IPv6 ?��?，显?��?低人?��?证�???/div>
             </div>
             <label class="switch"><input type="checkbox" id="f-warp-v6" checked><span class="slider"></span></label>
           </div>
           <div class="toggle-item">
             <div>
-              <div class="toggle-title">WARP 自愈巡逻守护 (Watchdog)</div>
-              <div class="toggle-sub">通过本地 127.0.0.1:40000 探针每 60s 自检，连续 3 次异常自动重启恢复</div>
+              <div class="toggle-title">WARP ?��?巡逻�???(Watchdog)</div>
+              <div class="toggle-sub">?��??�地 127.0.0.1:40000 ?��?�?60s ?��?，�?�?3 次�?常自?��??�恢�?/div>
             </div>
             <label class="switch"><input type="checkbox" id="f-warp-watchdog" checked><span class="slider"></span></label>
           </div>
           <div class="grid-2" style="margin-top:12px;">
             <div class="field">
-              <label>自定义走 WARP 的域名后缀（逗号分隔）</label>
-              <input type="text" id="f-warp-custom" class="input" placeholder="例如 ipinfo.io, reddit.com">
+              <label>?��?义走 WARP ?��??��?缀（逗号?��?�?/label>
+              <input type="text" id="f-warp-custom" class="input" placeholder="例�? ipinfo.io, reddit.com">
             </div>
             <div class="field">
               <label>WARP Endpoint</label>
@@ -269,32 +269,32 @@
         <div class="feature-hd">
           <div class="feature-ico" data-icon="cloud"></div>
           <div class="feature-meta">
-            <div class="feature-title">Cloudflare Argo 隧道</div>
-            <div class="feature-sub">支持 TryCloudflare 临时域名或绑定 Token 固定隧道</div>
+            <div class="feature-title">Cloudflare Argo ?��?</div>
+            <div class="feature-sub">?��? TryCloudflare 临时?��??��?�?Token ?��??��?</div>
           </div>
           <label class="switch"><input type="checkbox" id="f-argo-en"><span class="slider"></span></label>
         </div>
         <div id="argo-opts" class="feature-bd hidden">
           <div class="field">
-            <label>隧道模式</label>
+            <label>?��?模�?</label>
             <div class="radio-row">
-              <label class="radio-opt"><input type="radio" name="argo-type" value="temp" checked> 临时隧道（免账号自动分配域名）</label>
-              <label class="radio-opt"><input type="radio" name="argo-type" value="fixed"> 固定隧道（自有域名 + Token）</label>
+              <label class="radio-opt"><input type="radio" name="argo-type" value="temp" checked> 临时?��?（�?账号?�动?��??��?�?/label>
+              <label class="radio-opt"><input type="radio" name="argo-type" value="fixed"> ?��??��?（自?��???+ Token�?/label>
             </div>
           </div>
           <div class="field">
-            <label>边缘传输协议（cloudflared --protocol）</label>
+            <label>边�?传�??�议（cloudflared --protocol�?/label>
             <div class="radio-row">
-              <label class="radio-opt"><input type="radio" name="argo-proto" value="http2" checked> HTTP/2（推荐，兼容禁用 UDP 的机房）</label>
-              <label class="radio-opt"><input type="radio" name="argo-proto" value="quic"> QUIC（UDP 传输，高并发低延迟）</label>
+              <label class="radio-opt"><input type="radio" name="argo-proto" value="http2" checked> HTTP/2（推?��??�容禁用 UDP ?�机?��?</label>
+              <label class="radio-opt"><input type="radio" name="argo-proto" value="quic"> QUIC（UDP 传�?，�?并�?低延迟�?</label>
             </div>
           </div>
           <div id="argo-fixed-opts" class="grid-2 hidden" style="margin-bottom:12px;">
-            <div class="field"><label>固定隧道域名</label><input type="text" id="f-argo-domain" class="input" placeholder="argo.example.com"></div>
+            <div class="field"><label>?��??��??��?</label><input type="text" id="f-argo-domain" class="input" placeholder="argo.example.com"></div>
             <div class="field"><label>Argo Tunnel Token</label><input type="text" id="f-argo-token" class="input" placeholder="eyJhIjoi..."></div>
           </div>
           <div class="field">
-            <label>本地反代目标端口（需匹配所选 WS / XHTTP / gRPC 协议端口）</label>
+            <label>?�地?�代?��?端口（�??��??�??WS / XHTTP / gRPC ?�议端口�?/label>
             <input type="number" id="f-argo-port" class="input input-sm" value="8880">
           </div>
         </div>
@@ -304,19 +304,19 @@
         <div class="feature-hd">
           <div class="feature-ico" data-icon="shuffle"></div>
           <div class="feature-meta">
-            <div class="feature-title">UDP 端口跳跃（Hysteria2 / TUIC / XHTTP-UDP 服务端 DNAT）</div>
-            <div class="feature-sub">服务端统一注入 DNAT 跳跃转发；Hysteria2 全客户端原生支持 mport 跳跃，TUIC / XHTTP-UDP 客户端仅直连主端口（部分客户端可能不支持）</div>
+            <div class="feature-title">UDP 端口跳�?（Hysteria2 / TUIC / XHTTP-UDP ?�务�?DNAT�?/div>
+            <div class="feature-sub">?�务端�?一注入 DNAT 跳�?转�?；Hysteria2 ?�客?�端?��??��? mport 跳�?，TUIC / XHTTP-UDP 客户端�??��?主端????��?客户端可?��??��?�?/div>
           </div>
           <label class="switch"><input type="checkbox" id="f-porthop-en"><span class="slider"></span></label>
         </div>
         <div id="porthop-opts" class="feature-bd hidden">
           <div class="field">
-            <label>跳跃端口范围（支持手动填写“起始-结束”或点击随机生成）</label>
+            <label>跳�?端口?�围（支?��??�填?�“起�?结�??��??�击?�机?��?�?/label>
             <div class="inline-group">
               <input type="text" id="f-porthop-range" class="input input-sm" value="20000-50000" placeholder="20000-50000">
-              <button type="button" class="btn btn-sm" id="btn-rand-porthop">随机范围</button>
+              <button type="button" class="btn btn-sm" id="btn-rand-porthop">?�机?�围</button>
             </div>
-            <div class="hint">服务端将把该 UDP 范围转发至所选 Hysteria2 / TUIC / XHTTP-UDP 主监听端口</div>
+            <div class="hint">?�务端�??�该 UDP ?�围转�??��???Hysteria2 / TUIC / XHTTP-UDP 主�??�端??/div>
           </div>
         </div>
       </div>
@@ -325,28 +325,28 @@
         <div class="feature-hd">
           <div class="feature-ico" data-icon="lock"></div>
           <div class="feature-meta">
-            <div class="feature-title">TLS 证书管理（ECDSA P-384）</div>
-            <div class="feature-sub">支持无域名自签、acme.sh 自动签发或手动证书路径</div>
+            <div class="feature-title">TLS 证书管�?（ECDSA P-384�?/div>
+            <div class="feature-sub">?��??��??�自签、acme.sh ?�动签�??��??��?书路�?/div>
           </div>
         </div>
         <div class="feature-bd">
           <div class="field">
             <div class="radio-list">
-              <label class="radio-opt"><input type="radio" name="cert-type" value="selfsign" checked><span>P-384 自签证书（无需域名，适合 Hysteria2 / TUIC / AnyTLS）</span></label>
-              <label class="radio-opt"><input type="radio" name="cert-type" value="sslip"><span>Let's Encrypt P-384 via sslip.io（免买域名自动签发 CA 真证书，需开放 80 端口）</span></label>
-              <label class="radio-opt"><input type="radio" name="cert-type" value="acme"><span>Let's Encrypt P-384（自有域名，支持 HTTP / CF / 阿里云 DNS 自动续签）</span></label>
-              <label class="radio-opt"><input type="radio" name="cert-type" value="manual"><span>手动指定证书与私钥路径</span></label>
+              <label class="radio-opt"><input type="radio" name="cert-type" value="selfsign" checked><span>P-384 ?�签证书（�??�?��?，适�? Hysteria2 / TUIC / AnyTLS�?/span></label>
+              <label class="radio-opt"><input type="radio" name="cert-type" value="sslip"><span>Let's Encrypt P-384 via sslip.io（�?买�??�自?�签??CA ?��?书�??�开??80 端口�?/span></label>
+              <label class="radio-opt"><input type="radio" name="cert-type" value="acme"><span>Let's Encrypt P-384（自?��??��??��? HTTP / CF / ?��?�?DNS ?�动续签�?/span></label>
+              <label class="radio-opt"><input type="radio" name="cert-type" value="manual"><span>?�动?��?证书与�??�路�?/span></label>
             </div>
           </div>
           <div id="cert-acme-opts" class="hidden">
             <div class="grid-2">
-              <div class="field"><label>邮箱</label><input type="email" id="f-cert-email" class="input" placeholder="admin@example.com"></div>
+              <div class="field"><label>?�箱</label><input type="email" id="f-cert-email" class="input" placeholder="admin@example.com"></div>
               <div class="field">
-                <label>验证方式</label>
+                <label>验�??��?</label>
                 <select id="f-cert-provider" class="select">
-                  <option value="http">HTTP-01（需开放 80 端口）</option>
+                  <option value="http">HTTP-01（�?开??80 端口�?/option>
                   <option value="cf">Cloudflare DNS API</option>
-                  <option value="ali">阿里云 DNS API</option>
+                  <option value="ali">?��?�?DNS API</option>
                 </select>
               </div>
             </div>
@@ -357,8 +357,8 @@
             </div>
           </div>
           <div id="cert-manual-opts" class="grid-2 hidden">
-            <div class="field"><label>证书路径</label><input type="text" id="f-cert-path" class="input" placeholder="/etc/ssl/cert.pem"></div>
-            <div class="field"><label>私钥路径</label><input type="text" id="f-key-path" class="input" placeholder="/etc/ssl/key.pem"></div>
+            <div class="field"><label>证书路�?</label><input type="text" id="f-cert-path" class="input" placeholder="/etc/ssl/cert.pem"></div>
+            <div class="field"><label>私钥路�?</label><input type="text" id="f-key-path" class="input" placeholder="/etc/ssl/key.pem"></div>
           </div>
         </div>
       </div>
@@ -367,15 +367,15 @@
         <div class="feature-hd">
           <div class="feature-ico" data-icon="activity"></div>
           <div class="feature-meta">
-            <div class="feature-title">动态订阅托管服务</div>
-            <div class="feature-sub">在 VPS 上托管 Base64 / Clash Meta / Sing-box 订阅链接</div>
+            <div class="feature-title">?�态订?��?管�???/div>
+            <div class="feature-sub">??VPS 上�?�?Base64 / Clash Meta / Sing-box 订�??�接</div>
           </div>
           <label class="switch"><input type="checkbox" id="f-sub-en" checked><span class="slider"></span></label>
         </div>
         <div id="sub-opts" class="feature-bd">
           <div class="grid-2">
-            <div class="field"><label>监听端口</label><input type="number" id="f-sub-port" class="input input-sm" value="25500"></div>
-            <div class="field"><label>订阅 Token（留空自动生成）</label><input type="text" id="f-sub-token" class="input" placeholder="自动随机 12 位 Token"></div>
+            <div class="field"><label>?�听端口</label><input type="number" id="f-sub-port" class="input input-sm" value="25500"></div>
+            <div class="field"><label>订�? Token（�?空自?��??��?</label><input type="text" id="f-sub-token" class="input" placeholder="?�动?�机 12 �?Token"></div>
           </div>
         </div>
       </div>
@@ -384,8 +384,8 @@
     <!-- STEP 4 -->
     <section id="step-4" class="step-panel">
       <div class="section-head">
-        <h1>协议详细参数</h1>
-        <p>已为所选协议自动填充端口、UUID、密码与 Short ID，可按需微调或随机端口</p>
+        <h1>?�议详�??�数</h1>
+        <p>已为?�?��?议自?�填?�端??��UUID?��??��? Short ID，可?��?微�??��??�端??/p>
       </div>
       <div id="proto-config-list"></div>
     </section>
@@ -393,31 +393,31 @@
     <!-- STEP 5 -->
     <section id="step-5" class="step-panel">
       <div class="section-head">
-        <h1>部署命令与客户端订阅</h1>
-        <p>支持一行极简命令部署、完整独立离线脚本以及多格式客户端订阅导出</p>
+        <h1>?�署?�令与客?�端订�?</h1>
+        <p>?��?一行�?简?�令?�署?��??�独立离线�??�以?��??��?客户端订?�导??/p>
       </div>
 
       <div class="out-tabs">
-        <button type="button" class="out-tab active" data-tab="cmdline">一行极简命令</button>
-        <button type="button" class="out-tab" data-tab="script">完整离线脚本</button>
-        <button type="button" class="out-tab" data-tab="nodes">节点链接</button>
+        <button type="button" class="out-tab active" data-tab="cmdline">一行�?简?�令</button>
+        <button type="button" class="out-tab" data-tab="script">完整离线?�本</button>
+        <button type="button" class="out-tab" data-tab="nodes">?�点?�接</button>
         <button type="button" class="out-tab" data-tab="clash">Clash Meta</button>
         <button type="button" class="out-tab" data-tab="singbox">Sing-box</button>
-        <button type="button" class="out-tab" data-tab="aggregate">聚合订阅</button>
+        <button type="button" class="out-tab" data-tab="aggregate">?��?订�?</button>
       </div>
 
       <div id="out-cmdline" class="out-panel active">
         <div class="card">
           <div class="toolbar">
-            <span style="font-size:0.84rem;font-weight:600;">极简一行 SSH 命令（可复制保存，并在第 1 步反向导入还原）</span>
+            <span style="font-size:0.84rem;font-weight:600;">?��?一�?SSH ?�令（可复制保�?，并?�第 1 步�??�导?��??��?</span>
             <div class="toolbar-actions">
-              <button type="button" class="btn btn-sm" id="btn-toggle-dl">切换 curl / wget</button>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-copy-cmdline">复制一行命令</button>
+              <button type="button" class="btn btn-sm" id="btn-toggle-dl">?�换 curl / wget</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-copy-cmdline">复制一行命�?/button>
             </div>
           </div>
           <div id="out-cmdline-box" class="code-box"></div>
           <div class="shortcut-row">
-            <button type="button" class="sc-btn active" data-sc="">默认安装</button>
+            <button type="button" class="sc-btn active" data-sc="">默认安�?</button>
             <button type="button" class="sc-btn" data-sc="status">status</button>
             <button type="button" class="sc-btn" data-sc="nodes">nodes</button>
             <button type="button" class="sc-btn" data-sc="warp ai_stream">warp</button>
@@ -429,10 +429,10 @@
 
       <div id="out-script" class="out-panel">
         <div class="toolbar">
-          <span style="font-size:0.84rem;font-weight:600;">完整独立离线脚本</span>
+          <span style="font-size:0.84rem;font-weight:600;">完整?��?离线?�本</span>
           <div class="toolbar-actions">
             <span id="script-chars" class="hint" style="margin:0;">0 字符</span>
-            <button type="button" class="btn btn-sm" id="btn-copy-script">复制脚本</button>
+            <button type="button" class="btn btn-sm" id="btn-copy-script">复制?�本</button>
             <button type="button" class="btn btn-primary btn-sm" id="btn-dl-script">下载 aethercore-setup.sh</button>
           </div>
         </div>
@@ -441,8 +441,8 @@
 
       <div id="out-nodes" class="out-panel">
         <div class="toolbar">
-          <span style="font-size:0.84rem;font-weight:600;">客户端节点 URI</span>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-copy-all-nodes">复制全部链接</button>
+          <span style="font-size:0.84rem;font-weight:600;">客户端�???URI</span>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-copy-all-nodes">复制?�部?�接</button>
         </div>
         <div id="out-nodes-list"></div>
       </div>
@@ -460,7 +460,7 @@
 
       <div id="out-singbox" class="out-panel">
         <div class="toolbar">
-          <span style="font-size:0.84rem;font-weight:600;">Sing-box 客户端配置 JSON</span>
+          <span style="font-size:0.84rem;font-weight:600;">Sing-box 客户端�?�?JSON</span>
           <div class="toolbar-actions">
             <button type="button" class="btn btn-sm" id="btn-copy-sb">复制</button>
             <button type="button" class="btn btn-primary btn-sm" id="btn-dl-sb">下载 singbox-client.json</button>
@@ -471,7 +471,7 @@
 
       <div id="out-aggregate" class="out-panel">
         <div class="toolbar">
-          <span style="font-size:0.84rem;font-weight:600;">VPS 订阅地址 &amp; Base64 离线包</span>
+          <span style="font-size:0.84rem;font-weight:600;">VPS 订�??��? &amp; Base64 离线??/span>
           <button type="button" class="btn btn-primary btn-sm" id="btn-copy-agg">复制 Base64</button>
         </div>
         <div id="agg-http-links"></div>
@@ -479,14 +479,14 @@
       </div>
 
       <div class="card" style="margin-top:16px;">
-        <div class="card-title" data-icon="terminal">部署后常用运维命令（aether）</div>
+        <div class="card-title" data-icon="terminal">?�署?�常?��?维命令�?aether�?/div>
         <div class="grid-2" style="font-size:0.8rem;color:var(--text-secondary);">
-          <div><code style="font-family:var(--font-mono);">aether status</code> — 查看服务与核心版本</div>
-          <div><code style="font-family:var(--font-mono);">aether nodes</code> — 打印实时节点链接</div>
-          <div><code style="font-family:var(--font-mono);">aether warp ai_stream</code> — 热切换 WARP 分流</div>
-          <div><code style="font-family:var(--font-mono);">aether upgrade</code> — 无损校验升级双核</div>
-          <div><code style="font-family:var(--font-mono);">aether sub</code> — 查看动态订阅地址</div>
-          <div><code style="font-family:var(--font-mono);">aether del</code> — 彻底卸载清理</div>
+          <div><code style="font-family:var(--font-mono);">aether status</code> ???��??�务与核心�???/div>
+          <div><code style="font-family:var(--font-mono);">aether nodes</code> ???�印实时?�点?�接</div>
+          <div><code style="font-family:var(--font-mono);">aether warp ai_stream</code> ???��???WARP ?��?</div>
+          <div><code style="font-family:var(--font-mono);">aether upgrade</code> ???��??��??�级?�核</div>
+          <div><code style="font-family:var(--font-mono);">aether sub</code> ???��??�态订?�地?�</div>
+          <div><code style="font-family:var(--font-mono);">aether del</code> ??彻�??�载清�?</div>
         </div>
       </div>
     </section>
@@ -495,14 +495,14 @@
   <aside class="rail-col">
     <div id="diag-container"></div>
     <div class="rail-card">
-      <div class="rail-title">实时拓扑摘要</div>
-      <div class="rail-row"><span class="rail-k">项目架构</span><span class="rail-v">统一双核单实例</span></div>
-      <div class="rail-row"><span class="rail-k">激活内核</span><span class="rail-v" id="rail-cores">-</span></div>
-      <div class="rail-row"><span class="rail-k">原生 WARP</span><span class="rail-v" id="rail-warp">未开启</span></div>
-      <div class="rail-row"><span class="rail-k">Argo 隧道</span><span class="rail-v" id="rail-argo">未开启</span></div>
-      <div class="rail-row"><span class="rail-k">TLS 证书</span><span class="rail-v" id="rail-cert">P-384 自签</span></div>
+      <div class="rail-title">实时?��??��?</div>
+      <div class="rail-row"><span class="rail-k">项目?��?</span><span class="rail-v">统�??�核?��?�?/span></div>
+      <div class="rail-row"><span class="rail-k">激活�???/span><span class="rail-v" id="rail-cores">-</span></div>
+      <div class="rail-row"><span class="rail-k">?��? WARP</span><span class="rail-v" id="rail-warp">?��???/span></div>
+      <div class="rail-row"><span class="rail-k">Argo ?��?</span><span class="rail-v" id="rail-argo">?��???/span></div>
+      <div class="rail-row"><span class="rail-k">TLS 证书</span><span class="rail-v" id="rail-cert">P-384 ?�签</span></div>
       <div class="rail-list" id="rail-protos"></div>
-      <button type="button" class="btn btn-primary btn-block" id="btn-rail-gen">立即生成部署配置</button>
+      <button type="button" class="btn btn-primary btn-block" id="btn-rail-gen">立即?��??�署?�置</button>
     </div>
   </aside>
 
@@ -529,44 +529,44 @@
 
 <footer class="footer-nav">
   <div class="footer-inner">
-    <button type="button" class="btn" id="btn-prev">上一步</button>
+    <button type="button" class="btn" id="btn-prev">上�?�?/button>
     <span class="step-counter" id="nav-step-info">步骤 1 / 5</span>
     <div class="inline-group">
-      <button type="button" class="btn btn-primary" id="btn-next">下一步</button>
-      <button type="button" class="btn btn-primary hidden" id="btn-generate">生成配置</button>
+      <button type="button" class="btn btn-primary" id="btn-next">下�?�?/button>
+      <button type="button" class="btn btn-primary hidden" id="btn-generate">?��??�置</button>
     </div>
   </div>
 </footer>
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="js/icons.js?v=1.3.0"></script>
-<script src="js/state.js?v=1.3.0"></script>
-<script src="js/utils.js?v=1.3.0"></script>
-<script src="js/validator.js?v=1.3.0"></script>
-<script src="js/protocols/registry.js?v=1.3.0"></script>
-<script src="js/protocols/xray/reality.js?v=1.3.0"></script>
-<script src="js/protocols/xray/cdn.js?v=1.3.0"></script>
-<script src="js/protocols/xray/classic.js?v=1.3.0"></script>
-<script src="js/protocols/singbox/quic.js?v=1.3.0"></script>
-<script src="js/protocols/singbox/reality-tls.js?v=1.3.0"></script>
-<script src="js/protocols/singbox/edge.js?v=1.3.0"></script>
-<script src="js/features/kernel.js?v=1.3.0"></script>
-<script src="js/features/cert.js?v=1.3.0"></script>
-<script src="js/features/warp.js?v=1.3.0"></script>
-<script src="js/features/argo.js?v=1.3.0"></script>
-<script src="js/features/port-hop.js?v=1.3.0"></script>
-<script src="js/generators/cmdline.js?v=1.3.0"></script>
-<script src="js/generators/node-links.js?v=1.3.0"></script>
-<script src="js/generators/clash.js?v=1.3.0"></script>
-<script src="js/generators/singbox-sub.js?v=1.3.0"></script>
-<script src="js/generators/aggregate.js?v=1.3.0"></script>
-<script src="js/generators/sub-server.js?v=1.3.0"></script>
-<script src="js/generators/bash.js?v=1.3.0"></script>
-<script src="js/theme.js?v=1.3.0"></script>
-<script src="js/rail.js?v=1.3.0"></script>
-<script src="js/ui.js?v=1.3.0"></script>
-<script src="js/wizard.js?v=1.3.0"></script>
-<script src="js/app.js?v=1.3.0"></script>
+<script src="js/icons.js?v=1.3.2"></script>
+<script src="js/state.js?v=1.3.2"></script>
+<script src="js/utils.js?v=1.3.2"></script>
+<script src="js/validator.js?v=1.3.2"></script>
+<script src="js/protocols/registry.js?v=1.3.2"></script>
+<script src="js/protocols/xray/reality.js?v=1.3.2"></script>
+<script src="js/protocols/xray/cdn.js?v=1.3.2"></script>
+<script src="js/protocols/xray/classic.js?v=1.3.2"></script>
+<script src="js/protocols/singbox/quic.js?v=1.3.2"></script>
+<script src="js/protocols/singbox/reality-tls.js?v=1.3.2"></script>
+<script src="js/protocols/singbox/edge.js?v=1.3.2"></script>
+<script src="js/features/kernel.js?v=1.3.2"></script>
+<script src="js/features/cert.js?v=1.3.2"></script>
+<script src="js/features/warp.js?v=1.3.2"></script>
+<script src="js/features/argo.js?v=1.3.2"></script>
+<script src="js/features/port-hop.js?v=1.3.2"></script>
+<script src="js/generators/cmdline.js?v=1.3.2"></script>
+<script src="js/generators/node-links.js?v=1.3.2"></script>
+<script src="js/generators/clash.js?v=1.3.2"></script>
+<script src="js/generators/singbox-sub.js?v=1.3.2"></script>
+<script src="js/generators/aggregate.js?v=1.3.2"></script>
+<script src="js/generators/sub-server.js?v=1.3.2"></script>
+<script src="js/generators/bash.js?v=1.3.2"></script>
+<script src="js/theme.js?v=1.3.2"></script>
+<script src="js/rail.js?v=1.3.2"></script>
+<script src="js/ui.js?v=1.3.2"></script>
+<script src="js/wizard.js?v=1.3.2"></script>
+<script src="js/app.js?v=1.3.2"></script>
 </body>
 </html>

@@ -259,7 +259,17 @@ const sslipState = AC.defaultState();
 sslipState.serverIp = '198.51.100.42';
 sslipState.domain = '';
 sslipState.features.cert.type = 'sslip';
-const hy2SslipLink = AC.getProto('sb-hysteria2').buildLink({ port: 8443, password: 'pw' }, sslipState);
-assert.ok(hy2SslipLink.includes('sni=198-51-100-42.sslip.io'), 'sslip.io without custom domain must use dashed sslip.io SNI');
+assert.ok(AC.getProto('sb-hysteria2').buildLink({ port: 8443, password: 'pw' }, sslipState).includes('sni=198-51-100-42.sslip.io'), 'sslip.io without custom domain must use dashed sslip.io SNI');
+assert.ok(AC.getProto('xr-trojan').buildLink({ port: 2096, password: 'pw' }, sslipState).includes('sni=198-51-100-42.sslip.io'), 'Trojan must align sslip.io SNI');
+assert.ok(AC.getProto('sb-anytls').buildLink({ port: 10443, password: 'pw' }, sslipState).includes('sni=198-51-100-42.sslip.io'), 'AnyTLS must align sslip.io SNI');
+assert.ok(AC.getProto('sb-naive').buildLink({ port: 12443, username: 'u', password: 'pw' }, sslipState).includes('@198-51-100-42.sslip.io:12443'), 'Naive must use sslip.io hostname');
+
+const tempArgoXhttp = AC.defaultState();
+tempArgoXhttp.selectedProtocols = ['xr-xhttp-tls'];
+tempArgoXhttp.protoConfig['xr-xhttp-tls'] = { port: 8444, uuid: AC.uuid() };
+tempArgoXhttp.features.argo.enabled = true;
+tempArgoXhttp.features.argo.type = 'temp';
+tempArgoXhttp.features.argo.port = 8444;
+assert.ok(AC.validate(tempArgoXhttp).errors.some((e) => e.includes('不支持临时 Argo')), 'Temp Argo must block XHTTP');
 
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

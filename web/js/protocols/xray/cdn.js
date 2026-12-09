@@ -8,9 +8,9 @@
 
   AC.registerProto({
     id: 'xr-xhttp-tls', name: 'VLESS+XHTTP+TCP/CDN/Argo', core: 'xray', transport: 'tcp', icon: 'cloud',
-    description: '支持 TCP 直连 (none)、TLS/CDN 优选与 Argo 隧道的全能 XHTTP 入站',
-    tags: [['cdn', 'TCP/CDN/Argo']],
-    supportsPortHop: false, supportsArgo: true, supportsCDN: true,
+    description: '支持 TCP 直连 (none)、TLS/CDN 优选与 Argo 固定隧道（不支持临时 Argo）',
+    tags: [['cdn', 'TCP/CDN/固定Argo']],
+    supportsPortHop: false, supportsArgo: true, argoFixedOnly: true, supportsCDN: true,
     needsCert: true, needsDomain: false, defaultPort: 8444,
     fields: [
       { id: 'port', label: '监听端口', type: 'number', default: 8444 },
@@ -157,9 +157,9 @@
 
   AC.registerProto({
     id: 'xr-vless-grpc', name: 'VLESS+gRPC+TLS', core: 'xray', transport: 'tcp', icon: 'activity',
-    description: '基于 HTTP/2 多路复用，支持 Cloudflare gRPC 与 Argo 固定隧道',
-    tags: [['cdn', 'CDN/Argo']],
-    supportsPortHop: false, supportsArgo: true, supportsCDN: true,
+    description: '基于 HTTP/2 多路复用，支持 Cloudflare gRPC 与 Argo 固定隧道（不支持临时 Argo）',
+    tags: [['cdn', 'CDN/固定Argo']],
+    supportsPortHop: false, supportsArgo: true, argoFixedOnly: true, supportsCDN: true,
     needsCert: true, needsDomain: true, defaultPort: 2083,
     fields: [
       { id: 'port', label: '监听端口', type: 'number', default: 2083 },

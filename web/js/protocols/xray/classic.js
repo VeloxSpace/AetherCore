@@ -21,21 +21,21 @@
       return {
         tag: 'xr-trojan', listen: '0.0.0.0', port: Number(c.port), protocol: 'trojan',
         settings: { clients: [{ password: c.password }] },
-        streamSettings: AC.xrayTlsStream('tcp', null, true, c.sni || s.domain),
+        streamSettings: AC.xrayTlsStream('tcp', null, true, c.sni || AC.certDomain(s)),
         sniffing: { enabled: true, destOverride: ['http', 'tls'] }
       };
     },
     buildLink: function(c, s) {
-      var sni = c.sni || s.domain || AC.directHost(s);
+      var sni = c.sni || AC.certDomain(s) || AC.directHost(s);
       var insec = s.features.cert.type === 'selfsign' ? '&allowInsecure=1' : '';
       return 'trojan://' + encodeURIComponent(c.password) + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
         '?security=tls&sni=' + encodeURIComponent(sni) + insec + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-Trojan'));
     },
     buildClash: function(c, s) {
-      return { name: AC.nodeLabel(s, 'XR-Trojan'), type: 'trojan', server: AC.directHost(s), port: Number(c.port), password: c.password, sni: c.sni || s.domain || AC.directHost(s), 'skip-cert-verify': s.features.cert.type === 'selfsign' };
+      return { name: AC.nodeLabel(s, 'XR-Trojan'), type: 'trojan', server: AC.directHost(s), port: Number(c.port), password: c.password, sni: c.sni || AC.certDomain(s) || AC.directHost(s), 'skip-cert-verify': s.features.cert.type === 'selfsign' };
     },
     buildSingboxClient: function(c, s) {
-      return { tag: AC.nodeLabel(s, 'XR-Trojan'), type: 'trojan', server: AC.directHost(s), server_port: Number(c.port), password: c.password, tls: { enabled: true, server_name: c.sni || s.domain || AC.directHost(s), insecure: s.features.cert.type === 'selfsign' } };
+      return { tag: AC.nodeLabel(s, 'XR-Trojan'), type: 'trojan', server: AC.directHost(s), server_port: Number(c.port), password: c.password, tls: { enabled: true, server_name: c.sni || AC.certDomain(s) || AC.directHost(s), insecure: s.features.cert.type === 'selfsign' } };
     }
   });
 

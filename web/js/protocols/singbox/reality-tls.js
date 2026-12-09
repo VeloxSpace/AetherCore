@@ -48,17 +48,20 @@
       { id: 'password', label: '认证密码', type: 'text', gen: 'password' }
     ],
     buildInbound: function(c, s) {
-      return { type: 'anytls', tag: 'sb-anytls', listen: '::', listen_port: Number(c.port), users: [{ name: 'ac', password: c.password }], tls: AC.sbCertTls(s.domain) };
+      return { type: 'anytls', tag: 'sb-anytls', listen: '::', listen_port: Number(c.port), users: [{ name: 'ac', password: c.password }], tls: AC.sbCertTls(AC.certDomain(s)) };
     },
     buildLink: function(c, s) {
-      var insec = s.features.cert.type === 'selfsign' ? '?insecure=1' : '';
-      return 'anytls://' + encodeURIComponent(c.password) + '@' + AC.formatHostPort(AC.directHost(s), c.port) + insec + '#' + encodeURIComponent(AC.nodeLabel(s, 'AnyTLS'));
+      var insec = s.features.cert.type === 'selfsign' ? '&insecure=1' : '';
+      var certDom = AC.certDomain(s);
+      var sniQ = certDom ? '&sni=' + encodeURIComponent(certDom) : '';
+      return 'anytls://' + encodeURIComponent(c.password) + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
+        (sniQ || insec ? '?' + ('1=1' + sniQ + insec).replace(/^1=1&?/, '') : '') + '#' + encodeURIComponent(AC.nodeLabel(s, 'AnyTLS'));
     },
     buildClash: function(c, s) {
-      return { name: AC.nodeLabel(s, 'AnyTLS'), type: 'anytls', server: AC.directHost(s), port: Number(c.port), password: c.password, 'skip-cert-verify': s.features.cert.type === 'selfsign', sni: s.domain || AC.directHost(s) };
+      return { name: AC.nodeLabel(s, 'AnyTLS'), type: 'anytls', server: AC.directHost(s), port: Number(c.port), password: c.password, 'skip-cert-verify': s.features.cert.type === 'selfsign', sni: AC.certDomain(s) || AC.directHost(s) };
     },
     buildSingboxClient: function(c, s) {
-      return { tag: AC.nodeLabel(s, 'AnyTLS'), type: 'anytls', server: AC.directHost(s), server_port: Number(c.port), password: c.password, tls: { enabled: true, insecure: s.features.cert.type === 'selfsign', server_name: s.domain || AC.directHost(s) } };
+      return { tag: AC.nodeLabel(s, 'AnyTLS'), type: 'anytls', server: AC.directHost(s), server_port: Number(c.port), password: c.password, tls: { enabled: true, insecure: s.features.cert.type === 'selfsign', server_name: AC.certDomain(s) || AC.directHost(s) } };
     }
   });
 
