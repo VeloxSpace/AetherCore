@@ -8,8 +8,8 @@
 
   AC.registerProto({
     id: 'sb-vmess-ws', name: 'VMess+WS (Sing-box)', core: 'singbox', transport: 'tcp', icon: 'cloud',
-    description: 'Sing-box 原生 VMess-WS，配合 Argo 隧道或 CDN 轻量稳定',
-    tags: [['cdn', 'CDN/Argo'], ['rec', 'Argo首选']],
+    description: 'Sing-box 原生 VMess-WS，轻量稳定，支持 CDN 或第 3 步绑定 Argo 隧道',
+    tags: [['cdn', 'WS / CDN'], ['cap', 'Argo 可选']],
     supportsPortHop: false, supportsArgo: true, supportsCDN: true,
     needsCert: false, needsDomain: false, defaultPort: 8880,
     fields: [

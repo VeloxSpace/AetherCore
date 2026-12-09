@@ -7,9 +7,9 @@
   var AC = root.AetherCore = root.AetherCore || {};
 
   AC.registerProto({
-    id: 'xr-xhttp-tls', name: 'VLESS+XHTTP+TCP/CDN/Argo', core: 'xray', transport: 'tcp', icon: 'cloud',
-    description: '支持 TCP 直连 (none)、TLS/CDN 优选与 Argo 固定隧道（不支持临时 Argo）',
-    tags: [['cdn', 'TCP/CDN/固定Argo']],
+    id: 'xr-xhttp-tls', name: 'VLESS+XHTTP+TCP', core: 'xray', transport: 'tcp', icon: 'cloud',
+    description: '支持 TCP 直连 (none)、TLS/CDN 优选；第 3 步开启固定隧道后可走 Argo',
+    tags: [['cdn', 'TCP / CDN'], ['cap', 'Argo 可选 · 仅固定']],
     supportsPortHop: false, supportsArgo: true, argoFixedOnly: true, supportsCDN: true,
     needsCert: true, needsDomain: false, defaultPort: 8444,
     fields: [
@@ -119,8 +119,8 @@
 
   AC.registerProto({
     id: 'xr-vless-ws', name: 'VLESS+WS+TLS', core: 'xray', transport: 'tcp', icon: 'globe',
-    description: '经典 WebSocket 传输，兼容 Cloudflare CDN 优选与 Argo 隧道',
-    tags: [['cdn', 'CDN/Argo']],
+    description: '经典 WebSocket 传输，支持 Cloudflare CDN 优选与 Argo 隧道',
+    tags: [['cdn', 'WS / CDN'], ['cap', 'Argo 可选']],
     supportsPortHop: false, supportsArgo: true, supportsCDN: true,
     needsCert: true, needsDomain: true, defaultPort: 8881,
     fields: [
@@ -157,8 +157,8 @@
 
   AC.registerProto({
     id: 'xr-vless-grpc', name: 'VLESS+gRPC+TLS', core: 'xray', transport: 'tcp', icon: 'activity',
-    description: '基于 HTTP/2 多路复用，支持 Cloudflare gRPC 与 Argo 固定隧道（不支持临时 Argo）',
-    tags: [['cdn', 'CDN/固定Argo']],
+    description: '基于 HTTP/2 多路复用，支持 Cloudflare gRPC 与固定隧道',
+    tags: [['cdn', 'gRPC / CDN'], ['cap', 'Argo 可选 · 仅固定']],
     supportsPortHop: false, supportsArgo: true, argoFixedOnly: true, supportsCDN: true,
     needsCert: true, needsDomain: true, defaultPort: 2083,
     fields: [
@@ -192,8 +192,8 @@
 
   AC.registerProto({
     id: 'xr-vmess-ws', name: 'VMess+WS+TLS', core: 'xray', transport: 'tcp', icon: 'cloud',
-    description: '高兼容性 CDN 与 Argo 隧道主力协议',
-    tags: [['cdn', 'CDN/Argo'], ['rec', 'Argo首选']],
+    description: '高兼容性 CDN 传输协议，开启 Argo 隧道时可作为承载节点',
+    tags: [['cdn', 'WS / CDN'], ['cap', 'Argo 可选']],
     supportsPortHop: false, supportsArgo: true, supportsCDN: true,
     needsCert: true, needsDomain: false, defaultPort: 2053,
     fields: [

@@ -2,6 +2,10 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
+## [1.4.2] - 2026-12-10
+
+- **Step 2 Tag & Naming Clarity**: Removed `/Argo` from `VLESS+XHTTP+TCP` protocol title and separated colored primary transport tags (`TCP / CDN`, `WS / CDN`, `gRPC / CDN`) from neutral gray-outlined optional capability tags (`Argo 可选`, `Argo 可选 · 仅固定`) on the same single tag line without changing card height.
+
 ## [1.4.1] - 2026-12-10
 
 - **UUID Validation & Non-Blocking Toast**: Added strict 36-char UUID validation (`validator.js` + live Step 4 `input` event feedback) rejecting malformed UUIDs before Step 5 generation; cleared Step 5 output panels whenever validation errors exist; added `pointer-events: none` to `.toast` so notifications never block clicks on underlying buttons.
