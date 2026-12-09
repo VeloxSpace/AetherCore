@@ -87,7 +87,7 @@
           network: 'xhttp',
           security: 'tls',
           tlsSettings: {
-            serverName: c.sni || s.domain || undefined,
+            serverName: c.sni || AC.certDomain(s) || undefined,
             alpn: ['h3'],
             certificates: [{ certificateFile: '/etc/aethercore/certs/cert.pem', keyFile: '/etc/aethercore/certs/key.pem' }]
           },
@@ -98,7 +98,7 @@
       };
     },
     buildLink: function(c, s) {
-      var sni = c.sni || s.domain || AC.directHost(s);
+      var sni = c.sni || AC.certDomain(s) || AC.directHost(s);
       var insec = s.features.cert.type === 'selfsign' ? '&allowInsecure=1' : '';
       var fm = encodeURIComponent(JSON.stringify({ quicParams: { congestion: 'force-brutal', brutalUp: c.brutalUp || '100 mbps' } }));
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
@@ -107,7 +107,7 @@
         insec + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-UDP'));
     },
     buildClash: function(c, s) {
-      var sni = c.sni || s.domain || AC.directHost(s);
+      var sni = c.sni || AC.certDomain(s) || AC.directHost(s);
       return {
         name: AC.nodeLabel(s, 'XR-XHTTP-UDP'), type: 'vless', server: AC.directHost(s), port: Number(c.port),
         uuid: c.uuid, tls: true, udp: true, servername: sni, 'client-fingerprint': 'chrome', alpn: ['h3'],

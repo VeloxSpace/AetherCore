@@ -112,6 +112,11 @@
       });
       if (!argoMatch) {
         warnings.push('Argo 指向本地端口 ' + argoPort + '，当前无支持 Argo 的 WS / XHTTP / gRPC 协议监听该端口。');
+      } else {
+        var argoProtosCount = s.selectedProtocols.filter(function(id) { var p = AC.getProto(id); return p && p.supportsArgo; }).length;
+        if (argoProtosCount > 1) {
+          warnings.push('当前勾选了 ' + argoProtosCount + ' 个可走 Argo 的协议：仅端口为 ' + argoPort + ' 的协议会脱 TLS 走该隧道；其余将保留 TLS（走自有域名 / CDN，或可在 CF Zero Trust 为同一 Token 绑定额外域名）。');
+        }
       }
       if (s.features.argo.type === 'fixed') {
         if (!s.features.argo.domain || !s.features.argo.token) {

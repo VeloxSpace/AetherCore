@@ -22,18 +22,19 @@
       return {
         type: 'hysteria2', tag: 'sb-hysteria2', listen: '::', listen_port: Number(c.port),
         up_mbps: Number(c.upMbps) || 200, down_mbps: Number(c.downMbps) || 500,
-        users: [{ password: c.password }], masquerade: 'https://www.bing.com', tls: AC.sbCertTls(s.domain)
+        users: [{ password: c.password }], masquerade: 'https://www.bing.com', tls: AC.sbCertTls(AC.certDomain(s))
       };
     },
     buildLink: function(c, s) {
       var hop = s.features.portHop.enabled ? '&mport=' + s.features.portHop.range : '';
       var insec = s.features.cert.type === 'selfsign' ? '&insecure=1' : '';
-      var sni = s.domain ? '&sni=' + encodeURIComponent(s.domain) : '';
+      var certDom = AC.certDomain(s);
+      var sni = certDom ? '&sni=' + encodeURIComponent(certDom) : '';
       return 'hysteria2://' + encodeURIComponent(c.password) + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
         '?' + ('1=1' + sni + insec + hop).replace(/^1=1&?/, '') + '#' + encodeURIComponent(AC.nodeLabel(s, 'Hysteria2'));
     },
     buildClash: function(c, s) {
-      var obj = { name: AC.nodeLabel(s, 'Hysteria2'), type: 'hysteria2', server: AC.directHost(s), port: Number(c.port), password: c.password, 'skip-cert-verify': s.features.cert.type === 'selfsign', sni: s.domain || AC.directHost(s) };
+      var obj = { name: AC.nodeLabel(s, 'Hysteria2'), type: 'hysteria2', server: AC.directHost(s), port: Number(c.port), password: c.password, 'skip-cert-verify': s.features.cert.type === 'selfsign', sni: AC.certDomain(s) || AC.directHost(s) };
       if (s.features.portHop.enabled) obj.ports = s.features.portHop.range;
       return obj;
     },
@@ -41,7 +42,7 @@
       var obj = {
         tag: AC.nodeLabel(s, 'Hysteria2'), type: 'hysteria2', server: AC.directHost(s), server_port: Number(c.port),
         password: c.password, up_mbps: Number(c.upMbps) || 200, down_mbps: Number(c.downMbps) || 500,
-        tls: { enabled: true, insecure: s.features.cert.type === 'selfsign', server_name: s.domain || AC.directHost(s) }
+        tls: { enabled: true, insecure: s.features.cert.type === 'selfsign', server_name: AC.certDomain(s) || AC.directHost(s) }
       };
       if (s.features.portHop.enabled) obj.server_ports = [String(s.features.portHop.range).replace('-', ':')];
       return obj;
@@ -61,18 +62,20 @@
       { id: 'cc', label: '拥塞控制', type: 'select', options: ['bbr', 'cubic', 'new_reno'], default: 'bbr' }
     ],
     buildInbound: function(c, s) {
-      return { type: 'tuic', tag: 'sb-tuic', listen: '::', listen_port: Number(c.port), users: [{ uuid: c.uuid, password: c.password }], congestion_control: c.cc || 'bbr', tls: AC.sbCertTls(s.domain) };
+      return { type: 'tuic', tag: 'sb-tuic', listen: '::', listen_port: Number(c.port), users: [{ uuid: c.uuid, password: c.password }], congestion_control: c.cc || 'bbr', tls: AC.sbCertTls(AC.certDomain(s)) };
     },
     buildLink: function(c, s) {
       var insec = s.features.cert.type === 'selfsign' ? '&allow_insecure=1' : '';
+      var certDom = AC.certDomain(s);
+      var sni = certDom ? '&sni=' + encodeURIComponent(certDom) : '';
       return 'tuic://' + c.uuid + ':' + encodeURIComponent(c.password) + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
-        '?congestion_control=' + (c.cc || 'bbr') + '&alpn=h3&udp_relay_mode=native' + insec + '#' + encodeURIComponent(AC.nodeLabel(s, 'TUIC'));
+        '?congestion_control=' + (c.cc || 'bbr') + '&alpn=h3&udp_relay_mode=native' + sni + insec + '#' + encodeURIComponent(AC.nodeLabel(s, 'TUIC'));
     },
     buildClash: function(c, s) {
-      return { name: AC.nodeLabel(s, 'TUIC'), type: 'tuic', server: AC.directHost(s), port: Number(c.port), uuid: c.uuid, password: c.password, 'congestion-controller': c.cc || 'bbr', 'udp-relay-mode': 'native', alpn: ['h3'], 'skip-cert-verify': s.features.cert.type === 'selfsign' };
+      return { name: AC.nodeLabel(s, 'TUIC'), type: 'tuic', server: AC.directHost(s), port: Number(c.port), uuid: c.uuid, password: c.password, 'congestion-controller': c.cc || 'bbr', 'udp-relay-mode': 'native', alpn: ['h3'], sni: AC.certDomain(s) || AC.directHost(s), 'skip-cert-verify': s.features.cert.type === 'selfsign' };
     },
     buildSingboxClient: function(c, s) {
-      return { tag: AC.nodeLabel(s, 'TUIC'), type: 'tuic', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, password: c.password, congestion_control: c.cc || 'bbr', udp_relay_mode: 'native', tls: { enabled: true, alpn: ['h3'], insecure: s.features.cert.type === 'selfsign', server_name: s.domain || AC.directHost(s) } };
+      return { tag: AC.nodeLabel(s, 'TUIC'), type: 'tuic', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, password: c.password, congestion_control: c.cc || 'bbr', udp_relay_mode: 'native', tls: { enabled: true, alpn: ['h3'], insecure: s.features.cert.type === 'selfsign', server_name: AC.certDomain(s) || AC.directHost(s) } };
     }
   });
 })(typeof window !== 'undefined' ? window : global);

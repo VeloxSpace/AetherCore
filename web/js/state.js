@@ -127,6 +127,15 @@
   AC.getProto = function(id) { return (AC.protocols || []).find(function(p) { return p.id === id; }); };
   AC.effectiveHost = function(state) { var s = state || AC.state; return s.cdnIp || s.domain || s.serverIp || 'VPS_IP'; };
   AC.directHost = function(state) { var s = state || AC.state; return s.domain || s.serverIp || 'VPS_IP'; };
+  AC.certDomain = function(state) {
+    var s = state || AC.state;
+    if (s.domain) return s.domain;
+    if (s.features && s.features.cert && s.features.cert.type === 'sslip') {
+      if (s.serverIp && /^\d+\.\d+\.\d+\.\d+$/.test(s.serverIp)) return s.serverIp.replace(/\./g, '-') + '.sslip.io';
+      return '__CERT_DOMAIN__';
+    }
+    return '';
+  };
 
   AC.readState = function() {
     if (typeof document === 'undefined') return AC.state;

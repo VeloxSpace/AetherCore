@@ -26,6 +26,7 @@
         'import base64, json, os',
         'repl = {',
         '    "VPS_IP": os.environ.get("CERT_DOM") or os.environ.get("VPS_IP", ""),',
+        '    "__CERT_DOMAIN__": os.environ.get("CERT_DOM") or os.environ.get("VPS_IP", ""),',
         '    "__ARGO_DOMAIN__": os.environ.get("ARGO_DOM") or os.environ.get("VPS_IP", ""),',
         '    "__XR_REALITY_PUB__": os.environ.get("XR_REALITY_PUB", ""),',
         '    "__SB_REALITY_PUB__": os.environ.get("SB_REALITY_PUB", ""),',

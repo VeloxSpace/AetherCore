@@ -54,7 +54,7 @@
       if (state.features.argo.type === 'fixed' && state.features.argo.domain) return state.features.argo.domain;
       return '__ARGO_DOMAIN__';
     }
-    return cfg.sni || state.domain || AC.directHost(state);
+    return cfg.sni || AC.certDomain(state) || AC.directHost(state);
   };
 
   AC.clientPortFor = function(proto, cfg, state) {

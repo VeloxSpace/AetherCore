@@ -255,4 +255,11 @@ const grpcArgoState = AC.defaultState();
 grpcArgoState.features.argo.enabled = true; grpcArgoState.features.argo.port = 2083;
 assert.equal(AC.getProto('xr-vless-grpc').buildInbound({ port: 2083, uuid: AC.uuid(), serviceName: 'acgrpc' }, grpcArgoState).streamSettings.security, 'none', 'gRPC on Argo port must strip TLS');
 
+const sslipState = AC.defaultState();
+sslipState.serverIp = '198.51.100.42';
+sslipState.domain = '';
+sslipState.features.cert.type = 'sslip';
+const hy2SslipLink = AC.getProto('sb-hysteria2').buildLink({ port: 8443, password: 'pw' }, sslipState);
+assert.ok(hy2SslipLink.includes('sni=198-51-100-42.sslip.io'), 'sslip.io without custom domain must use dashed sslip.io SNI');
+
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');
