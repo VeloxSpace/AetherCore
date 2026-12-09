@@ -9,10 +9,12 @@ const JS_DIR = path.join(ROOT, 'web', 'js');
 
 for (const rel of [
   'icons.js', 'state.js', 'utils.js', 'validator.js',
-  'protocols/registry.js', 'protocols/xray-protos.js', 'protocols/singbox-protos.js',
+  'protocols/registry.js',
+  'protocols/xray/reality.js', 'protocols/xray/cdn.js', 'protocols/xray/classic.js',
+  'protocols/singbox/quic.js', 'protocols/singbox/reality-tls.js', 'protocols/singbox/edge.js',
   'features/kernel.js', 'features/cert.js', 'features/warp.js', 'features/argo.js', 'features/port-hop.js',
   'generators/cmdline.js', 'generators/node-links.js', 'generators/clash.js',
-  'generators/singbox-sub.js', 'generators/aggregate.js', 'generators/bash.js'
+  'generators/singbox-sub.js', 'generators/aggregate.js', 'generators/sub-server.js', 'generators/bash.js'
 ]) {
   require(path.join(JS_DIR, rel));
 }
@@ -37,7 +39,12 @@ function lintBashScript(script, label) {
 
 // 1. Zero Emoji check across web UI files
 const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
-for (const rel of ['web/index.html', 'web/css/main.css', 'web/js/ui.js', 'web/js/wizard.js', 'web/js/icons.js', 'web/js/protocols/xray-protos.js', 'web/js/protocols/singbox-protos.js']) {
+for (const rel of [
+  'web/index.html', 'web/css/tokens.css', 'web/css/layout.css', 'web/css/components.css',
+  'web/js/theme.js', 'web/js/rail.js', 'web/js/ui.js', 'web/js/wizard.js', 'web/js/icons.js',
+  'web/js/protocols/xray/reality.js', 'web/js/protocols/xray/cdn.js', 'web/js/protocols/xray/classic.js',
+  'web/js/protocols/singbox/quic.js', 'web/js/protocols/singbox/reality-tls.js', 'web/js/protocols/singbox/edge.js'
+]) {
   const txt = fs.readFileSync(path.join(ROOT, rel), 'utf8');
   assert.ok(!emojiRe.test(txt), `Unexpected emoji found in ${rel}`);
 }

@@ -1,0 +1,56 @@
+/* ======================================================
+   AetherCore — Live Summary Rail & Diagnostics Renderer
+   ====================================================== */
+var Rail = (function() {
+  var WARP_LABELS = {
+    ai_stream: '智能分流 (AI + 流媒体)',
+    ai_only: '精准分流 (仅 AI)',
+    ipv4_warp: 'IPv4 走 WARP',
+    ipv6_warp: 'IPv6 走 WARP',
+    all: '全局 WARP',
+    custom: '自定义域名'
+  };
+
+  function render() {
+    var s = AetherCore.state;
+    var res = AetherCore.validate(s);
+    var box = document.getElementById('diag-container');
+    if (box) {
+      var html = '';
+      if (res.errors.length > 0) {
+        html += '<div class="diag-box error"><strong>配置冲突（需修正）</strong><ul>' +
+          res.errors.map(function(e) { return '<li>' + e + '</li>'; }).join('') + '</ul></div>';
+      } else if (res.warnings.length > 0) {
+        html += '<div class="diag-box warn"><strong>智能优化建议</strong><ul>' +
+          res.warnings.map(function(w) { return '<li>' + w + '</li>'; }).join('') + '</ul></div>';
+      } else {
+        html += '<div class="diag-box ok">配置检查通过，可直接生成部署命令</div>';
+      }
+      box.innerHTML = html;
+    }
+
+    var hasXr = s.selectedProtocols.some(function(id) { var p = AetherCore.getProto(id); return p && p.core === 'xray'; });
+    var hasSb = s.selectedProtocols.some(function(id) { var p = AetherCore.getProto(id); return p && p.core === 'singbox'; });
+    var cores = [];
+    if (hasXr) cores.push('Xray');
+    if (hasSb) cores.push('Sing-box');
+
+    var setT = function(id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+    setT('rail-cores', cores.length ? cores.join(' + ') : '未选择');
+    setT('rail-warp', s.features.warp.enabled ? (WARP_LABELS[s.features.warp.mode] || '已开启') : '未开启');
+    setT('rail-argo', s.features.argo.enabled ? (s.features.argo.type === 'fixed' ? '固定隧道' : '临时隧道') : '未开启');
+    setT('rail-cert', s.features.cert.type === 'acme' ? 'Let\'s Encrypt' : (s.features.cert.type === 'manual' ? '手动证书' : 'P-384 自签'));
+
+    var list = document.getElementById('rail-protos');
+    if (list) {
+      list.innerHTML = s.selectedProtocols.map(function(id) {
+        var p = AetherCore.getProto(id);
+        if (!p) return '';
+        var port = (s.protoConfig[id] && s.protoConfig[id].port) || p.defaultPort;
+        return '<div class="rail-chip"><span>' + p.name + '</span><span>:' + port + '</span></div>';
+      }).join('');
+    }
+  }
+
+  return { render: render };
+})();

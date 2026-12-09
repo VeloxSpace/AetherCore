@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AetherCore — 双核节点编排与原生 WARP 分流控制台</title>
-<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
 </head>
 <body>
 
@@ -470,8 +472,12 @@
 <script src="js/utils.js"></script>
 <script src="js/validator.js"></script>
 <script src="js/protocols/registry.js"></script>
-<script src="js/protocols/xray-protos.js"></script>
-<script src="js/protocols/singbox-protos.js"></script>
+<script src="js/protocols/xray/reality.js"></script>
+<script src="js/protocols/xray/cdn.js"></script>
+<script src="js/protocols/xray/classic.js"></script>
+<script src="js/protocols/singbox/quic.js"></script>
+<script src="js/protocols/singbox/reality-tls.js"></script>
+<script src="js/protocols/singbox/edge.js"></script>
 <script src="js/features/kernel.js"></script>
 <script src="js/features/cert.js"></script>
 <script src="js/features/warp.js"></script>
@@ -482,7 +488,10 @@
 <script src="js/generators/clash.js"></script>
 <script src="js/generators/singbox-sub.js"></script>
 <script src="js/generators/aggregate.js"></script>
+<script src="js/generators/sub-server.js"></script>
 <script src="js/generators/bash.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/rail.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/wizard.js"></script>
 <script src="js/app.js"></script>

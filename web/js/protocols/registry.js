@@ -5,13 +5,8 @@
   var AC = root.AetherCore = root.AetherCore || {};
   AC.protocols = [];
 
-  AC.registerProto = function(def) {
-    AC.protocols.push(def);
-  };
-
-  AC.getProtosByCore = function(core) {
-    return AC.protocols.filter(function(p) { return p.core === core; });
-  };
+  AC.registerProto = function(def) { AC.protocols.push(def); };
+  AC.getProtosByCore = function(core) { return AC.protocols.filter(function(p) { return p.core === core; }); };
 
   AC.ensureProtoDefaults = function(proto, cfg) {
     cfg = cfg || {};
@@ -31,14 +26,15 @@
     var s = state || AC.state;
     s.selectedProtocols.forEach(function(id) {
       var p = AC.getProto(id);
-      if (!p) return;
-      s.protoConfig[id] = AC.ensureProtoDefaults(p, s.protoConfig[id] || {});
+      if (p) s.protoConfig[id] = AC.ensureProtoDefaults(p, s.protoConfig[id] || {});
     });
   };
 
-  AC.nodeLabel = function(state, suffix) {
-    var prefix = (state && state.nodePrefix) || 'Aether';
-    return prefix + '-' + suffix;
+  AC.nodeLabel = function(state, suffix) { return ((state && state.nodePrefix) || 'Aether') + '-' + suffix; };
+
+  AC.isBehindArgoOrCdn = function(proto, cfg, state) {
+    if (proto.supportsArgo && state.features.argo.enabled && Number(cfg.port) === Number(state.features.argo.port)) return true;
+    return Boolean(proto.supportsCDN && state.cdnIp);
   };
 
   AC.clientHostFor = function(proto, cfg, state) {
@@ -60,10 +56,44 @@
   };
 
   AC.clientPortFor = function(proto, cfg, state) {
-    if (proto.supportsArgo && state.features.argo.enabled && Number(cfg.port || proto.defaultPort) === Number(state.features.argo.port)) {
-      return 443;
-    }
+    if (proto.supportsArgo && state.features.argo.enabled && Number(cfg.port || proto.defaultPort) === Number(state.features.argo.port)) return 443;
     if (proto.supportsCDN && state.cdnIp) return 443;
     return Number(cfg.port || proto.defaultPort);
+  };
+
+  AC.xrayTlsStream = function(network, transportObj, useTls, sni) {
+    var stream = { network: network };
+    if (transportObj) {
+      stream[network === 'xhttp' ? 'xhttpSettings' : network === 'ws' ? 'wsSettings' : 'grpcSettings'] = transportObj;
+    }
+    if (useTls) {
+      stream.security = 'tls';
+      stream.tlsSettings = {
+        serverName: sni || undefined,
+        certificates: [{ certificateFile: '/etc/aethercore/certs/cert.pem', keyFile: '/etc/aethercore/certs/key.pem' }]
+      };
+    } else {
+      stream.security = 'none';
+    }
+    return stream;
+  };
+
+  AC.sbCertTls = function(sni) {
+    return {
+      enabled: true, server_name: sni || undefined,
+      certificate_path: '/etc/aethercore/certs/cert.pem', key_path: '/etc/aethercore/certs/key.pem'
+    };
+  };
+
+  AC.sbRealityTls = function(c) {
+    var parts = (c.dest || 'www.apple.com:443').split(':');
+    return {
+      enabled: true, server_name: c.sni || 'www.apple.com',
+      reality: {
+        enabled: true,
+        handshake: { server: parts[0], server_port: Number(parts[1]) || 443 },
+        private_key: '__SB_REALITY_PRIV__', short_id: [c.shortId]
+      }
+    };
   };
 })(typeof window !== 'undefined' ? window : global);

@@ -25,7 +25,7 @@ var Wizard = (function() {
 
     if (step === 4) UI.renderConfigPanels();
     if (step === 5) generateAllOutputs();
-    UI.renderRailAndDiagnostics();
+    Rail.render();
 
     document.getElementById('nav-step-info').textContent = '步骤 ' + step + ' / ' + totalSteps;
     document.getElementById('btn-prev').classList.toggle('hidden', step === 1);
@@ -41,8 +41,7 @@ var Wizard = (function() {
 
   function generateAllOutputs() {
     AetherCore.readState();
-    var res = AetherCore.validate(AetherCore.state);
-    if (res.errors.length > 0) {
+    if (AetherCore.validate(AetherCore.state).errors.length > 0) {
       AetherCore.toast('配置存在冲突，请查看右侧诊断提示', true);
     }
 
@@ -61,14 +60,9 @@ var Wizard = (function() {
       links.forEach(function(item) {
         var div = document.createElement('div');
         div.className = 'node-row';
-        div.innerHTML =
-          '<div class="node-row-hd"><span>' + item.name + '</span>' +
-          '<button type="button" class="btn btn-sm">复制链接</button></div>' +
-          '<div class="node-uri"></div>';
+        div.innerHTML = '<div class="node-row-hd"><span>' + item.name + '</span><button type="button" class="btn btn-sm">复制链接</button></div><div class="node-uri"></div>';
         div.querySelector('.node-uri').textContent = item.link;
-        div.querySelector('button').addEventListener('click', function() {
-          AetherCore.copyText(item.link, item.name);
-        });
+        div.querySelector('button').addEventListener('click', function() { AetherCore.copyText(item.link, item.name); });
         nodesList.appendChild(div);
       });
     }
@@ -93,9 +87,7 @@ var Wizard = (function() {
         ['Sing-box', 'http://' + ip + ':' + port + '/' + tok + '/singbox.json']
       ];
       aggLinksBox.innerHTML = items.map(function(row) {
-        return '<div class="agg-item"><span class="agg-k">' + row[0] + '</span>' +
-          '<span class="agg-v">' + row[1] + '</span>' +
-          '<button type="button" class="btn btn-sm" data-url="' + row[1] + '">复制</button></div>';
+        return '<div class="agg-item"><span class="agg-k">' + row[0] + '</span><span class="agg-v">' + row[1] + '</span><button type="button" class="btn btn-sm" data-url="' + row[1] + '">复制</button></div>';
       }).join('');
       aggLinksBox.querySelectorAll('button').forEach(function(b) {
         b.addEventListener('click', function() { AetherCore.copyText(b.dataset.url, '订阅链接'); });

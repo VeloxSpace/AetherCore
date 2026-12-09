@@ -109,9 +109,11 @@ def render_from_cfg(b64url: str, out_path: str):
         const fs = require('fs');
         for (const f of [
           'state.js','utils.js','validator.js',
-          'protocols/registry.js','protocols/xray-protos.js','protocols/singbox-protos.js',
+          'protocols/registry.js',
+          'protocols/xray/reality.js','protocols/xray/cdn.js','protocols/xray/classic.js',
+          'protocols/singbox/quic.js','protocols/singbox/reality-tls.js','protocols/singbox/edge.js',
           'features/kernel.js','features/cert.js','features/warp.js','features/argo.js','features/port-hop.js',
-          'generators/cmdline.js','generators/node-links.js','generators/clash.js','generators/singbox-sub.js','generators/aggregate.js','generators/bash.js'
+          'generators/cmdline.js','generators/node-links.js','generators/clash.js','generators/singbox-sub.js','generators/aggregate.js','generators/sub-server.js','generators/bash.js'
         ]) require('/opt/aethercore/web/js/' + f);
         AetherCore.generators.cmdline.importCommand("AC_CFG='{b64url}'");
         fs.writeFileSync({json.dumps(out_path)}, AetherCore.generators.bash.generate(AetherCore.state));
@@ -127,8 +129,8 @@ elif command -v apk &>/dev/null; then apk add --no-cache nodejs >/dev/null 2>&1 
 fi
 command -v node &>/dev/null || {{ echo "[ERR] 无法安装 nodejs，请使用面板完整离线脚本模式。"; exit 1; }}
 REPO_RAW="https://raw.githubusercontent.com/${{AC_REPO:-VeloxSpace/AetherCore}}/main/web/js"
-mkdir -p /opt/aethercore/web/js/{{protocols,features,generators}}
-for f in state.js utils.js validator.js protocols/registry.js protocols/xray-protos.js protocols/singbox-protos.js features/kernel.js features/cert.js features/warp.js features/argo.js features/port-hop.js generators/cmdline.js generators/node-links.js generators/clash.js generators/singbox-sub.js generators/aggregate.js generators/bash.js; do
+mkdir -p /opt/aethercore/web/js/{{protocols/xray,protocols/singbox,features,generators}}
+for f in state.js utils.js validator.js protocols/registry.js protocols/xray/reality.js protocols/xray/cdn.js protocols/xray/classic.js protocols/singbox/quic.js protocols/singbox/reality-tls.js protocols/singbox/edge.js features/kernel.js features/cert.js features/warp.js features/argo.js features/port-hop.js generators/cmdline.js generators/node-links.js generators/clash.js generators/singbox-sub.js generators/aggregate.js generators/sub-server.js generators/bash.js; do
   curl -fsSL -o "/opt/aethercore/web/js/$f" "${{REPO_RAW}}/$f"
 done
 python3 /opt/aethercore/server/apply_cfg.py --cfg {json.dumps(b64url)} --out {json.dumps(out_path)}

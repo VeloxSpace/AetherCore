@@ -1,0 +1,77 @@
+/* ======================================================
+   AetherCore — Sing-box QUIC Protocols (Hysteria2 & TUIC)
+   ====================================================== */
+(function(root) {
+  var AC = root.AetherCore = root.AetherCore || {};
+
+  AC.registerProto({
+    id: 'sb-hysteria2', name: 'Hysteria2', core: 'singbox', transport: 'udp', icon: 'activity',
+    description: 'QUIC 高速抗丢包协议，支持合法 UDP 端口跳跃与流控',
+    tags: [['quic', 'QUIC'], ['rec', '高速']],
+    supportsPortHop: true, supportsArgo: false, supportsCDN: false,
+    needsCert: true, needsDomain: false, defaultPort: 8443,
+    fields: [
+      { id: 'port', label: '核心监听端口', type: 'number', default: 8443 },
+      { id: 'password', label: '认证密码', type: 'text', gen: 'password' },
+      { id: 'upMbps', label: '上行速率 (Mbps)', type: 'number', default: 200 },
+      { id: 'downMbps', label: '下行速率 (Mbps)', type: 'number', default: 500 }
+    ],
+    buildInbound: function(c, s) {
+      return {
+        type: 'hysteria2', tag: 'sb-hysteria2', listen: '::', listen_port: Number(c.port),
+        up_mbps: Number(c.upMbps) || 200, down_mbps: Number(c.downMbps) || 500,
+        users: [{ password: c.password }], masquerade: 'https://www.bing.com', tls: AC.sbCertTls(s.domain)
+      };
+    },
+    buildLink: function(c, s) {
+      var hop = s.features.portHop.enabled ? '&mport=' + s.features.portHop.range : '';
+      var insec = s.features.cert.type === 'selfsign' ? '&insecure=1' : '';
+      var sni = s.domain ? '&sni=' + encodeURIComponent(s.domain) : '';
+      return 'hysteria2://' + encodeURIComponent(c.password) + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
+        '?' + ('1=1' + sni + insec + hop).replace(/^1=1&?/, '') + '#' + encodeURIComponent(AC.nodeLabel(s, 'Hysteria2'));
+    },
+    buildClash: function(c, s) {
+      var obj = { name: AC.nodeLabel(s, 'Hysteria2'), type: 'hysteria2', server: AC.directHost(s), port: Number(c.port), password: c.password, 'skip-cert-verify': s.features.cert.type === 'selfsign', sni: s.domain || AC.directHost(s) };
+      if (s.features.portHop.enabled) obj.ports = s.features.portHop.range;
+      return obj;
+    },
+    buildSingboxClient: function(c, s) {
+      var obj = {
+        tag: AC.nodeLabel(s, 'Hysteria2'), type: 'hysteria2', server: AC.directHost(s), server_port: Number(c.port),
+        password: c.password, up_mbps: Number(c.upMbps) || 200, down_mbps: Number(c.downMbps) || 500,
+        tls: { enabled: true, insecure: s.features.cert.type === 'selfsign', server_name: s.domain || AC.directHost(s) }
+      };
+      if (s.features.portHop.enabled) obj.server_ports = [String(s.features.portHop.range).replace('-', ':')];
+      return obj;
+    }
+  });
+
+  AC.registerProto({
+    id: 'sb-tuic', name: 'TUIC v5', core: 'singbox', transport: 'udp', icon: 'zap',
+    description: '0-RTT QUIC 协议，支持 BBR 拥塞控制与 UDP 端口跳跃',
+    tags: [['quic', 'QUIC']],
+    supportsPortHop: true, supportsArgo: false, supportsCDN: false,
+    needsCert: true, needsDomain: false, defaultPort: 9443,
+    fields: [
+      { id: 'port', label: '监听端口', type: 'number', default: 9443 },
+      { id: 'uuid', label: 'UUID', type: 'text', gen: 'uuid' },
+      { id: 'password', label: '密码', type: 'text', gen: 'password' },
+      { id: 'cc', label: '拥塞控制', type: 'select', options: ['bbr', 'cubic', 'new_reno'], default: 'bbr' }
+    ],
+    buildInbound: function(c, s) {
+      return { type: 'tuic', tag: 'sb-tuic', listen: '::', listen_port: Number(c.port), users: [{ uuid: c.uuid, password: c.password }], congestion_control: c.cc || 'bbr', tls: AC.sbCertTls(s.domain) };
+    },
+    buildLink: function(c, s) {
+      var port = s.features.portHop.enabled ? s.features.portHop.range.split('-')[0] : c.port;
+      var insec = s.features.cert.type === 'selfsign' ? '&allow_insecure=1' : '';
+      return 'tuic://' + c.uuid + ':' + encodeURIComponent(c.password) + '@' + AC.formatHostPort(AC.directHost(s), port) +
+        '?congestion_control=' + (c.cc || 'bbr') + '&alpn=h3&udp_relay_mode=native' + insec + '#' + encodeURIComponent(AC.nodeLabel(s, 'TUIC'));
+    },
+    buildClash: function(c, s) {
+      return { name: AC.nodeLabel(s, 'TUIC'), type: 'tuic', server: AC.directHost(s), port: Number(c.port), uuid: c.uuid, password: c.password, 'congestion-controller': c.cc || 'bbr', 'udp-relay-mode': 'native', alpn: ['h3'], 'skip-cert-verify': s.features.cert.type === 'selfsign' };
+    },
+    buildSingboxClient: function(c, s) {
+      return { tag: AC.nodeLabel(s, 'TUIC'), type: 'tuic', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, password: c.password, congestion_control: c.cc || 'bbr', udp_relay_mode: 'native', tls: { enabled: true, alpn: ['h3'], insecure: s.features.cert.type === 'selfsign', server_name: s.domain || AC.directHost(s) } };
+    }
+  });
+})(typeof window !== 'undefined' ? window : global);

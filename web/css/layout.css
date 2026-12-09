@@ -1,0 +1,98 @@
+/* ======================================================
+   AetherCore — Topbar, Stepper & Workbench Grid Layout
+   ====================================================== */
+
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--bg-header); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 1240px; margin: 0 auto; height: 60px; padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand-mark {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: linear-gradient(135deg, var(--accent), #0891b2);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
+}
+.brand-title { font-size: 1.08rem; font-weight: 700; letter-spacing: -0.02em; }
+.brand-sub { font-size: 0.75rem; color: var(--text-muted); }
+
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.pill-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;
+  background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-secondary);
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); }
+
+.theme-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 34px; padding: 0 12px; border-radius: 8px;
+  background: var(--bg-surface); border: 1px solid var(--border);
+  color: var(--text-secondary); font-size: 0.8rem; font-weight: 500;
+  cursor: pointer; transition: all 0.15s ease;
+}
+.theme-btn:hover { border-color: var(--border-strong); color: var(--text-primary); background: var(--bg-subtle); }
+
+.stepper-bar { background: var(--bg-surface); border-bottom: 1px solid var(--border); }
+.stepper-inner {
+  max-width: 1240px; margin: 0 auto; padding: 0 24px;
+  display: flex; align-items: center; gap: 6px; overflow-x: auto;
+}
+.step-tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 13px 14px; border: none; background: transparent;
+  color: var(--text-muted); font-size: 0.84rem; font-weight: 500;
+  cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.step-tab:hover { color: var(--text-primary); }
+.step-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.step-tab.done { color: var(--emerald); }
+.step-num {
+  width: 21px; height: 21px; border-radius: 50%; font-size: 0.72rem; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--bg-subtle); color: var(--text-secondary); border: 1px solid var(--border);
+}
+.step-tab.active .step-num { background: var(--accent); color: #fff; border-color: var(--accent); }
+.step-tab.done .step-num { background: var(--emerald-soft); color: var(--emerald); border-color: var(--emerald); }
+
+.workbench {
+  max-width: 1240px; margin: 0 auto; padding: 24px 24px 104px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 22px; align-items: start;
+}
+.main-col { min-width: 0; }
+.rail-col { position: sticky; top: 82px; }
+.step-panel { display: none; }
+.step-panel.active { display: block; animation: fadeIn 0.18s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.section-head { margin-bottom: 18px; }
+.section-head h1 { font-size: 1.32rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+.section-head p { font-size: 0.86rem; color: var(--text-secondary); }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+.footer-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  background: var(--bg-header); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
+}
+.footer-inner {
+  max-width: 1240px; margin: 0 auto; padding: 12px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.step-counter { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+
+@media (max-width: 960px) {
+  .workbench { grid-template-columns: 1fr; }
+  .rail-col { position: static; }
+}
+@media (max-width: 640px) {
+  .grid-2, .grid-3, .preset-grid { grid-template-columns: 1fr; }
+  .topbar-inner, .stepper-inner, .workbench, .footer-inner { padding-left: 14px; padding-right: 14px; }
+  .pill-tag { display: none; }
+}
