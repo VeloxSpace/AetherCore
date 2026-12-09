@@ -1,23 +1,43 @@
 #!/usr/bin/env python3
-"""AetherCore — Server-side AC_CFG decoder & live WARP routing switcher."""
+"""AetherCore — Server-side AC_CFG decoder, atomic config writer & WARP switcher."""
 import argparse
 import base64
+import glob
 import json
 import os
 import subprocess
 
-AI_DOMAINS = [
-    "openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com", "auth0.com",
-    "anthropic.com", "claude.ai", "gemini.google.com", "generativelanguage.googleapis.com",
-    "aistudio.google.com", "bard.google.com", "perplexity.ai", "copilot.microsoft.com",
-    "x.ai", "grok.com", "cursor.com", "cursor.sh", "groq.com", "meta.ai",
-]
-STREAM_DOMAINS = [
-    "netflix.com", "netflix.net", "nflxvideo.net", "nflximg.net", "nflxext.com", "nflxso.net",
-    "disneyplus.com", "dssott.com", "bamgrid.com", "youtube.com", "googlevideo.com",
-    "ytimg.com", "youtu.be", "hulu.com", "max.com", "hbomax.com", "primevideo.com",
-    "twitch.tv", "bahamut.com.tw", "gamer.com.tw", "dmm.co.jp", "abema.tv",
-]
+APP_RULES = {
+    "openai":  (["openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com", "ai.com", "auth0.com"], ["openai", "chatgpt"]),
+    "gemini":  (["gemini.google.com", "gemini.google", "gemini.gstatic.com", "bard.google.com", "deepmind.com", "deepmind.google", "generativeai.google", "generativelanguage.googleapis.com", "aistudio.google.com"], []),
+    "claude":  (["anthropic.com", "claude.ai"], ["claude"]),
+    "netflix": (["netflix.com", "netflix.net", "nflxvideo.net", "nflximg.net", "nflxext.com", "nflxso.net"], ["netflix"]),
+    "disney":  (["disneyplus.com", "disney.com", "dssott.com", "bamgrid.com"], ["disneyplus"]),
+    "tiktok":  (["tiktok.com", "tiktokv.com", "tiktokcdn.com", "byteoversea.com", "musical.ly"], ["tiktok"]),
+    "youtube": (["youtube.com", "youtu.be", "googlevideo.com", "ytimg.com", "youtube-nocookie.com"], ["youtube", "googlevideo"]),
+    "meta":    (["instagram.com", "cdninstagram.com", "facebook.com", "fb.com", "fb.me", "fbcdn.net", "threads.net", "meta.com", "meta.ai"], ["instagram", "facebook"]),
+    "xreddit": (["twitter.com", "x.com", "twimg.com", "reddit.com", "redditmedia.com"], ["twitter", "reddit"]),
+    "prime":   (["primevideo.com", "amazonvideo.com", "spotify.com", "scdn.co", "spotifycdn.com"], ["primevideo", "spotify"]),
+    "google":  (["google.com", "googleapis.com", "gstatic.com", "googleusercontent.com", "android.com", "goog", "g.co", "goo.gl", "ggpht.com", "xn--ngstr-lra8j.com", "recaptcha.net"], ["google", "gmail", "gstatic", "googleapis"]),
+}
+
+
+def atomic_write_json(path: str, data: dict):
+    tmp = f"{path}.tmp.{os.getpid()}"
+    if os.path.exists(path):
+        import time, shutil
+        bak = f"{path}.bak.{int(time.time())}"
+        shutil.copy2(path, bak)
+        baks = sorted(glob.glob(f"{path}.bak.*"), reverse=True)
+        for old in baks[10:]:
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
 
 
 def decode_cfg(b64url: str) -> dict:
@@ -25,24 +45,18 @@ def decode_cfg(b64url: str) -> dict:
     return json.loads(base64.urlsafe_b64decode(b64url + pad).decode("utf-8"))
 
 
-def collect_warp_domains(warp: dict) -> list:
-    mode = warp.get("mode", "ai_stream")
-    domains = []
-    if mode == "ai_stream":
-        domains.extend(AI_DOMAINS + STREAM_DOMAINS)
-    elif mode == "ai_only":
-        domains.extend(AI_DOMAINS)
-    if warp.get("extraGoogle"):
-        domains.extend(["google.com", "googleapis.com", "gstatic.com"])
-    if warp.get("extraTiktok"):
-        domains.extend(["tiktok.com", "tiktokv.com", "tiktokcdn.com", "musical.ly"])
-    if warp.get("extraSpotify"):
-        domains.extend(["spotify.com", "scdn.co", "spotifycdn.com"])
+def collect_warp_rules(warp: dict):
+    domains, kws = [], []
+    if warp.get("mode", "selective") == "selective":
+        for app in (warp.get("apps") or ["openai", "gemini", "claude", "netflix", "disney", "tiktok"]):
+            if app in APP_RULES:
+                domains.extend(APP_RULES[app][0])
+                kws.extend(APP_RULES[app][1])
     for item in (warp.get("customDomains") or "").replace(",", " ").split():
         clean = item.strip().lstrip(".")
         if clean:
             domains.append(clean)
-    return list(dict.fromkeys(domains))
+    return list(dict.fromkeys(domains)), list(dict.fromkeys(kws))
 
 
 def switch_warp_mode(mode: str):
@@ -58,43 +72,52 @@ def switch_warp_mode(mode: str):
             raise SystemExit("未检测到 /etc/aethercore/warp.json，请先在安装时启用原生 WARP")
         warp["enabled"] = True
         warp["mode"] = mode
-    json.dump(state, open(state_path, "w"), indent=2)
+    atomic_write_json(state_path, state)
 
-    domains = collect_warp_domains(warp)
+    domains, kws = collect_warp_rules(warp)
     xr_path = "/etc/aethercore/xray.json"
     if os.path.exists(xr_path):
         xcfg = json.load(open(xr_path))
         rules = [{"type": "field", "ip": ["geoip:private"], "outboundTag": "block"}]
         if warp["enabled"]:
-            if domains and mode not in ("all", "ipv4_warp", "ipv6_warp"):
-                rules.append({"type": "field", "domain": [f"domain:{d}" for d in domains], "outboundTag": "warp"})
-            elif mode == "ipv4_warp":
+            if mode == "ipv4_warp":
                 rules.append({"type": "field", "ip": ["0.0.0.0/0"], "outboundTag": "warp"})
             elif mode == "ipv6_warp":
                 rules.append({"type": "field", "ip": ["::/0"], "outboundTag": "warp"})
             elif mode == "all":
                 rules.append({"type": "field", "network": "tcp,udp", "outboundTag": "warp"})
+            elif domains or kws:
+                rules.append({"type": "field", "domain": [f"domain:{d}" for d in domains] + kws, "outboundTag": "warp"})
         xcfg["routing"] = {"domainStrategy": "IPIfNonMatch" if warp["enabled"] else "AsIs", "rules": rules}
-        json.dump(xcfg, open(xr_path, "w"), indent=2)
+        atomic_write_json(xr_path, xcfg)
         subprocess.run(["systemctl", "restart", "ac-xray"], check=False)
 
     sb_path = "/etc/aethercore/sing-box.json"
     if os.path.exists(sb_path):
         scfg = json.load(open(sb_path))
         has_ep = bool(scfg.get("endpoints"))
-        rules = [{"ip_is_private": True, "action": "reject"} if has_ep else {"ip_is_private": True, "outbound": "block"}]
+        rules = [{"action": "sniff"}] if has_ep else []
+        if has_ep and warp.get("googleV6Resolve", True):
+            rules.append({"domain_suffix": ["gemini.google.com", "gemini.google", "google.com", "googleapis.com", "gstatic.com"], "action": "resolve", "strategy": "ipv6_only"})
+        rules.append({"inbound": ["warp-probe-in"], "outbound": "warp-out"})
+        rules.append({"ip_is_private": True, "action": "reject"} if has_ep else {"ip_is_private": True, "outbound": "block"})
         final = "direct"
         if warp["enabled"]:
-            if domains and mode not in ("all", "ipv4_warp", "ipv6_warp"):
-                rules.append({"domain_suffix": domains, "outbound": "warp-out"})
-            elif mode == "ipv4_warp":
+            if mode == "ipv4_warp":
                 rules.append({"ip_cidr": ["0.0.0.0/0"], "outbound": "warp-out"})
             elif mode == "ipv6_warp":
                 rules.append({"ip_cidr": ["::/0"], "outbound": "warp-out"})
             elif mode == "all":
                 final = "warp-out"
+            elif domains or kws:
+                r = {"outbound": "warp-out"}
+                if domains:
+                    r["domain_suffix"] = domains
+                if kws:
+                    r["domain_keyword"] = kws
+                rules.append(r)
         scfg["route"] = {"rules": rules, "final": final}
-        json.dump(scfg, open(sb_path, "w"), indent=2)
+        atomic_write_json(sb_path, scfg)
         subprocess.run(["systemctl", "restart", "ac-singbox"], check=False)
 
     print(f"[OK] 原生 WARP 分流已热切换为: {mode}")
@@ -103,7 +126,7 @@ def switch_warp_mode(mode: str):
 def render_from_cfg(b64url: str, out_path: str):
     data = decode_cfg(b64url)
     os.makedirs("/etc/aethercore", exist_ok=True)
-    json.dump(data, open("/etc/aethercore/raw_cfg.json", "w"), indent=2)
+    atomic_write_json("/etc/aethercore/raw_cfg.json", data)
     if subprocess.run(["which", "node"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0 and os.path.exists("/opt/aethercore/web/js/generators/bash.js"):
         js = f"""
         const fs = require('fs');

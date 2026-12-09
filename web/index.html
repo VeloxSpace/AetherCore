@@ -135,13 +135,27 @@
       </div>
 
       <div class="card">
-        <div class="card-title" data-icon="sliders">系统调优与架构策略</div>
+        <div class="card-title" data-icon="sliders">系统调优与高阶特性</div>
         <div class="toggle-item">
           <div>
-            <div class="toggle-title">TCP BBR 拥塞控制 + FQ 队列</div>
-            <div class="toggle-sub">开启内核原生 BBR，改善跨国高丢包链路吞吐表现</div>
+            <div class="toggle-title">内存自适应 TCP BBR + TFO</div>
+            <div class="toggle-sub">按 VPS 物理内存自动匹配 8/16/32MB 缓冲区与 tcp_fastopen=3</div>
           </div>
           <label class="switch"><input type="checkbox" id="f-bbr" checked><span class="slider"></span></label>
+        </div>
+        <div class="toggle-item">
+          <div>
+            <div class="toggle-title">1GB SWAP 防 OOM 护盾</div>
+            <div class="toggle-sub">当检测到无 Swap 时自动挂载 1GB 虚拟内存并压低 swappiness=10</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="f-swap-guard" checked><span class="slider"></span></label>
+        </div>
+        <div class="toggle-item">
+          <div>
+            <div class="toggle-title">Xray VLESS 后量子 ML-KEM-768 加密</div>
+            <div class="toggle-sub">自动运行 xray vlessenc 注入后量子密钥交换（需新版客户端）</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="f-mlkem768"><span class="slider"></span></label>
         </div>
         <div class="toggle-item">
           <div>
@@ -195,30 +209,51 @@
           <div class="field">
             <label>分流策略（Routing Strategy）</label>
             <div class="radio-list">
-              <label class="radio-opt"><input type="radio" name="warp-mode" value="ai_stream" checked><span><strong>智能分流（推荐）</strong>：仅 AI（ChatGPT / Claude / Gemini / Perplexity / Grok）+ 主流流媒体（Netflix / Disney+ / YouTube）走 WARP，其余直连</span></label>
-              <label class="radio-opt"><input type="radio" name="warp-mode" value="ai_only"><span><strong>精准 AI 分流</strong>：仅 AI 服务域名走 WARP，流媒体及其他全部走本机直连</span></label>
+              <label class="radio-opt"><input type="radio" name="warp-mode" value="selective" checked><span><strong>靶向应用分流（推荐）</strong>：按下方勾选的 AI / 流媒体走 WARP，其余直连</span></label>
               <label class="radio-opt"><input type="radio" name="warp-mode" value="ipv4_warp"><span><strong>IPv4 走 WARP / IPv6 直连</strong>：适合纯 IPv6 VPS 或 IPv4 信誉差场景</span></label>
               <label class="radio-opt"><input type="radio" name="warp-mode" value="ipv6_warp"><span><strong>IPv6 走 WARP / IPv4 直连</strong>：适合纯 IPv4 VPS 补全双栈出口</span></label>
               <label class="radio-opt"><input type="radio" name="warp-mode" value="all"><span><strong>全局双栈走 WARP</strong>：所有出站流量经过 WARP，隐藏 VPS 源站 IP</span></label>
-              <label class="radio-opt"><input type="radio" name="warp-mode" value="custom"><span><strong>仅自定义规则</strong>：只让下方指定的域名后缀走 WARP</span></label>
+              <label class="radio-opt"><input type="radio" name="warp-mode" value="custom"><span><strong>仅自定义域名</strong>：只让下方填写的域名后缀走 WARP</span></label>
             </div>
           </div>
           <div class="field">
-            <label>附加分流规则包（可选）</label>
+            <label>靶向分流应用矩阵（支持多选，每项独立规则互不冲突）</label>
             <div class="chip-row">
-              <label class="chip-opt"><input type="checkbox" id="f-warp-google"> Google 搜索 / 学术</label>
-              <label class="chip-opt"><input type="checkbox" id="f-warp-tiktok"> TikTok</label>
-              <label class="chip-opt"><input type="checkbox" id="f-warp-spotify"> Spotify</label>
+              <label class="chip-opt"><input type="checkbox" name="warp-app" value="openai" checked> ChatGPT / OpenAI</label>
+              <label class="chip-opt"><input type="checkbox" name="warp-app" value="gemini" checked> Gemini 独立专线</label>
+              <label class="chip-opt"><input type="checkbox" name="warp-app" value="claude" checked> Claude</label>
+              <label class="chip-opt"><input type="checkbox" name="warp-app" value="netflix" checked> Netflix</label>
+              <label class="chip-opt"><input type="checkbox" name="warp-app" value="disney" checked> Disney+</label>
+              <label class="chip-opt"><input type="checkbox" name="warp-app" value="tiktok" checked> TikTok</label>
+              <label class="chip-opt"><input type="checkbox" name="warp-app" value="youtube"> YouTube</label>
+              <label class="chip-opt"><input type="checkbox" name="warp-app" value="meta"> Meta / IG</label>
+              <label class="chip-opt"><input type="checkbox" name="warp-app" value="xreddit"> X / Reddit</label>
+              <label class="chip-opt"><input type="checkbox" name="warp-app" value="prime"> Prime / Spotify</label>
+              <label class="chip-opt"><input type="checkbox" name="warp-app" value="google"> Google / Play</label>
             </div>
           </div>
-          <div class="grid-2">
+          <div class="toggle-item">
+            <div>
+              <div class="toggle-title">Google / Gemini IPv6-Only 优先解析</div>
+              <div class="toggle-sub">强制先解析 AAAA 经 WARP IPv6 出站，显著降低人机验证概率</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="f-warp-v6" checked><span class="slider"></span></label>
+          </div>
+          <div class="toggle-item">
+            <div>
+              <div class="toggle-title">WARP 自愈巡逻守护 (Watchdog)</div>
+              <div class="toggle-sub">通过本地 127.0.0.1:40000 探针每 60s 自检，连续 3 次异常自动重启恢复</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="f-warp-watchdog" checked><span class="slider"></span></label>
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
             <div class="field">
               <label>自定义走 WARP 的域名后缀（逗号分隔）</label>
               <input type="text" id="f-warp-custom" class="input" placeholder="例如 ipinfo.io, reddit.com">
             </div>
             <div class="field">
               <label>WARP Endpoint</label>
-              <input type="text" id="f-warp-endpoint" class="input" value="engage.cloudflareclient.com:2408">
+              <input type="text" id="f-warp-endpoint" class="input" value="162.159.195.1:2408">
             </div>
           </div>
         </div>
@@ -281,7 +316,8 @@
           <div class="field">
             <div class="radio-list">
               <label class="radio-opt"><input type="radio" name="cert-type" value="selfsign" checked><span>P-384 自签证书（无需域名，适合 Hysteria2 / TUIC / AnyTLS）</span></label>
-              <label class="radio-opt"><input type="radio" name="cert-type" value="acme"><span>Let's Encrypt P-384（需域名，支持自动续签）</span></label>
+              <label class="radio-opt"><input type="radio" name="cert-type" value="sslip"><span>Let's Encrypt P-384 via sslip.io（免买域名自动签发 CA 真证书，需开放 80 端口）</span></label>
+              <label class="radio-opt"><input type="radio" name="cert-type" value="acme"><span>Let's Encrypt P-384（自有域名，支持 HTTP / CF / 阿里云 DNS 自动续签）</span></label>
               <label class="radio-opt"><input type="radio" name="cert-type" value="manual"><span>手动指定证书与私钥路径</span></label>
             </div>
           </div>

@@ -18,6 +18,8 @@
       repoSlug: 'VeloxSpace/AetherCore',
       bbr: true,
       firewall: true,
+      swapGuard: true,
+      mlkem768: false,
       dlTool: 'curl',
       shortcut: '',
 
@@ -27,12 +29,12 @@
       features: {
         warp: {
           enabled: false,
-          mode: 'ai_stream',
-          extraGoogle: false,
-          extraTiktok: false,
-          extraSpotify: false,
+          mode: 'selective',
+          apps: ['openai', 'gemini', 'claude', 'netflix', 'disney', 'tiktok'],
+          googleV6Resolve: true,
+          watchdog: true,
           customDomains: '',
-          endpoint: 'engage.cloudflareclient.com:2408'
+          endpoint: '162.159.195.1:2408'
         },
         argo: {
           enabled: false,
@@ -80,7 +82,7 @@
       name: 'AI / 流媒体 · 原生 WARP 分流',
       selectedProtocols: ['xr-vless-reality', 'sb-hysteria2'],
       protoConfig: { 'xr-vless-reality': { port: 443 }, 'sb-hysteria2': { port: 8443 } },
-      warp: { enabled: true, mode: 'ai_stream', extraGoogle: false, extraTiktok: true, extraSpotify: false },
+      warp: { enabled: true, mode: 'selective', apps: ['openai', 'gemini', 'claude', 'netflix', 'disney', 'tiktok'], googleV6Resolve: true, watchdog: true },
       argo: { enabled: false },
       portHop: { enabled: true, range: '20000-50000' },
       cert: { type: 'selfsign' }
@@ -112,26 +114,16 @@
     s.preset = key;
     s.selectedProtocols = p.selectedProtocols.slice();
     s.protoConfig = Object.assign({}, s.protoConfig, JSON.parse(JSON.stringify(p.protoConfig || {})));
-    if (p.warp) Object.assign(s.features.warp, p.warp);
+    if (p.warp) Object.assign(s.features.warp, JSON.parse(JSON.stringify(p.warp)));
     if (p.argo) Object.assign(s.features.argo, p.argo);
     if (p.portHop) Object.assign(s.features.portHop, p.portHop);
     if (p.cert) Object.assign(s.features.cert, p.cert);
     return true;
   };
 
-  AC.getProto = function(id) {
-    return (AC.protocols || []).find(function(p) { return p.id === id; });
-  };
-
-  AC.effectiveHost = function(state) {
-    var s = state || AC.state;
-    return s.cdnIp || s.domain || s.serverIp || 'VPS_IP';
-  };
-
-  AC.directHost = function(state) {
-    var s = state || AC.state;
-    return s.domain || s.serverIp || 'VPS_IP';
-  };
+  AC.getProto = function(id) { return (AC.protocols || []).find(function(p) { return p.id === id; }); };
+  AC.effectiveHost = function(state) { var s = state || AC.state; return s.cdnIp || s.domain || s.serverIp || 'VPS_IP'; };
+  AC.directHost = function(state) { var s = state || AC.state; return s.domain || s.serverIp || 'VPS_IP'; };
 
   AC.readState = function() {
     if (typeof document === 'undefined') return AC.state;
@@ -150,19 +142,23 @@
     s.repoSlug = val('f-repo-slug', 'VeloxSpace/AetherCore') || 'VeloxSpace/AetherCore';
     s.bbr = chk('f-bbr', true);
     s.firewall = chk('f-firewall', true);
+    s.swapGuard = chk('f-swap-guard', true);
+    s.mlkem768 = chk('f-mlkem768', false);
 
     s.features.warp.enabled = chk('f-warp-en', false);
-    s.features.warp.mode = rad('warp-mode', 'ai_stream');
-    s.features.warp.extraGoogle = chk('f-warp-google', false);
-    s.features.warp.extraTiktok = chk('f-warp-tiktok', false);
-    s.features.warp.extraSpotify = chk('f-warp-spotify', false);
+    s.features.warp.mode = rad('warp-mode', 'selective');
+    s.features.warp.apps = Array.from(document.querySelectorAll('input[name="warp-app"]:checked')).map(function(c) { return c.value; });
+    s.features.warp.googleV6Resolve = chk('f-warp-v6', true);
+    s.features.warp.watchdog = chk('f-warp-watchdog', true);
     s.features.warp.customDomains = val('f-warp-custom', '');
-    s.features.warp.endpoint = val('f-warp-endpoint', 'engage.cloudflareclient.com:2408') || 'engage.cloudflareclient.com:2408';
+    s.features.warp.endpoint = val('f-warp-endpoint', '162.159.195.1:2408') || '162.159.195.1:2408';
 
     s.features.argo.enabled = chk('f-argo-en', false);
     s.features.argo.type = rad('argo-type', 'temp');
     s.features.argo.domain = val('f-argo-domain', '');
-    s.features.argo.token = val('f-argo-token', '');
+    var rawTok = val('f-argo-token', '');
+    var tokM = /eyJ[A-Za-z0-9_-]{30,}/.exec(rawTok);
+    s.features.argo.token = tokM ? tokM[0] : rawTok;
     s.features.argo.port = parseInt(val('f-argo-port', '8880'), 10) || 8880;
 
     s.features.portHop.enabled = chk('f-porthop-en', false);
@@ -187,9 +183,7 @@
       s.protoConfig[id] = s.protoConfig[id] || {};
       (p.fields || []).forEach(function(f) {
         var el = document.getElementById('pc-' + id + '-' + f.id);
-        if (el) {
-          s.protoConfig[id][f.id] = f.type === 'number' ? (parseInt(el.value, 10) || f.default) : el.value.trim();
-        }
+        if (el) s.protoConfig[id][f.id] = f.type === 'number' ? (parseInt(el.value, 10) || f.default) : el.value.trim();
       });
     });
 

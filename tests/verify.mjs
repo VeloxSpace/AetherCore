@@ -73,38 +73,51 @@ for (const presetKey of Object.keys(AC.presets)) {
   assert.ok(Buffer.from(AC.generators.aggregate.generate(AC.state), 'base64').toString('utf8').length > 10);
 }
 
-// 4. All 17 combined + Native WARP + Hysteria2 port hop
+// 4. All 17 combined + Native WARP 11 apps + ipv6_only resolve + ML-KEM-768 + sslip.io + DNAT port hop
 AC.state = AC.defaultState();
 AC.state.serverIp = '198.51.100.42';
 AC.state.domain = 'node.example.com';
+AC.state.mlkem768 = true;
 AC.state.selectedProtocols = AC.protocols.map((p) => p.id);
 AC.state.features.warp.enabled = true;
-AC.state.features.warp.mode = 'ai_stream';
-AC.state.features.warp.extraTiktok = true;
+AC.state.features.warp.mode = 'selective';
+AC.state.features.warp.apps = Object.keys(AC.features.warp.APP_RULES);
+AC.state.features.warp.googleV6Resolve = true;
+AC.state.features.warp.watchdog = true;
 AC.state.features.warp.customDomains = 'ipinfo.io,reddit.com';
 AC.state.features.portHop.enabled = true;
 AC.state.features.portHop.range = '20000-50000';
 AC.state.features.argo.enabled = true;
 AC.state.features.argo.port = 8880;
+AC.state.features.cert.type = 'sslip';
 
 assert.equal(AC.validate(AC.state).errors.length, 0);
 const xrSrv = AC.generators.bash.buildXrayServerConfig(AC.state);
 assert.equal(xrSrv.inbounds.length, 9);
+assert.equal(xrSrv.inbounds.find((i) => i.tag === 'xr-vless-reality').settings.decryption, '__XR_VLESS_DEC__');
 assert.ok(xrSrv.outbounds.some((o) => o.tag === 'warp' && o.protocol === 'wireguard'));
 assert.ok(xrSrv.routing.rules.some((r) => r.outboundTag === 'warp' && r.domain.includes('domain:openai.com')));
 
 const sbSrv = AC.generators.bash.buildSingboxServerConfig(AC.state);
-assert.equal(sbSrv.inbounds.length, 8);
+assert.equal(sbSrv.inbounds.length, 9); // 8 user inbounds + 127.0.0.1:40000 warp-probe-in
+assert.ok(sbSrv.inbounds.some((i) => i.tag === 'warp-probe-in' && i.listen_port === 40000));
 assert.equal(sbSrv.endpoints.length, 1);
 assert.equal(sbSrv.endpoints[0].type, 'wireguard');
+assert.ok(sbSrv.route.rules.some((r) => r.action === 'resolve' && r.strategy === 'ipv6_only'));
+assert.ok(sbSrv.route.rules.some((r) => r.outbound === 'warp-out' && r.domain_suffix && r.domain_suffix.includes('netflix.com')));
 assert.equal(sbSrv.inbounds.find((i) => i.tag === 'sb-hysteria2').listen, '::');
 assert.equal(sbSrv.inbounds.find((i) => i.tag === 'sb-hysteria2').listen_port, 8443);
 
 const allSh = AC.generators.bash.generate(AC.state);
 lintBashScript(allSh, 'all-17');
+assert.ok(allSh.includes('api.cloudflareclient.com/v0a2158/reg'), 'Direct Cloudflare WARP API reg');
+assert.ok(allSh.includes('ac-warp-watchdog'), 'WARP watchdog service');
+assert.ok(allSh.includes('sslip.io'), 'sslip.io auto cert');
+assert.ok(allSh.includes('DNAT --to-destination'), 'DNAT UDP port hopping');
+assert.ok(allSh.includes('xray vlessenc'), 'ML-KEM-768 keygen');
 
 // 5. All WARP modes
-for (const mode of ['ai_stream', 'ai_only', 'ipv4_warp', 'ipv6_warp', 'all', 'custom']) {
+for (const mode of ['selective', 'ipv4_warp', 'ipv6_warp', 'all', 'custom']) {
   AC.state.features.warp.mode = mode;
   AC.state.features.warp.customDomains = 'example.org';
   const sb = AC.generators.bash.buildSingboxServerConfig(AC.state);
@@ -117,7 +130,7 @@ for (const mode of ['ai_stream', 'ai_only', 'ipv4_warp', 'ipv6_warp', 'all', 'cu
   } else if (mode === 'ipv6_warp') {
     assert.ok(sb.route.rules.some((r) => r.ip_cidr && r.ip_cidr.includes('::/0')));
   } else {
-    assert.ok(sb.route.rules.some((r) => r.outbound === 'warp-out' && r.domain_suffix.length > 0));
+    assert.ok(sb.route.rules.some((r) => r.outbound === 'warp-out' && r.domain_suffix && r.domain_suffix.length > 0));
   }
 }
 
@@ -136,4 +149,4 @@ assert.deepEqual(AC.state.selectedProtocols, ['xr-vless-reality', 'sb-hysteria2'
 lintBashScript(fs.readFileSync(path.join(ROOT, 'install.sh'), 'utf8'), 'install.sh');
 lintBashScript(fs.readFileSync(path.join(ROOT, 'server', 'aether-cli.sh'), 'utf8'), 'aether-cli.sh');
 
-console.log('AETHERCORE ALL TESTS PASSED (zero-emoji UI, 17 protocols, 4 presets, 6 WARP modes, round-trip import)');
+console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 17 protocols, 11 WARP apps, ML-KEM-768, sslip.io)');

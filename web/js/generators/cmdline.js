@@ -16,6 +16,7 @@
       ip: state.serverIp || '', dom: state.domain || '', cdn: state.cdnIp || '',
       pfx: state.nodePrefix || 'Aether', xv: state.xrayVersion || 'latest', sv: state.singboxVersion || 'latest',
       im: state.ipMode || 'auto', bbr: state.bbr ? 1 : 0, fw: state.firewall ? 1 : 0,
+      sw: state.swapGuard ? 1 : 0, pq: state.mlkem768 ? 1 : 0,
       ps: state.selectedProtocols || [], pc: state.protoConfig || {}, f: state.features
     };
     return AC.base64Encode(JSON.stringify(compact)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -56,6 +57,8 @@
           next.ipMode = data.im || 'auto';
           next.bbr = data.bbr !== 0;
           next.firewall = data.fw !== 0;
+          next.swapGuard = data.sw !== 0;
+          next.mlkem768 = !!data.pq;
           next.selectedProtocols = Array.isArray(data.ps) ? data.ps : [];
           next.protoConfig = data.pc || {};
           if (data.f) {
@@ -99,7 +102,7 @@
       if (kv.cfip) s.cdnIp = kv.cfip.split(/\s+/)[0];
       if (kv.cdnym) s.domain = kv.cdnym;
       if (kv.name) s.nodePrefix = kv.name;
-      if (kv.warp) { s.features.warp.enabled = true; s.features.warp.mode = 'ai_stream'; }
+      if (kv.warp) { s.features.warp.enabled = true; s.features.warp.mode = 'selective'; }
       if (kv.hyjpt) { s.features.portHop.enabled = true; s.features.portHop.range = kv.hyjpt.split(/\s+/)[0].replace(':', '-'); }
       if (kv.argo && kv.argo !== 'n') {
         s.features.argo.enabled = true;

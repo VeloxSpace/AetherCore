@@ -21,7 +21,7 @@
       var useArgo = s.features.argo.enabled && Number(c.port) === Number(s.features.argo.port);
       return {
         tag: 'xr-xhttp-tls', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
-        settings: { clients: [{ id: c.uuid }], decryption: 'none' },
+        settings: { clients: [{ id: c.uuid }], decryption: s.mlkem768 ? '__XR_VLESS_DEC__' : 'none' },
         streamSettings: AC.xrayTlsStream('xhttp', { path: c.path || '/xhttp', mode: c.mode || 'auto' }, !useArgo, c.sni || s.domain),
         sniffing: { enabled: true, destOverride: ['http', 'tls'] }
       };
@@ -29,7 +29,7 @@
     buildLink: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.clientHostFor(this, c, s), AC.clientPortFor(this, c, s)) +
-        '?encryption=none&security=tls&sni=' + encodeURIComponent(sni) + '&host=' + encodeURIComponent(sni) +
+        '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&security=tls&sni=' + encodeURIComponent(sni) + '&host=' + encodeURIComponent(sni) +
         '&fp=chrome&type=xhttp&mode=' + encodeURIComponent(c.mode || 'auto') + '&path=' + encodeURIComponent(c.path || '/xhttp') +
         '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-TLS'));
     }

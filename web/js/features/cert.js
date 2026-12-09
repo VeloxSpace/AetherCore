@@ -1,5 +1,5 @@
 /* ======================================================
-   AetherCore — TLS Certificate Manager (P-384)
+   AetherCore — TLS Certificate Manager (P-384 + sslip.io + ACME)
    ====================================================== */
 (function(root) {
   var AC = root.AetherCore = root.AetherCore || {};
@@ -7,58 +7,47 @@
 
   AC.features.cert = {
     generate: function(state) {
-      var needsCert = state.selectedProtocols.some(function(id) {
-        var p = AC.getProto(id); return p && p.needsCert;
-      });
-      if (!needsCert && state.features.cert.type === 'selfsign') {
-        return '# 未选择需要 TLS 证书的协议，跳过证书生成\n';
-      }
+      var needsCert = state.selectedProtocols.some(function(id) { var p = AC.getProto(id); return p && p.needsCert; });
+      if (!needsCert && state.features.cert.type === 'selfsign') return '# 跳过证书生成\n';
 
       var cert = state.features.cert;
       var domain = state.domain || 'www.cloudflare.com';
-      var lines = [
-        'setup_certs() {',
-        '  mkdir -p "${AC_DIR}/certs"',
-        '  log_step "配置 TLS 证书 (' + cert.type + ')"'
-      ];
+      var lines = ['setup_certs() {', '  mkdir -p "${AC_DIR}/certs"', '  log_step "配置 TLS 证书 (' + cert.type + ')"'];
 
-      if (cert.type === 'acme' && state.domain) {
-        lines.push('  local acme_email="' + (cert.email || 'admin@' + state.domain) + '"');
-        lines.push('  local acme_domain="' + state.domain + '"');
-        lines.push('  if [ ! -f "$HOME/.acme.sh/acme.sh" ]; then');
-        lines.push('    curl -fsSL https://get.acme.sh | sh -s email="$acme_email" --no-profile');
-        lines.push('  fi');
-        if (cert.provider === 'cf') {
-          lines.push('  export CF_Token="' + (cert.cfToken || '') + '"');
-          lines.push('  "$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$acme_domain" --keylength ec-384 --server letsencrypt');
-        } else if (cert.provider === 'ali') {
-          lines.push('  export Ali_Key="' + (cert.aliKey || '') + '"');
-          lines.push('  export Ali_Secret="' + (cert.aliSecret || '') + '"');
-          lines.push('  "$HOME/.acme.sh/acme.sh" --issue --dns dns_ali -d "$acme_domain" --keylength ec-384 --server letsencrypt');
+      if (cert.type === 'sslip' || (cert.type === 'acme' && (state.domain || cert.type === 'sslip'))) {
+        if (cert.type === 'sslip') {
+          lines.push('  local acme_domain; acme_domain="$(echo "$VPS_IP" | tr \'.\' \'-\').sslip.io"');
+          lines.push('  echo "$acme_domain" > "${AC_DIR}/cert_domain"');
         } else {
-          lines.push('  "$HOME/.acme.sh/acme.sh" --issue -d "$acme_domain" --standalone --keylength ec-384 --httpport 80 --server letsencrypt');
+          lines.push('  local acme_domain="' + state.domain + '"');
+          lines.push('  echo "$acme_domain" > "${AC_DIR}/cert_domain"');
+        }
+        lines.push('  local acme_email="' + (cert.email || 'ac@aethercore.dev') + '"');
+        lines.push('  if [ ! -f "$HOME/.acme.sh/acme.sh" ]; then curl -fsSL https://get.acme.sh | sh -s email="$acme_email" --no-profile; fi');
+        lines.push('  "$HOME/.acme.sh/acme.sh" --set-default-ca --server letsencrypt >/dev/null 2>&1 || true');
+        if (cert.type === 'acme' && cert.provider === 'cf') {
+          lines.push('  export CF_Token="' + (cert.cfToken || '') + '"');
+          lines.push('  "$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$acme_domain" --keylength ec-384 --force || "$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$acme_domain" --keylength 2048 --force');
+        } else if (cert.type === 'acme' && cert.provider === 'ali') {
+          lines.push('  export Ali_Key="' + (cert.aliKey || '') + '" Ali_Secret="' + (cert.aliSecret || '') + '"');
+          lines.push('  "$HOME/.acme.sh/acme.sh" --issue --dns dns_ali -d "$acme_domain" --keylength ec-384 --force');
+        } else {
+          lines.push('  ss -tlnp 2>/dev/null | grep -q ":80 " && log_error "80 端口被占用，HTTP-01 申请无法进行"');
+          lines.push('  "$HOME/.acme.sh/acme.sh" --issue -d "$acme_domain" --standalone --keylength ec-384 --httpport 80 --force || "$HOME/.acme.sh/acme.sh" --issue -d "$acme_domain" --standalone --keylength 2048 --httpport 80 --force');
         }
         lines.push('  "$HOME/.acme.sh/acme.sh" --install-cert -d "$acme_domain" --ecc \\');
-        lines.push('    --cert-file "${AC_DIR}/certs/cert.pem" \\');
-        lines.push('    --key-file "${AC_DIR}/certs/key.pem" \\');
+        lines.push('    --cert-file "${AC_DIR}/certs/cert.pem" --key-file "${AC_DIR}/certs/key.pem" \\');
         lines.push('    --fullchain-file "${AC_DIR}/certs/fullchain.pem" \\');
-        lines.push('    --reloadcmd "systemctl restart ac-xray ac-singbox 2>/dev/null || true"');
+        lines.push('    --reloadcmd "systemctl restart ac-xray ac-singbox ac-sub 2>/dev/null || true"');
       } else if (cert.type === 'manual' && cert.certPath && cert.keyPath) {
-        lines.push('  [ -f "' + cert.certPath + '" ] || log_error "证书文件不存在: ' + cert.certPath + '"');
-        lines.push('  [ -f "' + cert.keyPath + '" ] || log_error "私钥文件不存在: ' + cert.keyPath + '"');
-        lines.push('  cp -f "' + cert.certPath + '" "${AC_DIR}/certs/cert.pem"');
-        lines.push('  cp -f "' + cert.keyPath + '" "${AC_DIR}/certs/key.pem"');
+        lines.push('  [ -f "' + cert.certPath + '" ] && [ -f "' + cert.keyPath + '" ] || log_error "手动证书路径不存在"');
+        lines.push('  cp -f "' + cert.certPath + '" "${AC_DIR}/certs/cert.pem" && cp -f "' + cert.keyPath + '" "${AC_DIR}/certs/key.pem"');
       } else {
         lines.push('  openssl ecparam -name secp384r1 -genkey -noout -out "${AC_DIR}/certs/key.pem"');
-        lines.push('  openssl req -new -x509 -key "${AC_DIR}/certs/key.pem" -out "${AC_DIR}/certs/cert.pem" \\');
-        lines.push('    -days 36500 -subj "/CN=' + domain + '" -addext "subjectAltName=DNS:' + domain + '"');
+        lines.push('  openssl req -new -x509 -key "${AC_DIR}/certs/key.pem" -out "${AC_DIR}/certs/cert.pem" -days 36500 -subj "/CN=' + domain + '" -addext "subjectAltName=DNS:' + domain + '"');
       }
 
-      lines.push('  chmod 600 "${AC_DIR}/certs/key.pem"');
-      lines.push('  log_info "TLS 证书就绪: ${AC_DIR}/certs/cert.pem"');
-      lines.push('}');
-      lines.push('setup_certs');
-      lines.push('');
+      lines.push('  chmod 600 "${AC_DIR}/certs/key.pem"', '  log_info "TLS 证书就绪: ${AC_DIR}/certs/cert.pem"', '}', 'setup_certs', '');
       return lines.join('\n');
     }
   };

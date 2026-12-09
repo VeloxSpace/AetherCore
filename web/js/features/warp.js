@@ -1,51 +1,44 @@
 /* ======================================================
-   AetherCore — Native WireGuard WARP & Split Routing
-   Zero warp-svc daemon: runs natively inside Sing-box & Xray
+   AetherCore — Native WireGuard WARP + App Split Routing + Watchdog
    ====================================================== */
 (function(root) {
   var AC = root.AetherCore = root.AetherCore || {};
   AC.features = AC.features || {};
 
-  var AI_DOMAINS = [
-    'openai.com', 'chatgpt.com', 'oaistatic.com', 'oaiusercontent.com', 'auth0.com',
-    'anthropic.com', 'claude.ai', 'gemini.google.com', 'generativelanguage.googleapis.com',
-    'aistudio.google.com', 'bard.google.com', 'perplexity.ai', 'copilot.microsoft.com',
-    'x.ai', 'grok.com', 'cursor.com', 'cursor.sh', 'groq.com', 'meta.ai'
-  ];
-
-  var STREAM_DOMAINS = [
-    'netflix.com', 'netflix.net', 'nflxvideo.net', 'nflximg.net', 'nflxext.com', 'nflxso.net',
-    'disneyplus.com', 'dssott.com', 'bamgrid.com', 'youtube.com', 'googlevideo.com',
-    'ytimg.com', 'youtu.be', 'hulu.com', 'max.com', 'hbomax.com', 'primevideo.com',
-    'twitch.tv', 'bahamut.com.tw', 'gamer.com.tw', 'dmm.co.jp', 'abema.tv'
-  ];
-
-  var EXTRA_GROUPS = {
-    extraGoogle: ['google.com', 'googleapis.com', 'gstatic.com', 'scholar.google.com'],
-    extraTiktok: ['tiktok.com', 'tiktokv.com', 'tiktokcdn.com', 'byteoversea.com', 'musical.ly'],
-    extraSpotify: ['spotify.com', 'scdn.co', 'spotifycdn.com']
+  var APP_RULES = {
+    openai:  { label: 'ChatGPT / OpenAI', domains: ['openai.com', 'chatgpt.com', 'oaistatic.com', 'oaiusercontent.com', 'ai.com', 'auth0.com'], kw: ['openai', 'chatgpt'] },
+    gemini:  { label: 'Gemini', domains: ['gemini.google.com', 'gemini.google', 'gemini.gstatic.com', 'bard.google.com', 'deepmind.com', 'deepmind.google', 'generativeai.google', 'generativelanguage.googleapis.com', 'aistudio.google.com', 'alkalimakersuite-pa.clients6.google.com'], kw: [] },
+    claude:  { label: 'Claude', domains: ['anthropic.com', 'claude.ai'], kw: ['claude'] },
+    netflix: { label: 'Netflix', domains: ['netflix.com', 'netflix.net', 'nflxvideo.net', 'nflximg.net', 'nflxext.com', 'nflxso.net'], kw: ['netflix'] },
+    disney:  { label: 'Disney+', domains: ['disneyplus.com', 'disney.com', 'dssott.com', 'bamgrid.com'], kw: ['disneyplus'] },
+    tiktok:  { label: 'TikTok', domains: ['tiktok.com', 'tiktokv.com', 'tiktokcdn.com', 'byteoversea.com', 'musical.ly'], kw: ['tiktok'] },
+    youtube: { label: 'YouTube', domains: ['youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'youtube-nocookie.com'], kw: ['youtube', 'googlevideo'] },
+    meta:    { label: 'Meta / IG', domains: ['instagram.com', 'cdninstagram.com', 'facebook.com', 'fb.com', 'fb.me', 'fbcdn.net', 'threads.net', 'meta.com', 'meta.ai'], kw: ['instagram', 'facebook'] },
+    xreddit: { label: 'X / Reddit', domains: ['twitter.com', 'x.com', 'twimg.com', 'reddit.com', 'redditmedia.com'], kw: ['twitter', 'reddit'] },
+    prime:   { label: 'Prime / Spotify', domains: ['primevideo.com', 'amazonvideo.com', 'spotify.com', 'scdn.co', 'spotifycdn.com'], kw: ['primevideo', 'spotify'] },
+    google:  { label: 'Google / Play', domains: ['google.com', 'googleapis.com', 'gstatic.com', 'googleusercontent.com', 'android.com', 'goog', 'g.co', 'goo.gl', 'ggpht.com', 'xn--ngstr-lra8j.com', 'recaptcha.net'], kw: ['google', 'gmail', 'gstatic', 'googleapis'] }
   };
 
   AC.features.warp = {
-    collectDomains: function(warpCfg) {
-      var list = [];
-      if (warpCfg.mode === 'ai_stream') list = list.concat(AI_DOMAINS, STREAM_DOMAINS);
-      else if (warpCfg.mode === 'ai_only') list = list.concat(AI_DOMAINS);
-      Object.keys(EXTRA_GROUPS).forEach(function(k) {
-        if (warpCfg[k]) list = list.concat(EXTRA_GROUPS[k]);
-      });
+    APP_RULES: APP_RULES,
+
+    collectRules: function(warpCfg) {
+      var apps = Array.isArray(warpCfg.apps) ? warpCfg.apps : [];
+      var domains = [], kw = [];
+      if (warpCfg.mode === 'selective') {
+        apps.forEach(function(k) {
+          var g = APP_RULES[k];
+          if (g) { domains = domains.concat(g.domains); kw = kw.concat(g.kw); }
+        });
+      }
       if (warpCfg.customDomains) {
         warpCfg.customDomains.split(/[\s,]+/).forEach(function(d) {
           var clean = d.trim().replace(/^\.+/, '');
-          if (clean) list.push(clean);
+          if (clean) domains.push(clean);
         });
       }
-      var seen = {};
-      return list.filter(function(d) {
-        if (seen[d]) return false;
-        seen[d] = true;
-        return true;
-      });
+      var uniq = function(arr) { var s = {}; return arr.filter(function(x) { return s[x] ? false : (s[x] = true); }); };
+      return { domains: uniq(domains), keywords: uniq(kw) };
     },
 
     buildXrayParts: function(state) {
@@ -56,25 +49,22 @@
           routing: { domainStrategy: 'AsIs', rules: [{ type: 'field', ip: ['geoip:private'], outboundTag: 'block' }] }
         };
       }
-      var ep = warp.endpoint || 'engage.cloudflareclient.com:2408';
       var warpOut = {
         tag: 'warp', protocol: 'wireguard',
         settings: {
           secretKey: '__WARP_PRIV__',
           address: ['__WARP_ADDR4__/32', '__WARP_ADDR6__/128'],
-          peers: [{ publicKey: 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=', endpoint: ep }],
-          reserved: '__WARP_RESERVED__',
-          mtu: 1280
+          peers: [{ publicKey: 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=', endpoint: warp.endpoint || '162.159.195.1:2408' }],
+          reserved: '__WARP_RESERVED__', mtu: 1280
         }
       };
       var rules = [{ type: 'field', ip: ['geoip:private'], outboundTag: 'block' }];
-      var domains = AC.features.warp.collectDomains(warp);
-      if (domains.length > 0 && warp.mode !== 'all' && warp.mode !== 'ipv4_warp' && warp.mode !== 'ipv6_warp') {
-        rules.push({ type: 'field', domain: domains.map(function(d) { return 'domain:' + d; }), outboundTag: 'warp' });
-      }
+      var col = AC.features.warp.collectRules(warp);
+      var xrDomains = col.domains.map(function(d) { return 'domain:' + d; }).concat(col.keywords);
       if (warp.mode === 'ipv4_warp') rules.push({ type: 'field', ip: ['0.0.0.0/0'], outboundTag: 'warp' });
       else if (warp.mode === 'ipv6_warp') rules.push({ type: 'field', ip: ['::/0'], outboundTag: 'warp' });
       else if (warp.mode === 'all') rules.push({ type: 'field', network: 'tcp,udp', outboundTag: 'warp' });
+      else if (xrDomains.length > 0) rules.push({ type: 'field', domain: xrDomains, outboundTag: 'warp' });
 
       return {
         outbounds: [{ tag: 'direct', protocol: 'freedom' }, warpOut, { tag: 'block', protocol: 'blackhole' }],
@@ -86,39 +76,45 @@
       var warp = state.features.warp;
       if (!warp.enabled) {
         return {
-          endpoints: [],
+          endpoints: [], extraInbounds: [],
           outbounds: [{ type: 'direct', tag: 'direct' }],
           route: { rules: [{ ip_is_private: true, action: 'reject' }], final: 'direct' }
         };
       }
-      var epRaw = warp.endpoint || 'engage.cloudflareclient.com:2408';
+      var epRaw = warp.endpoint || '162.159.195.1:2408';
       var lastColon = epRaw.lastIndexOf(':');
-      var epHost = lastColon > 0 ? epRaw.slice(0, lastColon).replace(/^\[|\]$/g, '') : 'engage.cloudflareclient.com';
+      var epHost = lastColon > 0 ? epRaw.slice(0, lastColon).replace(/^\[|\]$/g, '') : '162.159.195.1';
       var epPort = lastColon > 0 ? (parseInt(epRaw.slice(lastColon + 1), 10) || 2408) : 2408;
 
       var warpEndpoint = {
-        type: 'wireguard', tag: 'warp-out',
+        type: 'wireguard', tag: 'warp-out', system: false,
         address: ['__WARP_ADDR4__/32', '__WARP_ADDR6__/128'],
-        private_key: '__WARP_PRIV__',
-        peers: [{
-          address: epHost, port: epPort,
-          public_key: 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
-          allowed_ips: ['0.0.0.0/0', '::/0'],
-          reserved: '__WARP_RESERVED__'
-        }],
-        mtu: 1280
+        private_key: '__WARP_PRIV__', mtu: 1280,
+        peers: [{ address: epHost, port: epPort, public_key: 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=', allowed_ips: ['0.0.0.0/0', '::/0'], reserved: '__WARP_RESERVED__', persistent_keepalive_interval: 25 }]
       };
 
-      var rules = [{ ip_is_private: true, action: 'reject' }];
-      var domains = AC.features.warp.collectDomains(warp);
-      if (domains.length > 0 && warp.mode !== 'all' && warp.mode !== 'ipv4_warp' && warp.mode !== 'ipv6_warp') {
-        rules.push({ domain_suffix: domains, outbound: 'warp-out' });
+      var rules = [{ action: 'sniff' }];
+      if (warp.googleV6Resolve && (warp.mode === 'all' || (warp.apps && (warp.apps.indexOf('gemini') >= 0 || warp.apps.indexOf('google') >= 0)))) {
+        rules.push({ domain_suffix: ['gemini.google.com', 'gemini.google', 'google.com', 'googleapis.com', 'gstatic.com'], action: 'resolve', strategy: 'ipv6_only' });
       }
+      rules.push({ inbound: ['warp-probe-in'], outbound: 'warp-out' });
+      rules.push({ ip_is_private: true, action: 'reject' });
+
+      var col = AC.features.warp.collectRules(warp);
       if (warp.mode === 'ipv4_warp') rules.push({ ip_cidr: ['0.0.0.0/0'], outbound: 'warp-out' });
       else if (warp.mode === 'ipv6_warp') rules.push({ ip_cidr: ['::/0'], outbound: 'warp-out' });
+      else if (warp.mode !== 'all') {
+        if (col.domains.length > 0 || col.keywords.length > 0) {
+          var r = { outbound: 'warp-out' };
+          if (col.domains.length > 0) r.domain_suffix = col.domains;
+          if (col.keywords.length > 0) r.domain_keyword = col.keywords;
+          rules.push(r);
+        }
+      }
 
       return {
         endpoints: [warpEndpoint],
+        extraInbounds: [{ type: 'socks', tag: 'warp-probe-in', listen: '127.0.0.1', listen_port: 40000 }],
         outbounds: [{ type: 'direct', tag: 'direct' }],
         route: { rules: rules, final: warp.mode === 'all' ? 'warp-out' : 'direct' }
       };
@@ -126,40 +122,74 @@
 
     generate: function(state) {
       if (!state.features.warp.enabled) return '';
-      return [
-        'setup_warp() {',
-        '  log_step "获取 Cloudflare WARP 原生 WireGuard 凭据 (wgcf)"',
-        '  if [ -f "${AC_DIR}/warp.json" ]; then',
-        '    log_info "检测到已有 WARP 凭据，跳过重复注册"',
-        '    return 0',
+      var lines = [
+        'register_warp_native() {',
+        '  log_step "直连 Cloudflare API 注册原生 WireGuard WARP (零后台守护)"',
+        '  [ -f "${AC_DIR}/warp.json" ] && { log_info "复用已有 /etc/aethercore/warp.json"; return 0; }',
+        '  if [ -x /usr/local/bin/sing-box ]; then',
+        '    local kp priv pub tos serial reg',
+        '    kp=$(/usr/local/bin/sing-box generate wg-keypair 2>/dev/null)',
+        '    priv=$(echo "$kp" | awk -F\': *\' \'/PrivateKey|private_key/{print $2;exit}\')',
+        '    pub=$(echo "$kp" | awk -F\': *\' \'/PublicKey|public_key/{print $2;exit}\')',
+        '    tos=$(date -u +"%Y-%m-%dT%H:%M:%S.000Z"); serial=$(tr -dc "a-f0-9" </dev/urandom | head -c 16)',
+        '    reg=$(curl -fsS --max-time 20 -X POST "https://api.cloudflareclient.com/v0a2158/reg" -H "Content-Type: application/json" -H "User-Agent: okhttp/3.12.1" -H "CF-Client-Version: a-6.11-2223" --data "{\\"key\\":\\"${pub}\\",\\"install_id\\":\\"\\",\\"fcm_token\\":\\"\\",\\"tos\\":\\"${tos}\\",\\"model\\":\\"PC\\",\\"serial_number\\":\\"${serial}\\",\\"locale\\":\\"en_US\\"}" 2>/dev/null || true)',
+        '    if [ -n "$reg" ] && WARP_PRIV="$priv" WARP_REG="$reg" python3 - << \'PYREG\'',
+        'import json, os, base64',
+        'd = json.loads(os.environ["WARP_REG"])',
+        'c = d["config"]',
+        'v4 = c["interface"]["addresses"]["v4"].split("/")[0]',
+        'v6 = (c["interface"]["addresses"].get("v6") or "2606:4700:110::2").split("/")[0]',
+        'res = list(base64.b64decode(c["client_id"]))[:3]',
+        'json.dump({"priv": os.environ["WARP_PRIV"], "addr4": v4, "addr6": v6, "reserved": res}, open("/etc/aethercore/warp.json", "w"), indent=2)',
+        'PYREG',
+        '    then log_info "Cloudflare API 原生注册成功"; return 0; fi',
         '  fi',
+        '  log_warn "直连 API 受限，降级使用 wgcf 获取原生凭据..."',
         '  if ! command -v wgcf &>/dev/null; then',
-        '    local ver',
-        '    ver=$(curl -fsSL "https://api.github.com/repos/ViRb3/wgcf/releases/latest" | python3 -c "import sys,json;print(json.load(sys.stdin)[\'tag_name\'].lstrip(\'v\'))" 2>/dev/null || echo "2.2.25")',
-        '    local wg_url="https://github.com/ViRb3/wgcf/releases/download/v${ver}/wgcf_${ver}_linux_${WG_ARCH}"',
-        '    curl -fsSL -o /usr/local/bin/wgcf "$wg_url" || log_error "wgcf 下载失败"',
-        '    chmod +x /usr/local/bin/wgcf',
+        '    local wver; wver=$(curl -fsSL "https://api.github.com/repos/ViRb3/wgcf/releases/latest" | python3 -c "import sys,json;print(json.load(sys.stdin)[\'tag_name\'].lstrip(\'v\'))" 2>/dev/null || echo "2.2.25")',
+        '    curl -fsSL -o /usr/local/bin/wgcf "https://github.com/ViRb3/wgcf/releases/download/v${wver}/wgcf_${wver}_linux_${WG_ARCH}" && chmod +x /usr/local/bin/wgcf',
         '  fi',
-        '  mkdir -p /tmp/ac-wgcf',
-        '  (cd /tmp/ac-wgcf && yes | wgcf register --accept-tos >/dev/null && wgcf generate >/dev/null) || log_error "WARP 注册失败，请稍后重试"',
-        '  python3 - << \'PYWARP\'',
+        '  mkdir -p /tmp/ac-wgcf && (cd /tmp/ac-wgcf && yes | wgcf register --accept-tos >/dev/null && wgcf generate >/dev/null)',
+        '  python3 - << \'PYWG\'',
         'import re, json, base64',
-        'prof = open("/tmp/ac-wgcf/wgcf-profile.conf").read()',
-        'acct = open("/tmp/ac-wgcf/wgcf-account.toml").read()',
+        'prof = open("/tmp/ac-wgcf/wgcf-profile.conf").read(); acct = open("/tmp/ac-wgcf/wgcf-account.toml").read()',
         'priv = re.search(r"PrivateKey\\s*=\\s*(\\S+)", prof).group(1)',
         'addrs = re.findall(r"Address\\s*=\\s*([^/\\s]+)", prof)',
-        'addr4 = next((a for a in addrs if "." in a), "172.16.0.2")',
-        'addr6 = next((a for a in addrs if ":" in a), "2606:4700:110::2")',
         'm = re.search(r"client_id\\s*=\\s*\'([^\']+)\'", acct)',
-        'reserved = list(base64.b64decode(m.group(1)))[:3] if m else [0, 0, 0]',
-        'json.dump({"priv": priv, "addr4": addr4, "addr6": addr6, "reserved": reserved}, open("/etc/aethercore/warp.json", "w"), indent=2)',
-        'PYWARP',
+        'json.dump({"priv": priv, "addr4": next((a for a in addrs if "." in a), "172.16.0.2"), "addr6": next((a for a in addrs if ":" in a), "2606:4700:110::2"), "reserved": list(base64.b64decode(m.group(1)))[:3] if m else [0,0,0]}, open("/etc/aethercore/warp.json", "w"), indent=2)',
+        'PYWG',
         '  rm -rf /tmp/ac-wgcf',
-        '  log_info "原生 WARP 凭据已保存至 /etc/aethercore/warp.json"',
         '}',
-        'setup_warp',
+        'register_warp_native',
         ''
-      ].join('\n');
+      ];
+      if (state.features.warp.watchdog) {
+        lines = lines.concat([
+          'cat > /usr/local/bin/ac-warp-watchdog.sh << \'WDEOF\'',
+          '#!/usr/bin/env bash',
+          'FAIL=0; LAST_RS=0',
+          'while true; do',
+          '  sleep 60',
+          '  [ -f /etc/aethercore/warp.json ] || { FAIL=0; continue; }',
+          '  OUT=$(curl -4 -s --max-time 8 -x socks5h://127.0.0.1:40000 https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null || true)',
+          '  [[ "$OUT" == *"warp=on"* ]] && { FAIL=0; continue; }',
+          '  FAIL=$((FAIL + 1)); NOW=$(date +%s)',
+          '  if [ "$FAIL" -ge 3 ] && [ $((NOW - LAST_RS)) -ge 600 ]; then',
+          '    LAST_RS=$NOW; systemctl restart ac-singbox ac-xray 2>/dev/null || true; FAIL=0',
+          '  fi',
+          'done',
+          'WDEOF',
+          'chmod +x /usr/local/bin/ac-warp-watchdog.sh',
+          'cat > /etc/systemd/system/ac-warp-watchdog.service << \'WDSVC\'',
+          '[Unit]\nDescription=AetherCore WARP Watchdog\nAfter=network.target',
+          '[Service]\nType=simple\nExecStart=/usr/local/bin/ac-warp-watchdog.sh\nRestart=always\nRestartSec=5',
+          '[Install]\nWantedBy=multi-user.target',
+          'WDSVC',
+          'systemctl daemon-reload && systemctl enable --now ac-warp-watchdog',
+          ''
+        ]);
+      }
+      return lines.join('\n');
     }
   };
 })(typeof window !== 'undefined' ? window : global);

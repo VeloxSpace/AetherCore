@@ -3,8 +3,7 @@
    ====================================================== */
 var Rail = (function() {
   var WARP_LABELS = {
-    ai_stream: '智能分流 (AI + 流媒体)',
-    ai_only: '精准分流 (仅 AI)',
+    selective: '靶向分流',
     ipv4_warp: 'IPv4 走 WARP',
     ipv6_warp: 'IPv6 走 WARP',
     all: '全局 WARP',
@@ -37,9 +36,9 @@ var Rail = (function() {
 
     var setT = function(id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
     setT('rail-cores', cores.length ? cores.join(' + ') : '未选择');
-    setT('rail-warp', s.features.warp.enabled ? (WARP_LABELS[s.features.warp.mode] || '已开启') : '未开启');
+    setT('rail-warp', s.features.warp.enabled ? ((WARP_LABELS[s.features.warp.mode] || '已开启') + (s.features.warp.mode === 'selective' ? ' (' + (s.features.warp.apps || []).length + ' 项)' : '')) : '未开启');
     setT('rail-argo', s.features.argo.enabled ? (s.features.argo.type === 'fixed' ? '固定隧道' : '临时隧道') : '未开启');
-    setT('rail-cert', s.features.cert.type === 'acme' ? 'Let\'s Encrypt' : (s.features.cert.type === 'manual' ? '手动证书' : 'P-384 自签'));
+    setT('rail-cert', s.features.cert.type === 'sslip' ? 'sslip.io 真证书' : (s.features.cert.type === 'acme' ? 'Let\'s Encrypt' : (s.features.cert.type === 'manual' ? '手动证书' : 'P-384 自签')));
 
     var list = document.getElementById('rail-protos');
     if (list) {

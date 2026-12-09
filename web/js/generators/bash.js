@@ -15,12 +15,7 @@
       });
       if (inbounds.length === 0) return null;
       var warpParts = AC.features.warp.buildXrayParts(state);
-      return {
-        log: { loglevel: 'warning' },
-        inbounds: inbounds,
-        outbounds: warpParts.outbounds,
-        routing: warpParts.routing
-      };
+      return { log: { loglevel: 'warning' }, inbounds: inbounds, outbounds: warpParts.outbounds, routing: warpParts.routing };
     },
 
     buildSingboxServerConfig: function(state) {
@@ -32,6 +27,9 @@
       });
       if (inbounds.length === 0) return null;
       var warpParts = AC.features.warp.buildSingboxParts(state);
+      if (warpParts.extraInbounds && warpParts.extraInbounds.length > 0) {
+        inbounds = inbounds.concat(warpParts.extraInbounds);
+      }
       return {
         log: { level: 'warn', timestamp: true },
         inbounds: inbounds,
@@ -79,22 +77,42 @@
         'touch "$AC_LOG"',
         '',
         AC.features.kernel.generate(state),
-        'log_step "初始化系统与依赖"',
+        'log_step "初始化系统、TUN 与依赖"',
         'detect_system',
         '$PKG_U >/dev/null 2>&1 || true',
-        '$PKG_I curl wget unzip tar openssl python3 >/dev/null 2>&1 || true',
+        '$PKG_I curl wget unzip tar openssl python3 jq >/dev/null 2>&1 || true',
+        'if [ ! -e /dev/net/tun ]; then mkdir -p /dev/net && mknod /dev/net/tun c 10 200 2>/dev/null || true; chmod 0666 /dev/net/tun 2>/dev/null || true; fi',
         'detect_vps_ip',
         ''
       ];
 
+      if (state.swapGuard) {
+        lines = lines.concat([
+          'if [ "$(free -m | awk \'/^Swap:/{print $2}\')" -eq 0 ]; then',
+          '  log_step "未检测到 Swap，注入 1GB 防 OOM 虚拟内存"',
+          '  (fallocate -l 1G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=1024 >/dev/null 2>&1) && chmod 600 /swapfile && mkswap /swapfile >/dev/null 2>&1 && swapon /swapfile >/dev/null 2>&1 || true',
+          '  grep -q "/swapfile" /etc/fstab 2>/dev/null || echo "/swapfile swap swap defaults 0 0" >> /etc/fstab',
+          '  sysctl -w vm.swappiness=10 >/dev/null 2>&1 || true',
+          'fi',
+          ''
+        ]);
+      }
+
       if (state.bbr) {
         lines = lines.concat([
-          'if ! sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null | grep -q bbr; then',
-          '  grep -q "net.core.default_qdisc=fq" /etc/sysctl.conf 2>/dev/null || echo "net.core.default_qdisc=fq" >> /etc/sysctl.conf',
-          '  grep -q "net.ipv4.tcp_congestion_control=bbr" /etc/sysctl.conf 2>/dev/null || echo "net.ipv4.tcp_congestion_control=bbr" >> /etc/sysctl.conf',
-          '  sysctl -p >/dev/null 2>&1 || true',
-          '  log_info "TCP BBR 已启用"',
-          'fi',
+          'log_step "应用内存自适应 BBR + TFO 调优"',
+          'modprobe tcp_bbr >/dev/null 2>&1 || true',
+          'TOT_MEM=$(free -m | awk \'/^Mem:/{print $2}\')',
+          'RBUF=$([ "${TOT_MEM:-512}" -ge 2000 ] && echo 33554432 || ([ "${TOT_MEM:-512}" -ge 800 ] && echo 16777216 || echo 8388608))',
+          'sed -i \'/net.core.default_qdisc/d; /net.ipv4.tcp_congestion_control/d; /net.ipv4.tcp_fastopen/d; /net.core.rmem_max/d; /net.core.wmem_max/d\' /etc/sysctl.conf 2>/dev/null || true',
+          'cat >> /etc/sysctl.conf << SYSEOF',
+          'net.core.default_qdisc=fq',
+          'net.ipv4.tcp_congestion_control=bbr',
+          'net.ipv4.tcp_fastopen=3',
+          'net.core.rmem_max=${RBUF}',
+          'net.core.wmem_max=${RBUF}',
+          'SYSEOF',
+          'sysctl -p >/dev/null 2>&1 || true',
           ''
         ]);
       }
@@ -108,7 +126,7 @@
       lines.push(AC.features.argo.generate(state));
       lines.push(AC.features.portHop.generate(state));
 
-      lines.push('XR_REALITY_PRIV="" ; XR_REALITY_PUB=""');
+      lines.push('XR_REALITY_PRIV="" ; XR_REALITY_PUB="" ; XR_VLESS_DEC="none" ; XR_VLESS_ENC="none"');
       lines.push('SB_REALITY_PRIV="" ; SB_REALITY_PUB=""');
       if (needXrReality) {
         lines = lines.concat([
@@ -116,6 +134,14 @@
           'XR_REALITY_PRIV=$(echo "$XR_KEY_OUT" | awk -F\': *\' \'/Private[Kk]ey|Private key/{print $2; exit}\')',
           'XR_REALITY_PUB=$(echo "$XR_KEY_OUT" | awk -F\': *\' \'/Public[Kk]ey|Public key|Password/{print $2; exit}\')',
           '[ -n "$XR_REALITY_PRIV" ] && [ -n "$XR_REALITY_PUB" ] || log_error "Xray Reality 密钥生成失败"'
+        ]);
+      }
+      if (xrayCfg && state.mlkem768) {
+        lines = lines.concat([
+          'XR_PQ_OUT=$(xray vlessenc 2>/dev/null || true)',
+          'XR_VLESS_DEC=$(echo "$XR_PQ_OUT" | awk -F\'"\' \'/decryption/{v=$4} END{print v}\')',
+          'XR_VLESS_ENC=$(echo "$XR_PQ_OUT" | awk -F\'"\' \'/encryption/{v=$4} END{print v}\')',
+          '[ -n "$XR_VLESS_DEC" ] && [ -n "$XR_VLESS_ENC" ] || { log_warn "当前 Xray 不支持 ML-KEM-768，回退 none"; XR_VLESS_DEC="none"; XR_VLESS_ENC="none"; }'
         ]);
       }
       if (needSbReality) {
@@ -130,11 +156,7 @@
 
       lines = lines.concat([
         'cat > "${AC_DIR}/state.json" << \'ACSTATEEOF\'',
-        JSON.stringify({
-          nodePrefix: state.nodePrefix, domain: state.domain, cdnIp: state.cdnIp,
-          warp: state.features.warp, argo: state.features.argo, portHop: state.features.portHop,
-          sub: state.features.sub, selectedProtocols: state.selectedProtocols
-        }, null, 2),
+        JSON.stringify({ nodePrefix: state.nodePrefix, domain: state.domain, cdnIp: state.cdnIp, warp: state.features.warp, argo: state.features.argo, portHop: state.features.portHop, sub: state.features.sub, selectedProtocols: state.selectedProtocols }, null, 2),
         'ACSTATEEOF',
         ''
       ]);
@@ -145,9 +167,10 @@
           'cat > "${AC_DIR}/xray.json.tpl" << \'XRJSONEOF\'',
           JSON.stringify(xrayCfg, null, 2),
           'XRJSONEOF',
-          'XR_REALITY_PRIV="$XR_REALITY_PRIV" python3 - << \'PYXR\'',
+          'XR_REALITY_PRIV="$XR_REALITY_PRIV" XR_VLESS_DEC="$XR_VLESS_DEC" python3 - << \'PYXR\'',
           'import json, os',
-          'raw = open("/etc/aethercore/xray.json.tpl").read().replace("__XR_REALITY_PRIV__", os.environ.get("XR_REALITY_PRIV", ""))',
+          'raw = open("/etc/aethercore/xray.json.tpl").read()',
+          'raw = raw.replace("__XR_REALITY_PRIV__", os.environ.get("XR_REALITY_PRIV", "")).replace("__XR_VLESS_DEC__", os.environ.get("XR_VLESS_DEC", "none"))',
           'cfg = json.loads(raw)',
           'if os.path.exists("/etc/aethercore/warp.json"):',
           '    w = json.load(open("/etc/aethercore/warp.json"))',
@@ -161,7 +184,7 @@
           'xray run -test -c "${AC_DIR}/xray.json" >/dev/null || log_error "Xray 配置校验失败"',
           'cat > /etc/systemd/system/ac-xray.service << \'XRSVCEOF\'',
           '[Unit]\nDescription=AetherCore Unified Xray Service\nAfter=network.target',
-          '[Service]\nType=simple\nExecStart=/usr/local/bin/xray run -c /etc/aethercore/xray.json\nRestart=always\nRestartSec=3\nLimitNOFILE=1048576',
+          '[Service]\nType=simple\nOOMScoreAdjust=-1000\nExecStart=/usr/local/bin/xray run -c /etc/aethercore/xray.json\nRestart=always\nRestartSec=1\nLimitNOFILE=1048576',
           '[Install]\nWantedBy=multi-user.target',
           'XRSVCEOF',
           'systemctl daemon-reload && systemctl enable --now ac-xray',
@@ -197,8 +220,8 @@
           '    cfg.pop("endpoints", None)',
           'if not is_v11:',
           '    for r in cfg.get("route", {}).get("rules", []):',
-          '        if r.get("action") == "reject":',
-          '            r.pop("action", None); r["outbound"] = "block"',
+          '        if r.get("action") == "reject": r.pop("action", None); r["outbound"] = "block"',
+          '    cfg["route"]["rules"] = [r for r in cfg.get("route", {}).get("rules", []) if r.get("action") not in ("sniff", "resolve")]',
           '    if not any(o.get("tag") == "block" for o in cfg.get("outbounds", [])):',
           '        cfg["outbounds"].append({"type": "block", "tag": "block"})',
           'json.dump(cfg, open("/etc/aethercore/sing-box.json", "w"), indent=2)',
@@ -206,7 +229,7 @@
           'sing-box check -c "${AC_DIR}/sing-box.json" || log_error "Sing-box 配置校验失败"',
           'cat > /etc/systemd/system/ac-singbox.service << \'SBSVCEOF\'',
           '[Unit]\nDescription=AetherCore Unified Sing-box Service\nAfter=network.target',
-          '[Service]\nType=simple\nExecStart=/usr/local/bin/sing-box run -c /etc/aethercore/sing-box.json\nRestart=always\nRestartSec=3\nLimitNOFILE=1048576',
+          '[Service]\nType=simple\nOOMScoreAdjust=-1000\nExecStart=/usr/local/bin/sing-box run -c /etc/aethercore/sing-box.json\nRestart=always\nRestartSec=1\nLimitNOFILE=1048576',
           '[Install]\nWantedBy=multi-user.target',
           'SBSVCEOF',
           'systemctl daemon-reload && systemctl enable --now ac-singbox',

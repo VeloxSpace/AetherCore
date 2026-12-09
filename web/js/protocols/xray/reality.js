@@ -18,10 +18,10 @@
       { id: 'shortId', label: 'Short ID', type: 'text', gen: 'shortId' },
       { id: 'flow', label: '流控模式', type: 'select', options: ['xtls-rprx-vision', ''], default: 'xtls-rprx-vision' }
     ],
-    buildInbound: function(c) {
+    buildInbound: function(c, s) {
       return {
         tag: 'xr-vless-reality', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
-        settings: { clients: [{ id: c.uuid, flow: c.flow || '' }], decryption: 'none' },
+        settings: { clients: [{ id: c.uuid, flow: c.flow || '' }], decryption: s.mlkem768 ? '__XR_VLESS_DEC__' : 'none' },
         streamSettings: {
           network: 'tcp', security: 'reality',
           realitySettings: { show: false, target: c.dest || 'www.apple.com:443', xver: 0, serverNames: [c.sni || 'www.apple.com'], privateKey: '__XR_REALITY_PRIV__', shortIds: [c.shortId] }
@@ -31,7 +31,7 @@
     },
     buildLink: function(c, s) {
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
-        '?encryption=none&security=reality&sni=' + encodeURIComponent(c.sni) +
+        '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&security=reality&sni=' + encodeURIComponent(c.sni) +
         '&fp=chrome&pbk=__XR_REALITY_PUB__&sid=' + c.shortId + '&type=tcp' +
         (c.flow ? '&flow=' + c.flow : '') + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-Reality'));
     },
@@ -66,10 +66,10 @@
       { id: 'sni', label: '伪装 SNI', type: 'text', default: 'www.apple.com' },
       { id: 'shortId', label: 'Short ID', type: 'text', gen: 'shortId' }
     ],
-    buildInbound: function(c) {
+    buildInbound: function(c, s) {
       return {
         tag: 'xr-xhttp-reality', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
-        settings: { clients: [{ id: c.uuid }], decryption: 'none' },
+        settings: { clients: [{ id: c.uuid }], decryption: s.mlkem768 ? '__XR_VLESS_DEC__' : 'none' },
         streamSettings: {
           network: 'xhttp', xhttpSettings: { path: c.path || '/xhttp-r', mode: c.mode || 'auto' }, security: 'reality',
           realitySettings: { show: false, target: c.dest || 'www.apple.com:443', xver: 0, serverNames: [c.sni || 'www.apple.com'], privateKey: '__XR_REALITY_PRIV__', shortIds: [c.shortId] }
@@ -79,7 +79,7 @@
     },
     buildLink: function(c, s) {
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
-        '?encryption=none&security=reality&sni=' + encodeURIComponent(c.sni) +
+        '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&security=reality&sni=' + encodeURIComponent(c.sni) +
         '&fp=chrome&pbk=__XR_REALITY_PUB__&sid=' + c.shortId + '&type=xhttp&mode=' + encodeURIComponent(c.mode || 'auto') +
         '&path=' + encodeURIComponent(c.path || '/xhttp-r') + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-Reality'));
     }

@@ -21,13 +21,17 @@ var UI = (function() {
     setVal('f-repo-slug', s.repoSlug);
     setChk('f-bbr', s.bbr);
     setChk('f-firewall', s.firewall);
+    setChk('f-swap-guard', s.swapGuard);
+    setChk('f-mlkem768', s.mlkem768);
 
     setChk('f-warp-en', s.features.warp.enabled);
     toggleSection('warp-opts', s.features.warp.enabled);
     setRad('warp-mode', s.features.warp.mode);
-    setChk('f-warp-google', s.features.warp.extraGoogle);
-    setChk('f-warp-tiktok', s.features.warp.extraTiktok);
-    setChk('f-warp-spotify', s.features.warp.extraSpotify);
+    document.querySelectorAll('input[name="warp-app"]').forEach(function(cb) {
+      cb.checked = (s.features.warp.apps || []).indexOf(cb.value) >= 0;
+    });
+    setChk('f-warp-v6', s.features.warp.googleV6Resolve);
+    setChk('f-warp-watchdog', s.features.warp.watchdog);
     setVal('f-warp-custom', s.features.warp.customDomains);
     setVal('f-warp-endpoint', s.features.warp.endpoint);
 

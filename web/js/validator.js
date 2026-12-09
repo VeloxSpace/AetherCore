@@ -43,6 +43,9 @@
       warnings.push(names + ' 建议绑定域名与受信任 TLS 证书。');
     }
 
+    if (s.features.cert.type === 'sslip' && portMap['tcp:80']) {
+      errors.push('sslip.io 自动证书需临时占用 80 端口，与 ' + portMap['tcp:80'] + ' 冲突。');
+    }
     if (s.features.cert.type === 'acme') {
       if (!s.domain) errors.push('Let\'s Encrypt 自动证书（acme.sh）需在第 1 步填写域名。');
       if (s.features.cert.provider === 'http' && portMap['tcp:80']) {
@@ -81,6 +84,9 @@
 
     if (s.features.warp.enabled && s.features.warp.mode === 'custom' && !s.features.warp.customDomains) {
       warnings.push('WARP 分流选择了“仅自定义规则”，请填写至少一个域名后缀。');
+    }
+    if (s.features.warp.enabled && s.features.warp.mode === 'selective' && (!s.features.warp.apps || s.features.warp.apps.length === 0) && !s.features.warp.customDomains) {
+      warnings.push('已启用 WARP 靶向分流但未勾选任何应用，仅本地 40000 探针可用。');
     }
 
     return { errors: errors, warnings: warnings };
