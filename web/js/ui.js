@@ -178,11 +178,11 @@ var UI = (function() {
           '<span class="proto-check">&#10003;</span>' +
         '</div>' +
         '<div class="proto-tags">' + tagsHtml + '</div>' +
-        '<div class="proto-desc">' + p.description + (naiveLocked ? '（自签证书不可用，需真证书）' : '') + '</div>';
+        '<div class="proto-desc">' + p.description + '</div>';
       card.addEventListener('click', function() {
         var idx = AetherCore.state.selectedProtocols.indexOf(p.id);
         if (naiveLocked && idx < 0) {
-          AetherCore.toast('NaiveProxy 需真证书（sslip.io / ACME / 带域名手动证书），自签证书不可用', true);
+          AetherCore.toast('搭载此协议需要先到TLS证书管理选真证书再回来勾选此协议。', true);
           return;
         }
         if (idx >= 0) AetherCore.state.selectedProtocols.splice(idx, 1);

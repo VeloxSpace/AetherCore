@@ -94,12 +94,11 @@
       };
     },
     buildSingboxClient: function(c, s) {
-      return {
-        tag: AC.nodeLabel(s, 'XR-XHTTP-Reality'), type: 'vless', server: AC.directHost(s), server_port: Number(c.port),
-        uuid: c.uuid,
-        tls: { enabled: true, server_name: c.sni || 'www.apple.com', utls: { enabled: true, fingerprint: 'chrome' }, reality: { enabled: true, public_key: '__XR_REALITY_PUB__', short_id: c.shortId } },
-        transport: { type: 'xhttp', path: c.path || '/xhttp-r', mode: c.mode || 'auto' }
-      };
+      // sing-box has no xhttp transport in any version: emitting one
+      // rejects the whole subscription ("unknown transport type:
+      // xhttp"). The node stays in the links (Throne Xray core) and
+      // the Clash subscription (Mihomo supports xhttp for VLESS).
+      return null;
     }
   });
 })(typeof window !== 'undefined' ? window : global);

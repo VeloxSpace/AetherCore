@@ -253,7 +253,9 @@ assert.ok(allSh.includes('vars.json'), 'Sub server must save vars.json for Argo 
 const xhttpUdpIb = xrSrv.inbounds.find((i) => i.tag === 'xr-xhttp-udp');
 assert.equal(xhttpUdpIb.streamSettings.network, 'xhttp', 'XHTTP-UDP must be an XHTTP inbound');
 assert.equal(xhttpUdpIb.streamSettings.security, 'tls', 'XHTTP-UDP must be TLS');
-assert.ok(!xhttpUdpIb.streamSettings.finalmask, 'XHTTP-UDP must not carry finalmask (not a valid Xray field; v7 made it TCP XHTTP)');
+assert.ok(xhttpUdpIb.streamSettings.finalmask && xhttpUdpIb.streamSettings.finalmask.quicParams && xhttpUdpIb.streamSettings.finalmask.quicParams.congestion === 'force-brutal', 'XHTTP-UDP must carry finalmask quicParams force-brutal (v10 restored UDP/H3; v7 wrongly deleted it as TCP)');
+assert.deepEqual(xhttpUdpIb.streamSettings.tlsSettings.alpn, ['h3'], 'XHTTP-UDP TLS must advertise alpn h3');
+assert.ok(xhttpUdpIb.sniffing.destOverride.includes('quic'), 'XHTTP-UDP sniffing must cover quic');
 const xhttpTcpPlain = AC.getProto('xr-xhttp-tls').buildInbound({ port: 8444, uuid: AC.uuid(), security: 'none', path: '/x' }, AC.defaultState());
 assert.equal(xhttpTcpPlain.streamSettings.security, 'none', 'XHTTP-TCP none mode must disable TLS');
 const grpcArgoState = AC.defaultState();
@@ -364,9 +366,13 @@ for (const pid of ['xr-trojan', 'xr-vless-grpc', 'xr-vless-ws', 'xr-vmess-ws', '
   assert.ok(linkText.includes('allowInsecure') || linkText.includes('allowInsecure=1') || linkText.includes('insecure=1') || linkText.includes('allow_insecure=1') || linkText.includes('pcs=__CERT_SHA256__'), `${pid} link must allow self-signed cert`);
   assert.ok(v2Clash.includes('skip-cert-verify: true'), `Clash must skip cert verify for ${pid} under selfsign`);
 }
-assert.ok(v2Sb.outbounds.some((o) => o.tag.includes('XR-XHTTP-TLS') && o.tls && o.tls.insecure === true), 'Sing-box client must include XR-XHTTP-TLS with insecure=true under selfsign');
-assert.ok(v2Sb.outbounds.some((o) => o.tag.includes('XR-XHTTP-UDP') && o.tls && o.tls.insecure === true && o.tls.alpn && o.tls.alpn.includes('h2')), 'Sing-box client must include XR-XHTTP-UDP with insecure=true and alpn h2 under selfsign (v7: TCP, no H3)');
-assert.ok(v2Sb.outbounds.some((o) => o.tag.includes('XR-XHTTP-Reality') && o.tls && o.tls.reality && o.tls.reality.enabled === true), 'Sing-box client must include XR-XHTTP-Reality with Reality enabled');
+// v10: sing-box has no xhttp transport in any version, so XHTTP nodes
+// must be absent from the sing-box subscription entirely — emitting one
+// rejects the whole config ("unknown transport type: xhttp", SFW 1.14.8).
+// They stay in the links (Throne Xray core) and the Clash subscription.
+assert.ok(!v2Sb.outbounds.some((o) => o.tag && o.tag.includes('XR-XHTTP-TLS')), 'Sing-box client must not include XR-XHTTP-TLS (no xhttp transport in sing-box)');
+assert.ok(!v2Sb.outbounds.some((o) => o.tag && o.tag.includes('XR-XHTTP-UDP')), 'Sing-box client must not include XR-XHTTP-UDP (no xhttp transport in sing-box)');
+assert.ok(!v2Sb.outbounds.some((o) => o.tag && o.tag.includes('XR-XHTTP-Reality')), 'Sing-box client must not include XR-XHTTP-Reality (no xhttp transport in sing-box)');
 // v8: Naive is not generated at all under self-signed (its TLS stack has
 // no insecure option; sing-box rejects tls.insecure on a naive outbound).
 assert.ok(!v2Sb.outbounds.some((o) => o.type === 'naive'), 'Sing-box client must not include a naive outbound under self-signed');
@@ -466,8 +472,9 @@ assert.ok(v6Changelog.slice(v6Changelog.indexOf('## [Unreleased]'), v6Changelog.
 // HTTPS: Throne "host name did not match any of the valid hosts",
 // SFW "fetch failed", Clash "failed to fetch remote profile"), the
 // self-signed cert carries IP:<VPS_IP> in its SAN, TLS server_name is
-// never empty, and xr-xhttp-udp is TCP XHTTP (no UDP/QUIC listener
-// ever existed server-side).
+// never empty. (v7 also turned xr-xhttp-udp into TCP XHTTP — that was
+// wrong and v10 reverted it; see section 17(g). XHTTP-UDP is UDP/H3
+// again, live-tested 288 ms in Throne and 304 ms in Clash.)
 const v7State = AC.defaultState();
 v7State.serverIp = '192.3.247.22';
 v7State.selectedProtocols = AC.protocols.map((x) => x.id).filter((id) => id !== 'xr-socks5');
@@ -497,17 +504,17 @@ for (const ib of v7Sb.inbounds) {
     assert.ok(ib.tls.server_name, `Sing-box ${ib.tag} TLS inbound must have a server_name`);
   }
 }
-// xr-xhttp-udp is TCP now: no H3/fm/quicParams anywhere in its builders,
-// no port-hop claim, and its link must be TCP XHTTP with alpn h2.
+// xr-xhttp-udp is UDP/H3 again (v10 reverted the v7 TCP mistake):
+// H3 + fm/quicParams in the link, port hopping claimed again.
 const v7Links = AC.generators.nodeLinks.generate(v7State);
 const v7UdpLink = v7Links.find((x) => x.id === 'xr-xhttp-udp').link;
-assert.ok(!v7UdpLink.includes('alpn=h3') && !v7UdpLink.includes('&fm=') && !v7UdpLink.includes('quicParams'), 'XHTTP-UDP link must not advertise H3/QUIC/fm any more');
-assert.ok(v7UdpLink.includes('alpn=h2') && v7UdpLink.includes('mode=stream-one'), 'XHTTP-UDP link must be TCP XHTTP stream-one with alpn h2');
-assert.equal(AC.getProto('xr-xhttp-udp').supportsPortHop, false, 'XHTTP-UDP must not claim port hopping (it is TCP now)');
-assert.ok(!v7Links.find((x) => x.id === 'xr-xhttp-udp').link.includes('mport='), 'XHTTP-UDP link must carry no hop range');
+assert.ok(v7UdpLink.includes('alpn=h3') && v7UdpLink.includes('&fm=') && v7UdpLink.includes('quicParams'), 'XHTTP-UDP link must advertise H3/QUIC/fm (UDP/H3, not TCP)');
+assert.ok(v7UdpLink.includes('mode=stream-one') && v7UdpLink.includes('pcs=__CERT_SHA256__'), 'XHTTP-UDP link must be stream-one with pcs pinning under self-signed');
+assert.equal(AC.getProto('xr-xhttp-udp').supportsPortHop, true, 'XHTTP-UDP must claim port hopping again (it is UDP)');
 const v7SbSub = JSON.parse(AC.generators.singboxSub.generate(v7State));
-const v7UdpSb = v7SbSub.outbounds.find((o) => o.tag === 'Aether-XR-XHTTP-UDP');
-assert.ok(v7UdpSb && v7UdpSb.tls && v7UdpSb.tls.alpn && v7UdpSb.tls.alpn[0] === 'h2', 'XHTTP-UDP sing-box client must use alpn h2');
+// v10: no xhttp outbound may appear in the sing-box subscription at all
+// (sing-box rejects the whole config on "unknown transport type: xhttp").
+assert.ok(!v7SbSub.outbounds.some((o) => o.tag === 'Aether-XR-XHTTP-UDP'), 'XHTTP-UDP must not appear in the sing-box subscription (no xhttp transport)');
 // v8: Naive is not generated at all under self-signed (see section 10) —
 // no link, no sing-box outbound, no server inbound, no firewall port.
 // Under a real certificate it is generated normally (covered by section 4).
@@ -520,9 +527,14 @@ for (const id of ['xr-xhttp-tls', 'xr-xhttp-udp', 'xr-vmess-ws', 'sb-tuic']) {
   // VMess links are base64 JSON: the allowance lives in the decoded object.
   // Xray VLESS links pin the cert fingerprint (pcs=) since v8.
   const l = rawLink.startsWith('vmess://') ? AC.base64Decode(rawLink.slice(8)) : rawLink;
-  const sbOut = v7SbSub.outbounds.find((o) => o.tag && o.tag.includes(id === 'xr-xhttp-tls' ? 'XR-XHTTP-TLS' : id === 'xr-xhttp-udp' ? 'XR-XHTTP-UDP' : id === 'xr-vmess-ws' ? 'XR-VMess-WS' : 'TUIC'));
   assert.ok(l.includes('allowInsecure') || l.includes('insecure=1') || l.includes('allow_insecure=1') || l.includes('pcs=__CERT_SHA256__'), `${id} link must carry a self-signed allowance`);
-  assert.ok(sbOut && sbOut.tls && sbOut.tls.insecure === true, `${id} sing-box client must carry tls.insecure=true under self-signed`);
+  if (id === 'xr-xhttp-tls' || id === 'xr-xhttp-udp') {
+    // v10: XHTTP has no sing-box outbound at all (no xhttp transport).
+    assert.ok(!v7SbSub.outbounds.some((o) => o.tag && o.tag.includes(id === 'xr-xhttp-tls' ? 'XR-XHTTP-TLS' : 'XR-XHTTP-UDP')), `${id} must not appear in the sing-box subscription`);
+  } else {
+    const sbOut = v7SbSub.outbounds.find((o) => o.tag && o.tag.includes(id === 'xr-vmess-ws' ? 'XR-VMess-WS' : 'TUIC'));
+    assert.ok(sbOut && sbOut.tls && sbOut.tls.insecure === true, `${id} sing-box client must carry tls.insecure=true under self-signed`);
+  }
 }
 const v7Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v7Changelog.slice(v7Changelog.indexOf('## [Unreleased]'), v7Changelog.indexOf('## [1.4.4]')).includes('Self-Signed Subscriptions Serve HTTP'), 'Unreleased section must record the v7 subscription fix');
@@ -553,7 +565,7 @@ for (const id of ['xr-xhttp-tls', 'xr-xhttp-udp', 'xr-vless-ws', 'xr-vless-grpc'
 // VMess links keep allowInsecure (no verified pcs equivalent was invented),
 // Trojan keeps allowInsecure (it passed the live test on 2026-12-10).
 const v8VmJson = JSON.parse(AC.base64Decode(v8Links.find((x) => x.id === 'xr-vmess-ws').link.slice(8)));
-assert.ok(v8VmJson.allowInsecure === '1' && !JSON.stringify(v8VmJson).includes('pcs'), 'VMess link must keep allowInsecure and must not invent a pcs field');
+assert.ok(v8VmJson.allowInsecure === '1' && v8VmJson.insecure === '1' && !JSON.stringify(v8VmJson).includes('pcs'), 'VMess link must carry both allowInsecure and insecure (v2rayN reads insecure, sing-box reads allowInsecure) and must not invent a pcs field');
 assert.ok(v8Links.find((x) => x.id === 'xr-trojan').link.includes('&allowInsecure=1'), 'Trojan link keeps allowInsecure (passed live, served via sing-box path)');
 // Under a CA certificate there is no pcs and no allowInsecure on VLESS links.
 const v8CaState = AC.defaultState();
@@ -616,5 +628,87 @@ assert.ok(/try \{ AetherCore\.readState\(\); \} catch/.test(wizardSrc), 'Wizard.
 assert.ok(/try \{ Rail\.render\(\); \} catch/.test(wizardSrc), 'Wizard.go must guard Rail.render so navigation is not blocked by a rail error');
 const v9Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v9Changelog.slice(v9Changelog.indexOf('## [Unreleased]'), v9Changelog.indexOf('## [1.4.4]')).includes('Wizard Navigation'), 'Unreleased section must record the v9 wizard-navigation fix');
+
+// 17. v10: short card descriptions, Naive prompt, VMess dual-key,
+// sing-box has no xhttp transport, Argo address = SNI (same as vx).
+// (a) The XHTTP-UDP card description is the original one-liner again:
+// the v7 paragraph ("...根本无人应答") stretched the card, and the
+// v10 first draft shortened it to a TCP line — both wrong. The original
+// line is restored verbatim. No card description may contain "无人应答".
+const cdnSrc = fs.readFileSync(path.join(ROOT, 'web/js/protocols/xray/cdn.js'), 'utf8');
+assert.ok(!cdnSrc.includes('无人应答'), 'No protocol card may say 无人应答');
+assert.equal(AC.getProto('xr-xhttp-udp').description, '基于 HTTP/3 QUIC 与 force-brutal 拥塞控制的 UDP XHTTP（服务端支持 DNAT 端口跳跃，部分客户端不一定支持跳跃）', 'XHTTP-UDP card description must be the original line');
+// Every card description must be a single line, not a paragraph: the
+// restored XHTTP-UDP original (75 chars) is the longest one in the
+// shipped UI, so the cap is 80 — it catches another v7-style paragraph
+// without failing on the one-liners already shipped.
+for (const p of AC.protocols) {
+  assert.ok(!p.description.includes('无人应答') && !p.description.includes('finalmask'), `${p.id} card description must not contain 无人应答 or finalmask`);
+  assert.ok(!p.description.includes('\n') && p.description.length <= 80, `${p.id} card description must be one short line, got ${p.description.length} chars`);
+}
+// (b) Naive: no duplicated hint. The registry description already says
+// it needs a real certificate, so ui.js must not append a second one.
+assert.ok(!uiSrc.includes('自签证书不可用，需真证书'), 'ui.js must not append a second Naive hint (the description already says it)');
+// (c) Clicking the locked Naive card under self-signed shows the exact
+// prompt Pan worded: go to TLS cert management, pick a real cert, come back.
+assert.ok(uiSrc.includes('搭载此协议需要先到TLS证书管理选真证书再回来勾选此协议。'), 'Naive lock toast must use Pan’s exact wording');
+// (d) VMess links carry BOTH keys: v2rayN-style parsers read `insecure`,
+// sing-box-style parsers read `allowInsecure`; writing only one leaves
+// the other family failing cert verification on a self-signed cert
+// (Throne XR-VMess-WS :2053 failed while the same node passed in Clash,
+// whose YAML carries skip-cert-verify, and SB-VMess-WS passed). No pcs
+// field is invented for VMess — none was verified to exist.
+for (const id of ['xr-vmess-ws', 'sb-vmess-ws']) {
+  const vm = JSON.parse(AC.base64Decode(v8Links.find((x) => x.id === id).link.slice(8)));
+  assert.ok(vm.allowInsecure === '1' && vm.insecure === '1', `${id} VMess link must carry both allowInsecure and insecure under self-signed`);
+  assert.ok(!('pcs' in vm), `${id} VMess link must not invent a pcs field`);
+}
+// (e) No sing-box subscription outbound may use transport type xhttp:
+// sing-box transports are only http/ws/quic/grpc/httpupgrade, and one
+// bad outbound rejects the whole config (SFW 1.14.8: "unknown transport
+// type: xhttp"). The three XHTTP nodes stay in the links and in Clash
+// (Throne Xray core and Mihomo both support xhttp).
+const v10SbAll = JSON.parse(AC.generators.singboxSub.generate(AC.state));
+assert.ok(!v10SbAll.outbounds.some((o) => o.transport && o.transport.type === 'xhttp'), 'Sing-box subscription must contain no xhttp transport');
+assert.ok(!v10SbAll.outbounds.some((o) => o.tag && (o.tag.includes('XR-XHTTP-TLS') || o.tag.includes('XR-XHTTP-UDP') || o.tag.includes('XR-XHTTP-Reality'))), 'No XHTTP node may appear in the sing-box subscription');
+assert.ok(AC.generators.clash.generate(AC.state).includes('network: xhttp'), 'Clash subscription must still include XHTTP (Mihomo supports it)');
+assert.ok(AC.generators.nodeLinks.generate(AC.state).some((x) => x.id === 'xr-xhttp-tls' && x.link.includes('type=xhttp')), 'Node links must still include XHTTP (Throne Xray core)');
+// (f) Argo: address and SNI/HOST are the same tunnel domain — exactly
+// like vx. A temp tunnel's domain is the random *.trycloudflare.com name
+// cloudflared itself generates (the edge cert is for that name, so the
+// client must dial it and send it as SNI); a fixed tunnel uses the
+// user's own domain. Nothing here was changed — this pins the behaviour.
+const argoState = AC.defaultState();
+argoState.serverIp = '198.51.100.42';
+argoState.features.argo.enabled = true;
+argoState.features.argo.type = 'temp';
+argoState.features.argo.targetProto = 'xr-vless-ws';
+argoState.selectedProtocols = ['xr-vless-ws'];
+const argoProto = AC.getProto('xr-vless-ws');
+assert.ok(AC.isArgoProto(argoProto, {}, argoState), 'VLESS-WS must be the Argo target in this state');
+assert.equal(AC.clientHostFor(argoProto, {}, argoState), AC.clientSniFor(argoProto, {}, argoState), 'Argo node address and SNI must be the same tunnel domain');
+argoState.features.argo.type = 'fixed';
+argoState.features.argo.domain = 'argo.example.com';
+assert.equal(AC.clientHostFor(argoProto, {}, argoState), 'argo.example.com', 'Fixed Argo node address must be the user domain');
+assert.equal(AC.clientSniFor(argoProto, {}, argoState), 'argo.example.com', 'Fixed Argo SNI must be the same user domain');
+// (g) XHTTP-UDP is UDP/H3 again — v7's TCP rewrite was a mistake and
+// is fully reverted: name, transport udp, H3 UDP tag, port hopping,
+// brutalUp field, H3 ALPN + finalmask in the inbound, fm= in the link,
+// H3 in Clash. The link keeps v8 pcs= (Xray v26 removed allowInsecure)
+// and the sing-box client stays excluded (no xhttp transport). Only
+// two deliberate differences from the pre-v7 original remain: the
+// inbound serverName falls back to www.cloudflare.com instead of being
+// dropped (v7 never-empty fix), and buildSingboxClient returns null.
+const udpProto = AC.getProto('xr-xhttp-udp');
+assert.equal(udpProto.name, 'VLESS+XHTTP+UDP/H3', 'XHTTP-UDP name must be back to VLESS+XHTTP+UDP/H3');
+assert.equal(udpProto.transport, 'udp', 'XHTTP-UDP transport must be udp again');
+assert.ok(udpProto.tags.some((t) => t[0] === 'quic' && t[1] === 'H3 UDP'), 'XHTTP-UDP must carry the H3 UDP tag again');
+assert.ok(udpProto.fields.some((f) => f.id === 'brutalUp'), 'XHTTP-UDP must have the Brutal uplink field again');
+assert.ok(AC.features.portHop.allocRanges(v7State).some((x) => x.id === 'xr-xhttp-udp' && x.port === 21443), 'XHTTP-UDP :21443 must be back in the port-hop allocation');
+const udpClash = AC.getProto('xr-xhttp-udp').buildClash({ port: 21443, uuid: AC.uuid(), path: '/xhttp-udp' }, v7State);
+assert.deepEqual(udpClash.alpn, ['h3'], 'XHTTP-UDP Clash entry must use alpn h3');
+const v10Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v10Changelog.slice(v10Changelog.indexOf('## [Unreleased]'), v10Changelog.indexOf('## [1.4.4]')).includes('Card Descriptions'), 'Unreleased section must record the v10 card/VMess/xhttp fix');
+assert.ok(v10Changelog.slice(v10Changelog.indexOf('## [Unreleased]'), v10Changelog.indexOf('## [1.4.4]')).includes('XHTTP-UDP Is UDP/H3 Again'), 'Unreleased section must record the v10 XHTTP-UDP revert');
 
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

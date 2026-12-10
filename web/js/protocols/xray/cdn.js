@@ -70,59 +70,72 @@
       };
     },
     buildSingboxClient: function(c, s) {
-      var useArgo = AC.isArgoProto(this, c, s);
-      var plainTcp = c.security === 'none' && !useArgo && !s.cdnIp;
-      var sni = AC.clientSniFor(this, c, s);
-      var label = useArgo ? AC.argoNodeName(this, c, s, 'XR-XHTTP') : AC.nodeLabel(s, 'XR-XHTTP-TLS');
-      if (plainTcp) {
-        return { tag: label, type: 'vless', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, flow: 'xtls-rprx-vision', tls: { enabled: false }, transport: { type: 'xhttp', path: c.path || '/xhttp', mode: c.mode || 'auto' } };
-      }
-      return { tag: label, type: 'vless', server: AC.clientHostFor(this, c, s), server_port: AC.clientPortFor(this, c, s), uuid: c.uuid, tls: { enabled: true, server_name: sni, insecure: !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign', alpn: ['h2'], utls: { enabled: true, fingerprint: 'chrome' } }, transport: { type: 'xhttp', path: c.path || '/xhttp', mode: c.mode || 'auto', headers: { Host: sni } } };
+      // sing-box has no xhttp transport in any version (its transports
+      // are http/ws/quic/grpc/httpupgrade only), so emitting one makes
+      // the whole subscription fail to load ("unknown transport type:
+      // xhttp"). XHTTP nodes stay in the links and Clash subscription
+      // (Throne's Xray core and Mihomo both support xhttp) and are
+      // simply absent from the sing-box JSON.
+      return null;
     }
   });
 
   AC.registerProto({
-    id: 'xr-xhttp-udp', name: 'VLESS+XHTTP+TCP/stream-one', core: 'xray', transport: 'tcp', icon: 'zap',
-    description: 'XHTTP stream-one 单流传输（TCP）。原 UDP/H3 形态已下线：Xray 的 XHTTP 入站只监听 TCP，服务端从来没有 QUIC/UDP 监听器，streamSettings 里的 finalmask 也不是 Xray 的有效字段、部署校验时直接被忽略，客户端按 H3/QUIC 去连 21443 根本无人应答。',
-    tags: [['cdn', 'XHTTP']],
-    supportsPortHop: false, supportsArgo: false, supportsCDN: false,
+    id: 'xr-xhttp-udp', name: 'VLESS+XHTTP+UDP/H3', core: 'xray', transport: 'udp', icon: 'zap',
+    description: '基于 HTTP/3 QUIC 与 force-brutal 拥塞控制的 UDP XHTTP（服务端支持 DNAT 端口跳跃，部分客户端不一定支持跳跃）',
+    tags: [['quic', 'H3 UDP'], ['cdn', 'XHTTP']],
+    supportsPortHop: true, supportsArgo: false, supportsCDN: false,
     needsCert: true, needsDomain: false, defaultPort: 21443,
     fields: [
       { id: 'port', label: '监听端口 (UDP)', type: 'number', default: 21443 },
       { id: 'uuid', label: 'UUID', type: 'text', gen: 'uuid' },
       { id: 'path', label: 'XHTTP 路径', type: 'text', default: '/xhttp-udp' },
+      { id: 'brutalUp', label: 'Brutal 上行速率', type: 'text', default: '100 mbps' },
       { id: 'sni', label: '域名 / SNI', type: 'text', default: '' }
     ],
     buildInbound: function(c, s) {
+      var brutal = c.brutalUp || '100 mbps';
       return {
         tag: 'xr-xhttp-udp', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
         settings: { clients: [{ id: c.uuid }], decryption: s.mlkem768 ? '__XR_VLESS_DEC__' : 'none' },
-        streamSettings: AC.xrayTlsStream('xhttp', { path: c.path || '/xhttp-udp', mode: 'stream-one' }, true, c.sni || AC.certDomain(s)),
-        sniffing: { enabled: true, destOverride: ['http', 'tls'] }
+        streamSettings: {
+          network: 'xhttp',
+          security: 'tls',
+          tlsSettings: {
+            serverName: c.sni || AC.certDomain(s) || 'www.cloudflare.com',
+            alpn: ['h3'],
+            certificates: [{ certificateFile: '/etc/aethercore/certs/cert.pem', keyFile: '/etc/aethercore/certs/key.pem' }]
+          },
+          xhttpSettings: { path: c.path || '/xhttp-udp', mode: 'stream-one' },
+          finalmask: { quicParams: { congestion: 'force-brutal', brutalUp: brutal } }
+        },
+        sniffing: { enabled: true, destOverride: ['http', 'tls', 'quic'] }
       };
     },
     buildLink: function(c, s) {
       var sni = c.sni || AC.certDomain(s) || 'www.cloudflare.com';
-      // See xr-xhttp-tls: Xray-core v26 dropped allowInsecure; self-signed
-      // trust is pinned with the cert SHA-256 fingerprint (pcs).
+      // Xray-core v26 dropped allowInsecure; self-signed trust is pinned
+      // with the cert SHA-256 fingerprint (pcs).
       var pcs = s.features.cert.type === 'selfsign' ? '&pcs=__CERT_SHA256__' : '';
+      var fm = encodeURIComponent(JSON.stringify({ quicParams: { congestion: 'force-brutal', brutalUp: c.brutalUp || '100 mbps' } }));
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
         '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&security=tls&sni=' + encodeURIComponent(sni) +
-        '&fp=chrome&alpn=h2&type=xhttp&path=' + encodeURIComponent(c.path || '/xhttp-udp') + '&mode=stream-one' +
+        '&fp=chrome&alpn=h3&type=xhttp&path=' + encodeURIComponent(c.path || '/xhttp-udp') + '&mode=stream-one&fm=' + fm +
         pcs + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-UDP'));
     },
     buildClash: function(c, s) {
       var sni = c.sni || AC.certDomain(s) || 'www.cloudflare.com';
       return {
         name: AC.nodeLabel(s, 'XR-XHTTP-UDP'), type: 'vless', server: AC.directHost(s), port: Number(c.port),
-        uuid: c.uuid, tls: true, udp: true, servername: sni, 'client-fingerprint': 'chrome', alpn: ['h2'],
+        uuid: c.uuid, tls: true, udp: true, servername: sni, 'client-fingerprint': 'chrome', alpn: ['h3'],
         'skip-cert-verify': s.features.cert.type === 'selfsign',
         network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp-udp', host: sni, mode: 'stream-one' }
       };
     },
     buildSingboxClient: function(c, s) {
-      var sni = c.sni || AC.certDomain(s) || 'www.cloudflare.com';
-      return { tag: AC.nodeLabel(s, 'XR-XHTTP-UDP'), type: 'vless', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, tls: { enabled: true, server_name: sni, insecure: s.features.cert.type === 'selfsign', alpn: ['h2'], utls: { enabled: true, fingerprint: 'chrome' } }, transport: { type: 'xhttp', path: c.path || '/xhttp-udp', mode: 'stream-one' } };
+      // See xr-xhttp-tls above: sing-box has no xhttp transport, so
+      // this node must not appear in the sing-box subscription at all.
+      return null;
     }
   });
 
@@ -228,7 +241,7 @@
     buildLink: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
       var allowInsecure = (!AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign') ? '1' : '';
-      return 'vmess://' + AC.base64Encode(JSON.stringify({ v: '2', ps: AC.argoNodeName(this, c, s, 'XR-VMess-WS'), add: AC.clientHostFor(this, c, s), port: String(AC.clientPortFor(this, c, s)), id: c.uuid, aid: '0', scy: 'auto', net: 'ws', type: 'none', host: sni, path: c.path || '/vmws', tls: 'tls', sni: sni, allowInsecure: allowInsecure }));
+      return 'vmess://' + AC.base64Encode(JSON.stringify({ v: '2', ps: AC.argoNodeName(this, c, s, 'XR-VMess-WS'), add: AC.clientHostFor(this, c, s), port: String(AC.clientPortFor(this, c, s)), id: c.uuid, aid: '0', scy: 'auto', net: 'ws', type: 'none', host: sni, path: c.path || '/vmws', tls: 'tls', sni: sni, allowInsecure: allowInsecure, insecure: allowInsecure }));
     },
     buildClash: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
