@@ -4,8 +4,13 @@
    AetherCore — App Entrypoint
    ====================================================== */
 document.addEventListener('DOMContentLoaded', function() {
-  Theme.init();
-  UI.syncFormFromState();
+  // A render error during init must never kill navigation: if the form
+  // sync throws, the buttons below still get their listeners, so the
+  // wizard stays usable and the error surfaces in the console instead
+  // of freezing the whole page on step 1 (v8's bare `AC` reference in
+  // ui.js did exactly that — ReferenceError before any binding ran).
+  try { Theme.init(); } catch (e) { if (typeof console !== 'undefined') console.error('[AetherCore] theme init failed:', e); }
+  try { UI.syncFormFromState(); } catch (e) { if (typeof console !== 'undefined') console.error('[AetherCore] form sync failed:', e); }
 
   document.getElementById('btn-theme-toggle').addEventListener('click', Theme.toggle);
 

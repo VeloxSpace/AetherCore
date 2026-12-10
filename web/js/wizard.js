@@ -9,7 +9,9 @@ var Wizard = (function() {
   function go(step) {
     if (step < 1 || step > totalSteps) return;
     var fromStep = AetherCore.state.step;
-    AetherCore.readState();
+    // Never let a state-read or rail-render error freeze navigation:
+    // the step switch below must still happen.
+    try { AetherCore.readState(); } catch (e) { if (typeof console !== 'undefined') console.error('[AetherCore] readState failed:', e); }
     if (step > 2 && AetherCore.state.selectedProtocols.length === 0) {
       AetherCore.toast('请至少选择一个协议', true);
       return;
@@ -17,7 +19,7 @@ var Wizard = (function() {
     if (step === 5 || (step === 4 && fromStep < 4)) {
       var diag = AetherCore.validate(AetherCore.state);
       if (diag.errors.length > 0) {
-        Rail.render();
+        try { Rail.render(); } catch (e) { if (typeof console !== 'undefined') console.error('[AetherCore] rail render failed:', e); }
         AetherCore.toast('请先修正：' + diag.errors[0], true);
         return;
       }
@@ -36,7 +38,7 @@ var Wizard = (function() {
 
     if (step === 4) UI.renderConfigPanels();
     if (step === 5) generateAllOutputs();
-    Rail.render();
+    try { Rail.render(); } catch (e) { if (typeof console !== 'undefined') console.error('[AetherCore] rail render failed:', e); }
 
     document.getElementById('nav-step-info').textContent = '步骤 ' + step + ' / ' + totalSteps;
     document.getElementById('btn-prev').classList.toggle('hidden', step === 1);

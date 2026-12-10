@@ -593,4 +593,28 @@ assert.equal(AC.hasRealCert(v8Manual), false, 'hasRealCert must be false for man
 const v8Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v8Changelog.slice(v8Changelog.indexOf('## [Unreleased]'), v8Changelog.indexOf('## [1.4.4]')).includes('Certificate Fingerprint (`pcs=`)'), 'Unreleased section must record the v8 pcs / ALPN / Naive fix');
 
+// 16. Wizard navigation must never die on a ReferenceError (live Pages bug, v9).
+// v8's ui.js used a bare `AC.hasRealCert(...)` inside renderGrid, but `AC` is
+// only a local variable inside each IIFE — it is not a global. The first
+// render (UI.syncFormFromState() inside the DOMContentLoaded handler) threw
+// `ReferenceError: AC is not defined` before any click listener was bound,
+// so Next / top nav / Generate / theme toggle were all dead on step 1 with
+// no error shown. Files without their own `var AC = root.AetherCore` binding
+// must never reference bare `AC.`; the Naive lock uses AetherCore.hasRealCert.
+for (const rel of ['web/js/ui.js', 'web/js/wizard.js', 'web/js/app.js', 'web/js/rail.js', 'web/js/theme.js']) {
+  const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  assert.ok(!src.includes('var AC = root.AetherCore'), `${rel} must not gain its own AC binding`);
+  assert.ok(!/\bAC\./.test(src), `${rel} must not reference bare AC. (AC is not a global)`);
+}
+const uiSrc = fs.readFileSync(path.join(ROOT, 'web/js/ui.js'), 'utf8');
+assert.ok(uiSrc.includes('AetherCore.hasRealCert(AetherCore.state)'), 'Naive lock must call AetherCore.hasRealCert, not bare AC');
+const appSrc = fs.readFileSync(path.join(ROOT, 'web/js/app.js'), 'utf8');
+assert.ok(/try \{ Theme\.init\(\); \} catch/.test(appSrc), 'app init must guard Theme.init so a theme error cannot kill navigation');
+assert.ok(/try \{ UI\.syncFormFromState\(\); \} catch/.test(appSrc), 'app init must guard UI.syncFormFromState so a render error cannot leave the buttons unbound');
+const wizardSrc = fs.readFileSync(path.join(ROOT, 'web/js/wizard.js'), 'utf8');
+assert.ok(/try \{ AetherCore\.readState\(\); \} catch/.test(wizardSrc), 'Wizard.go must guard readState so navigation is not blocked by a state error');
+assert.ok(/try \{ Rail\.render\(\); \} catch/.test(wizardSrc), 'Wizard.go must guard Rail.render so navigation is not blocked by a rail error');
+const v9Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v9Changelog.slice(v9Changelog.indexOf('## [Unreleased]'), v9Changelog.indexOf('## [1.4.4]')).includes('Wizard Navigation'), 'Unreleased section must record the v9 wizard-navigation fix');
+
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

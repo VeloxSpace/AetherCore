@@ -166,7 +166,7 @@ var UI = (function() {
       // Naive cannot run under self-signed (no CA-trusted cert): lock
       // the card so it cannot be picked; a locked card that is already
       // selected can still be clicked to remove it.
-      var naiveLocked = p.id === 'sb-naive' && !AC.hasRealCert(AetherCore.state);
+      var naiveLocked = p.id === 'sb-naive' && !AetherCore.hasRealCert(AetherCore.state);
       var card = document.createElement('div');
       card.className = 'proto-card' + (selected ? ' selected' : '') + (naiveLocked ? ' locked' : '');
       var tagsHtml = (p.tags || []).map(function(t) {
