@@ -29,6 +29,10 @@
   AC.validate = function(state) {
     var errors = [];
     var warnings = [];
+    // Protocol-port conflicts are fixable only in Step 4 (the port inputs
+    // live in renderConfigPanels), so callers that gate Step 4 entry need
+    // them listed separately — see Wizard.go (v12).
+    var portConflicts = [];
     var s = state || AC.state;
 
     if (s.serverIp && !isValidIp(s.serverIp)) {
@@ -44,7 +48,7 @@
 
     if (!s.selectedProtocols || s.selectedProtocols.length === 0) {
       errors.push('请至少选择一个代理协议。');
-      return { errors: errors, warnings: warnings };
+      return { errors: errors, warnings: warnings, portConflicts: portConflicts };
     }
 
     if (s.features.sub.enabled) {
@@ -69,7 +73,9 @@
       }
       var protoKey = (p.transport || 'tcp') + ':' + port;
       if (portMap[protoKey]) {
-        errors.push('端口冲突：' + p.name + ' 与 ' + portMap[protoKey] + ' 均占用了 ' + protoKey + '。');
+        var conflict = '端口冲突：' + p.name + ' 与 ' + portMap[protoKey] + ' 均占用了 ' + protoKey + '。';
+        errors.push(conflict);
+        portConflicts.push(conflict);
       } else {
         portMap[protoKey] = p.name;
       }
@@ -208,6 +214,6 @@
       }
     }
 
-    return { errors: errors, warnings: warnings };
+    return { errors: errors, warnings: warnings, portConflicts: portConflicts };
   };
 })(typeof window !== 'undefined' ? window : global);

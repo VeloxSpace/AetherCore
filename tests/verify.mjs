@@ -779,4 +779,38 @@ const v10Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v10Changelog.slice(v10Changelog.indexOf('## [Unreleased]'), v10Changelog.indexOf('## [1.4.4]')).includes('Card Descriptions'), 'Unreleased section must record the v10 card/VMess/xhttp fix');
 assert.ok(v10Changelog.slice(v10Changelog.indexOf('## [Unreleased]'), v10Changelog.indexOf('## [1.4.4]')).includes('XHTTP-UDP Is UDP/H3 Again'), 'Unreleased section must record the v10 XHTTP-UDP revert');
 
+// 18. v12: port-conflict deadlock — entering Step 4 used to run the full
+// validation, and a protocol-port conflict blocked it, but the port inputs
+// only exist in Step 4 (renderConfigPanels), so the conflict could never
+// be fixed: the exact case was VLESS+XHTTP+TCP and VLESS+TCP+Reality both
+// on tcp:443 (CDN preset puts XHTTP-TLS on 443; Reality defaults to 443).
+// The conflict must still be a hard error at Step 5 / generation, but it
+// must not block entering Step 4. Only protocol-port conflicts are
+// deferred — subscription-port and sslip/ACME :80 conflicts are fixable
+// in Steps 1–3, so they still block Step 4 entry.
+const v12State = AC.defaultState();
+v12State.serverIp = '203.0.113.10';
+v12State.selectedProtocols = ['xr-vless-reality', 'xr-xhttp-tls'];
+v12State.protoConfig = { 'xr-vless-reality': { port: 443 }, 'xr-xhttp-tls': { port: 443 } };
+const v12Diag = AC.validate(v12State);
+assert.equal(v12Diag.portConflicts.length, 1, 'tcp:443 conflict must be listed separately as a port conflict');
+assert.ok(v12Diag.errors.some((e) => e.includes('端口冲突')), 'tcp:443 conflict must still be a hard error');
+assert.equal(v12Diag.errors.filter((e) => v12Diag.portConflicts.indexOf(e) < 0).length, 0, 'The conflict must be the only error, so the Step 4 gate lets it through');
+// A conflict plus another error still blocks Step 4 entry: Naive under
+// self-signed is not a port conflict, so it stays in the blocking set.
+const v12State2 = AC.defaultState();
+v12State2.serverIp = '203.0.113.10';
+v12State2.selectedProtocols = ['xr-vless-reality', 'xr-xhttp-tls', 'sb-naive'];
+v12State2.protoConfig = { 'xr-vless-reality': { port: 443 }, 'xr-xhttp-tls': { port: 443 } };
+const v12Diag2 = AC.validate(v12State2);
+assert.equal(v12Diag2.portConflicts.length, 1, 'Conflict + Naive must still list exactly one port conflict');
+assert.ok(v12Diag2.errors.filter((e) => v12Diag2.portConflicts.indexOf(e) < 0).length > 0, 'Conflict + Naive must still have a non-port error blocking Step 4 entry');
+const v12WizardSrc = fs.readFileSync(path.join(ROOT, 'web/js/wizard.js'), 'utf8');
+assert.ok(v12WizardSrc.includes('diag.portConflicts'), 'Wizard.go Step 4 gate must exempt port conflicts via diag.portConflicts');
+assert.ok(v12WizardSrc.includes('端口冲突到第 4 步改'), 'Entering Step 4 with a conflict must warn where to fix it');
+assert.ok(/blocking = \(step === 4\)/.test(v12WizardSrc), 'Step 4 gate must filter errors; Step 5 must still use the full error list');
+assert.ok(v12WizardSrc.includes('请先修正配置错误'), 'Step 5 generation must still hard-block on any error, including port conflicts');
+const v12Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changelog.indexOf('## [1.4.4]')).includes('Port-Conflict Deadlock'), 'Unreleased section must record the v12 port-conflict deadlock fix');
+
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

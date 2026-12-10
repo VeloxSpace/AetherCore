@@ -18,10 +18,20 @@ var Wizard = (function() {
     }
     if (step === 5 || (step === 4 && fromStep < 4)) {
       var diag = AetherCore.validate(AetherCore.state);
-      if (diag.errors.length > 0) {
+      // v12: a protocol-port conflict is only fixable in Step 4 (the port
+      // inputs live in renderConfigPanels), so it must not block entering
+      // Step 4 — that was a deadlock: the gate demanded the fix before
+      // the page that lets you fix it. It stays a hard error at Step 5.
+      var blocking = (step === 4)
+        ? diag.errors.filter(function(e) { return (diag.portConflicts || []).indexOf(e) < 0; })
+        : diag.errors;
+      if (blocking.length > 0) {
         try { Rail.render(); } catch (e) { if (typeof console !== 'undefined') console.error('[AetherCore] rail render failed:', e); }
-        AetherCore.toast('请先修正：' + diag.errors[0], true);
+        AetherCore.toast('请先修正：' + blocking[0], true);
         return;
+      }
+      if (step === 4 && diag.portConflicts && diag.portConflicts.length > 0) {
+        AetherCore.toast('端口冲突到第 4 步改：' + diag.portConflicts[0]);
       }
     }
 
