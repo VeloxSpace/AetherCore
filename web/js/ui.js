@@ -263,15 +263,20 @@ var UI = (function() {
       }
       var hopHtml = extraNotes.length > 0 ? '<div class="cfg-note">' + AetherCore.escapeHtml(extraNotes.join('\n')).replace(/\n/g, '<br>') + '</div>' : '';
 
-      // v14: show the effective connection address and SNI read-only —
-      // the Step-1 CDN / domain values change what the client dials,
-      // but the card only showed the listen port and the (usually empty)
-      // per-protocol SNI field. SNI is shown only for protocols that
-      // have an SNI field; non-TLS protocols get the address only.
-      // The host is tagged with its source (CDN preferred IP/domain)
-      // so it can never be mistaken for the VPS IP, and the VPS IP and
-      // the listen port are shown alongside whenever they differ from
-      // the address the client dials.
+      // v18: the direct form showed only the connection address and
+      // SNI — the VPS IP and listen port were appended only when they
+      // differed from what the client dials, which for a direct node
+      // they never do (host IS the VPS IP, listen port IS the client
+      // port), so the direct card came out with two items while the
+      // Argo card had four. Both are now always shown as their own
+      // items when set. The SNI also leaked the literal
+      // __ARGO_DOMAIN__ placeholder for an Argo tunnel with no fixed
+      // domain — a placeholder is never displayed: a temp tunnel
+      // shows "Argo 隧道域名（部署后分配）", a fixed tunnel with no
+      // domain yet shows "Argo 固定隧道域名（未填写）", and a fixed
+      // tunnel with a domain shows that domain. (The placeholder
+      // itself stays in the registry helpers, which the generators
+      // substitute at deploy time.)
       var connHost = AetherCore.clientHostFor(p, cfg, AetherCore.state);
       var connPort = AetherCore.clientPortFor(p, cfg, AetherCore.state);
       var connLine = '连接地址：' + (connHost.indexOf('__') === 0 ? '—' : connHost + ':' + connPort);
@@ -280,11 +285,15 @@ var UI = (function() {
         connLine += (/^[\d.]+$/.test(connHost) || connHost.indexOf(':') >= 0) ? '（优选 IP）' : '（优选域名）';
       }
       if ((p.fields || []).some(function(f) { return f.id === 'sni'; })) {
-        connLine += ' · SNI：' + AetherCore.clientSniFor(p, cfg, AetherCore.state);
+        var sniVal = AetherCore.clientSniFor(p, cfg, AetherCore.state);
+        if (sniVal === '__ARGO_DOMAIN__') {
+          sniVal = st.features.argo.type === 'fixed' ? 'Argo 固定隧道域名（未填写）' : 'Argo 隧道域名（部署后分配）';
+        }
+        connLine += ' · SNI：' + sniVal;
       }
-      if (st.serverIp && st.serverIp !== connHost) connLine += ' · VPS IP：' + st.serverIp;
+      if (st.serverIp) connLine += ' · VPS IP：' + st.serverIp;
       var listenPort = Number((cfg && cfg.port) || (p && p.defaultPort) || 0);
-      if (listenPort && listenPort !== Number(connPort)) connLine += ' · 监听端口：' + listenPort;
+      if (listenPort) connLine += ' · 监听端口：' + listenPort;
 
       card.innerHTML =
         '<div class="cfg-hd"><div class="cfg-hd-left">' + AetherCore.icon(p.icon || 'layers') + '<span>' + p.name + '</span></div>' +

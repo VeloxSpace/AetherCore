@@ -41,45 +41,59 @@
     importCommand: function(cmdStr) {
       if (!cmdStr || !cmdStr.trim()) return { ok: false, error: '请输入要导入的命令' };
       var raw = cmdStr.trim();
+      // v18: an import must never rebuild the whole state from
+      // defaults — the page fields already filled in are the truth
+      // until the pasted text says otherwise. Sync them into
+      // AC.state first (no-op under node: readState returns the
+      // state when there is no document), then merge into it.
+      if (AC.readState) AC.readState();
 
       var m = /AC_CFG=['"]?([A-Za-z0-9\-_]+=*)['"]?/.exec(raw);
       if (m) {
         try {
           var data = decodePayload(m[1]);
-          var next = AC.defaultState();
-          next.serverIp = data.ip || '';
-          next.domain = data.dom || '';
-          next.cdnIp = data.cdn || '';
-          next.nodePrefix = data.pfx || 'Aether';
-          next.xrayVersion = data.xv || 'latest';
-          next.singboxVersion = data.sv || 'latest';
-          next.ipMode = data.im || 'auto';
-          next.bbr = data.bbr !== 0;
-          next.firewall = data.fw !== 0;
-          next.swapGuard = data.sw !== 0;
-          next.mlkem768 = !!data.pq;
-          next.selectedProtocols = Array.isArray(data.ps) ? data.ps : [];
-          next.protoConfig = data.pc || {};
+          // v18: merge into the live state, not a fresh default.
+          // The Step-1 fields already filled on the page win: a
+          // payload value is applied only when the page field is
+          // still empty / at its default, so an AC_CFG pasted after
+          // filling the form keeps the VPS IP, domain, CDN value,
+          // prefix, kernel versions and IP mode, and only fills
+          // the ones left blank. Everything the payload carries
+          // beyond those fields (protocol list, per-protocol
+          // config, feature switches) is restored as before.
+          var s = AC.state;
+          if (data.ip && !s.serverIp) s.serverIp = data.ip;
+          if (data.dom && !s.domain) s.domain = data.dom;
+          if (data.cdn && !s.cdnIp) s.cdnIp = data.cdn;
+          if (data.pfx && s.nodePrefix === 'Aether') s.nodePrefix = data.pfx;
+          if (data.xv && s.xrayVersion === 'latest') s.xrayVersion = data.xv;
+          if (data.sv && s.singboxVersion === 'latest') s.singboxVersion = data.sv;
+          if (data.im && s.ipMode === 'auto') s.ipMode = data.im;
+          if (data.bbr !== undefined) s.bbr = data.bbr !== 0;
+          if (data.fw !== undefined) s.firewall = data.fw !== 0;
+          if (data.sw !== undefined) s.swapGuard = data.sw !== 0;
+          if (data.pq !== undefined) s.mlkem768 = !!data.pq;
+          if (Array.isArray(data.ps)) s.selectedProtocols = data.ps.slice();
+          if (data.pc) s.protoConfig = Object.assign({}, s.protoConfig, data.pc);
           if (data.f) {
-            Object.assign(next.features.warp, data.f.warp || {});
-            Object.assign(next.features.argo, data.f.argo || {});
-            Object.assign(next.features.portHop, data.f.portHop || {});
-            Object.assign(next.features.cert, data.f.cert || {});
-            Object.assign(next.features.sub, data.f.sub || {});
+            Object.assign(s.features.warp, data.f.warp || {});
+            Object.assign(s.features.argo, data.f.argo || {});
+            Object.assign(s.features.portHop, data.f.portHop || {});
+            Object.assign(s.features.cert, data.f.cert || {});
+            Object.assign(s.features.sub, data.f.sub || {});
           }
-          if (next.features.argo.enabled && !next.features.argo.targetProto) {
-            var acCands = (next.selectedProtocols || []).map(function(id) { return AC.getProto(id); }).filter(function(p) {
-              return p && p.supportsArgo && !(next.features.argo.type === 'temp' && p.argoFixedOnly);
+          if (s.features.argo.enabled && !s.features.argo.targetProto) {
+            var acCands = (s.selectedProtocols || []).map(function(id) { return AC.getProto(id); }).filter(function(p) {
+              return p && p.supportsArgo && !(s.features.argo.type === 'temp' && p.argoFixedOnly);
             });
             var acPick = acCands.find(function(p) {
-              return Number((next.protoConfig[p.id] && next.protoConfig[p.id].port) || p.defaultPort) === Number(next.features.argo.port);
+              return Number((s.protoConfig[p.id] && s.protoConfig[p.id].port) || p.defaultPort) === Number(s.features.argo.port);
             }) || acCands[0];
             if (acPick) {
-              next.features.argo.targetProto = acPick.id;
-              next.features.argo.port = Number((next.protoConfig[acPick.id] && next.protoConfig[acPick.id].port) || acPick.defaultPort);
+              s.features.argo.targetProto = acPick.id;
+              s.features.argo.port = Number((s.protoConfig[acPick.id] && s.protoConfig[acPick.id].port) || acPick.defaultPort);
             }
           }
-          AC.state = next;
           return { ok: true, source: 'AetherCore AC_CFG' };
         } catch (e) {
           return { ok: false, error: 'AC_CFG 解析失败：' + e.message };
@@ -143,46 +157,67 @@
         return { ok: false, error: '未识别到有效的 AC_CFG 或 AC_PROTOS 环境变量参数' };
       }
 
-      var s = AC.defaultState();
+      // v18: an AC_PROTOS import restores the protocol list only —
+      // it must not wipe the Step-1 fields already filled in (VPS
+      // IP, domain, CDN, prefix, kernel versions, IP mode, switches)
+      // or the per-protocol config of untouched nodes. The old code
+      // built a fresh defaultState() here, so pasting AC_PROTOS to
+      // restore protocols reset everything else to defaults. Start
+      // from the live state instead; only the keys the pasted text
+      // actually carries are overwritten, and per-protocol config
+      // merges so a re-imported node's port changes but its other
+      // fields (e.g. the Vision档) survive. An explicit "off" now
+      // switches its feature off instead of relying on the fresh
+      // default being off.
+      var s = AC.state;
       if (foundProtos.length > 0) s.selectedProtocols = foundProtos;
-      s.protoConfig = pCfg;
+      Object.keys(pCfg).forEach(function(pid) {
+        s.protoConfig[pid] = Object.assign({}, s.protoConfig[pid] || {}, pCfg[pid]);
+      });
       if (kv.AC_IP) s.serverIp = kv.AC_IP;
       if (kv.AC_DOMAIN) s.domain = kv.AC_DOMAIN;
       if (kv.AC_CDN) s.cdnIp = kv.AC_CDN;
       if (kv.AC_PREFIX) s.nodePrefix = kv.AC_PREFIX;
-      if (kv.AC_WARP && kv.AC_WARP !== 'off') {
-        s.features.warp.enabled = true;
-        s.features.warp.mode = kv.AC_WARP;
+      if (kv.AC_WARP) {
+        if (kv.AC_WARP === 'off') {
+          s.features.warp.enabled = false;
+        } else {
+          s.features.warp.enabled = true;
+          s.features.warp.mode = kv.AC_WARP;
+        }
       }
       if (kv.AC_HOP) {
         s.features.portHop.enabled = true;
         s.features.portHop.range = kv.AC_HOP.replace(':', '-');
       }
-      if (kv.AC_ARGO && kv.AC_ARGO !== 'off') {
-        s.features.argo.enabled = true;
-        s.features.argo.type = kv.AC_ARGO === 'fixed' ? 'fixed' : 'temp';
-        if (kv.AC_ARGO_TOKEN) s.features.argo.token = kv.AC_ARGO_TOKEN;
-        if (kv.AC_ARGO_DOMAIN) s.features.argo.domain = kv.AC_ARGO_DOMAIN;
-        if (kv.AC_ARGO_PORT && parseInt(kv.AC_ARGO_PORT, 10) > 0) s.features.argo.port = parseInt(kv.AC_ARGO_PORT, 10);
-        var envCands = (s.selectedProtocols || []).map(function(id) { return AC.getProto(id); }).filter(function(p) {
-          return p && p.supportsArgo && !(s.features.argo.type === 'temp' && p.argoFixedOnly);
-        });
-        var envPick = (kv.AC_ARGO_PROTO && envCands.find(function(p) { return p.id === kv.AC_ARGO_PROTO; })) ||
-          (kv.AC_ARGO_PORT && envCands.find(function(p) { return Number((s.protoConfig[p.id] && s.protoConfig[p.id].port) || p.defaultPort) === parseInt(kv.AC_ARGO_PORT, 10); })) ||
-          envCands.find(function(p) { return !p.argoFixedOnly; }) ||
-          envCands[0];
-        if (envPick) {
-          s.features.argo.targetProto = envPick.id;
-          s.features.argo.port = Number((s.protoConfig[envPick.id] && s.protoConfig[envPick.id].port) || envPick.defaultPort);
+      if (kv.AC_ARGO) {
+        if (kv.AC_ARGO === 'off') {
+          s.features.argo.enabled = false;
         } else {
-          s.features.argo.targetProto = '';
+          s.features.argo.enabled = true;
+          s.features.argo.type = kv.AC_ARGO === 'fixed' ? 'fixed' : 'temp';
+          if (kv.AC_ARGO_TOKEN) s.features.argo.token = kv.AC_ARGO_TOKEN;
+          if (kv.AC_ARGO_DOMAIN) s.features.argo.domain = kv.AC_ARGO_DOMAIN;
+          if (kv.AC_ARGO_PORT && parseInt(kv.AC_ARGO_PORT, 10) > 0) s.features.argo.port = parseInt(kv.AC_ARGO_PORT, 10);
+          var envCands = (s.selectedProtocols || []).map(function(id) { return AC.getProto(id); }).filter(function(p) {
+            return p && p.supportsArgo && !(s.features.argo.type === 'temp' && p.argoFixedOnly);
+          });
+          var envPick = (kv.AC_ARGO_PROTO && envCands.find(function(p) { return p.id === kv.AC_ARGO_PROTO; })) ||
+            (kv.AC_ARGO_PORT && envCands.find(function(p) { return Number((s.protoConfig[p.id] && s.protoConfig[p.id].port) || p.defaultPort) === parseInt(kv.AC_ARGO_PORT, 10); })) ||
+            envCands.find(function(p) { return !p.argoFixedOnly; }) ||
+            envCands[0];
+          if (envPick) {
+            s.features.argo.targetProto = envPick.id;
+            s.features.argo.port = Number((s.protoConfig[envPick.id] && s.protoConfig[envPick.id].port) || envPick.defaultPort);
+          } else {
+            s.features.argo.targetProto = '';
+          }
         }
       }
       if (kv.AC_SUB) {
         s.features.sub.enabled = kv.AC_SUB !== 'off';
         if (parseInt(kv.AC_SUB, 10) > 0) s.features.sub.port = parseInt(kv.AC_SUB, 10);
       }
-      AC.state = s;
       return { ok: true, source: 'AetherCore 环境变量' };
     }
   };

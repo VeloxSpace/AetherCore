@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
+import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -827,8 +828,8 @@ assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changel
 // calibre was inconsistent. Entering Step 4 now never blocks.
 const v13Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v13Index.includes('?v=1.5.6'), 'No asset may still reference the stale ?v=1.5.6 cache-buster');
-assert.ok(v13Index.includes('js/wizard.js?v=1.5.11'), 'wizard.js must be referenced with the bumped ?v=1.5.11 cache-buster');
-assert.ok(v13Index.includes('js/validator.js?v=1.5.11'), 'validator.js must be referenced with the bumped ?v=1.5.11 cache-buster');
+assert.ok(v13Index.includes('js/wizard.js?v=1.5.12'), 'wizard.js must be referenced with the bumped ?v=1.5.12 cache-buster');
+assert.ok(v13Index.includes('js/validator.js?v=1.5.12'), 'validator.js must be referenced with the bumped ?v=1.5.12 cache-buster');
 const v13AcmeState = AC.defaultState();
 v13AcmeState.serverIp = '203.0.113.10';
 v13AcmeState.selectedProtocols = ['xr-vless-reality'];
@@ -972,12 +973,12 @@ assert.ok(v14UiSrc.includes("connLine += ' · 监听端口：' + listenPort"), '
 // Cache-buster: every script change moves it; nothing may still point
 // at the v13 version.
 assert.ok(!v14Index.includes('?v=1.5.8'), 'No asset may still reference the stale ?v=1.5.8 cache-buster');
-assert.ok(v14Index.includes('js/wizard.js?v=1.5.11'), 'wizard.js must be referenced with the bumped ?v=1.5.11 cache-buster');
-assert.ok(v14Index.includes('js/validator.js?v=1.5.11'), 'validator.js must be referenced with the bumped ?v=1.5.11 cache-buster');
-assert.ok(v14Index.includes('js/theme.js?v=1.5.11'), 'theme.js must be referenced with the bumped ?v=1.5.11 cache-buster');
-assert.ok(v14Index.includes('js/rail.js?v=1.5.11'), 'rail.js must be referenced with the bumped ?v=1.5.11 cache-buster');
-assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.11'), 'cmdline.js must be referenced with the bumped ?v=1.5.11 cache-buster');
-assert.ok(v14Index.includes('js/ui.js?v=1.5.11'), 'ui.js must be referenced with the bumped ?v=1.5.11 cache-buster');
+assert.ok(v14Index.includes('js/wizard.js?v=1.5.12'), 'wizard.js must be referenced with the bumped ?v=1.5.12 cache-buster');
+assert.ok(v14Index.includes('js/validator.js?v=1.5.12'), 'validator.js must be referenced with the bumped ?v=1.5.12 cache-buster');
+assert.ok(v14Index.includes('js/theme.js?v=1.5.12'), 'theme.js must be referenced with the bumped ?v=1.5.12 cache-buster');
+assert.ok(v14Index.includes('js/rail.js?v=1.5.12'), 'rail.js must be referenced with the bumped ?v=1.5.12 cache-buster');
+assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.12'), 'cmdline.js must be referenced with the bumped ?v=1.5.12 cache-buster');
+assert.ok(v14Index.includes('js/ui.js?v=1.5.12'), 'ui.js must be referenced with the bumped ?v=1.5.12 cache-buster');
 const v14Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v14Changelog.slice(v14Changelog.indexOf('## [Unreleased]'), v14Changelog.indexOf('## [1.4.4]')).includes('Step-1 Validation Blocks Next (v14)'), 'Unreleased section must record the v14 Step-1 fix');
 
@@ -1097,7 +1098,7 @@ for (const id of ['xr-xhttp-tls', 'xr-vless-ws', 'xr-vless-grpc', 'xr-vmess-ws',
 }
 const v15Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v15Index.includes('?v=1.5.9'), 'No asset may still reference the stale ?v=1.5.9 cache-buster');
-assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.11'), 'registry.js must be referenced with the bumped ?v=1.5.11 cache-buster');
+assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.12'), 'registry.js must be referenced with the bumped ?v=1.5.12 cache-buster');
 const v15Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v15Changelog.slice(v15Changelog.indexOf('## [Unreleased]'), v15Changelog.indexOf('## [1.4.4]')).includes('CDN Preferred IP Only Lands on Argo (v15)'), 'Unreleased section must record the v15 CDN/Argo fix');
 
@@ -1129,7 +1130,7 @@ const v16HopSh = AC.features.portHop.generate(v16Hop);
 assert.ok(!v16HopSh.includes('50000'), 'Generated DNAT script must not reference the old 50000 end');
 const v16Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v16Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v16Index.includes('js/state.js?v=1.5.11'), 'state.js must be referenced with the bumped ?v=1.5.11 cache-buster');
+assert.ok(v16Index.includes('js/state.js?v=1.5.12'), 'state.js must be referenced with the bumped ?v=1.5.12 cache-buster');
 const v16Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-Hop Default Range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
 
@@ -1234,6 +1235,186 @@ const v17Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM 加密档 (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
 const v17Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v17Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.11'), 'cdn.js must be referenced with the bumped ?v=1.5.11 cache-buster');
+assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.12'), 'cdn.js must be referenced with the bumped ?v=1.5.12 cache-buster');
+
+// 25. v18: reverse import keeps filled Step-1 fields; the Step-4
+// read-only line is four items on direct nodes and never shows
+// the __ARGO_DOMAIN__ placeholder for the SNI.
+// (a) The reported repro, verbatim values: fill VPS IP, domain,
+// CDN preferred IP, prefix and Xray version, then paste
+// AC_PROTOS — the five filled fields must survive.
+const v18Filled = AC.defaultState();
+Object.assign(v18Filled, {
+  serverIp: '192.3.247.22', domain: 'example.com', cdnIp: '162.159.82.8',
+  nodePrefix: 'AetherTest', xrayVersion: 'v25.5.16', ipMode: 'v4'
+});
+v18Filled.selectedProtocols = ['xr-vless-reality'];
+v18Filled.protoConfig = {
+  'xr-vless-reality': { port: 443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'abcd1234' },
+  'xr-xhttp-tls': { port: 8444, uuid: AC.uuid(), path: '/xhttp', mode: 'auto', security: 'tls', sni: '', vision: 'vision' }
+};
+AC.state = v18Filled;
+const v18Imp = AC.generators.cmdline.importCommand('AC_PROTOS="xr-vless-reality:443,sb-hysteria2:8443"');
+assert.ok(v18Imp.ok, 'AC_PROTOS import must still succeed');
+assert.deepEqual(AC.state.selectedProtocols, ['xr-vless-reality', 'sb-hysteria2'], 'Import must restore the protocol list');
+assert.equal(AC.state.serverIp, '192.3.247.22', 'Import must preserve the filled VPS IP');
+assert.equal(AC.state.domain, 'example.com', 'Import must preserve the filled domain');
+assert.equal(AC.state.cdnIp, '162.159.82.8', 'Import must preserve the filled CDN value');
+assert.equal(AC.state.nodePrefix, 'AetherTest', 'Import must preserve the filled node prefix');
+assert.equal(AC.state.xrayVersion, 'v25.5.16', 'Import must preserve the filled Xray version');
+assert.equal(AC.state.ipMode, 'v4', 'Import must preserve the IP priority');
+assert.equal(AC.state.protoConfig['xr-vless-reality'].port, 443, 'Import must set the imported port');
+assert.equal(AC.state.protoConfig['sb-hysteria2'].port, 8443, 'Import must set the imported port');
+// Re-importing a node with a new port changes the port but keeps
+// its other per-protocol fields (e.g. the Vision档).
+const v18Imp2 = AC.generators.cmdline.importCommand('AC_PROTOS="xr-xhttp-tls:9444"');
+assert.ok(v18Imp2.ok, 'Re-import of an XHTTP node must succeed');
+assert.equal(AC.state.protoConfig['xr-xhttp-tls'].port, 9444, 'Re-import must update the port');
+assert.equal(AC.state.protoConfig['xr-xhttp-tls'].vision, 'vision', 'Re-import must keep the Vision档 of the node');
+assert.equal(AC.state.serverIp, '192.3.247.22', 'Re-import must still preserve Step 1');
+// A key the pasted text actually carries still overrides that
+// one field — and only that field.
+const v18Imp3 = AC.generators.cmdline.importCommand('AC_PROTOS="sb-hysteria2:8443" AC_IP="198.51.100.7"');
+assert.ok(v18Imp3.ok, 'Import with AC_IP must succeed');
+assert.equal(AC.state.serverIp, '198.51.100.7', 'A carried AC_IP must override the VPS IP');
+assert.equal(AC.state.domain, 'example.com', 'A carried AC_IP must not touch the domain');
+// (b) A full AC_CFG payload pasted onto a filled page keeps the
+// filled Step-1 fields and restores the rest; pasted onto an
+// empty page it fills everything (whole-config restore).
+const v18Full = AC.defaultState();
+Object.assign(v18Full, { serverIp: '198.51.100.42', domain: 'full.example.com', cdnIp: '', nodePrefix: 'Full', xrayVersion: 'latest' });
+v18Full.selectedProtocols = ['xr-vless-reality', 'sb-hysteria2'];
+v18Full.features.warp.enabled = true;
+const v18Cmd = AC.generators.cmdline.generate(v18Full);
+const v18Filled2 = AC.defaultState();
+Object.assign(v18Filled2, {
+  serverIp: '192.3.247.22', domain: 'example.com', cdnIp: '162.159.82.8',
+  nodePrefix: 'AetherTest', xrayVersion: 'v25.5.16', ipMode: 'v4'
+});
+AC.state = v18Filled2;
+const v18FullImp = AC.generators.cmdline.importCommand(v18Cmd);
+assert.ok(v18FullImp.ok, 'AC_CFG import onto a filled page must succeed');
+assert.equal(AC.state.serverIp, '192.3.247.22', 'AC_CFG must preserve the filled VPS IP');
+assert.equal(AC.state.domain, 'example.com', 'AC_CFG must preserve the filled domain');
+assert.equal(AC.state.cdnIp, '162.159.82.8', 'AC_CFG must preserve the filled CDN value');
+assert.equal(AC.state.nodePrefix, 'AetherTest', 'AC_CFG must preserve the filled node prefix');
+assert.equal(AC.state.xrayVersion, 'v25.5.16', 'AC_CFG must preserve the filled Xray version');
+assert.equal(AC.state.ipMode, 'v4', 'AC_CFG must preserve the IP priority');
+assert.deepEqual(AC.state.selectedProtocols, ['xr-vless-reality', 'sb-hysteria2'], 'AC_CFG must restore the protocol list');
+assert.equal(AC.state.features.warp.enabled, true, 'AC_CFG must restore the feature switches');
+AC.state = AC.defaultState();
+const v18EmptyImp = AC.generators.cmdline.importCommand(v18Cmd);
+assert.ok(v18EmptyImp.ok, 'AC_CFG import onto an empty page must succeed');
+assert.equal(AC.state.serverIp, '198.51.100.42', 'AC_CFG must fill the VPS IP when the page field is empty');
+assert.equal(AC.state.domain, 'full.example.com', 'AC_CFG must fill the domain when the page field is empty');
+assert.equal(AC.state.nodePrefix, 'Full', 'AC_CFG must fill the node prefix when the page field is at its default');
+// (c) Step-4 card: the direct form must show its own VPS IP and
+// listen-port items, and the SNI must never show a __...__
+// placeholder. Rendered for real through UI.renderConfigPanels
+// on a stub DOM; the asserted text is the read-only line itself.
+const v18UiSrc = fs.readFileSync(path.join(ROOT, 'web/js/ui.js'), 'utf8');
+assert.ok(!v18UiSrc.includes('st.serverIp !== connHost'), 'Step-4 card must not gate the VPS IP item on differing from the connection host');
+assert.ok(!v18UiSrc.includes('listenPort !== Number(connPort)'), 'Step-4 card must not gate the listen-port item on differing from the client port');
+assert.ok(v18UiSrc.includes("sniVal === '__ARGO_DOMAIN__'"), 'Step-4 SNI must intercept the __ARGO_DOMAIN__ placeholder before display');
+function fakeEl() {
+  const el = {
+    children: [], dataset: {}, _attrs: {}, _listeners: {},
+    className: '', innerHTML: '', textContent: '', value: '', checked: false,
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    setAttribute(k, v) { el._attrs[k] = String(v); },
+    getAttribute(k) { return k in el._attrs ? el._attrs[k] : null; },
+    addEventListener(type, fn) { (el._listeners[type] = el._listeners[type] || []).push(fn); },
+    appendChild(child) { el.children.push(child); return child; },
+    querySelectorAll() { return []; },
+    querySelector() { return null; },
+    insertAdjacentHTML() {},
+    click() { (el._listeners.click || []).forEach((fn) => fn()); }
+  };
+  return el;
+}
+function fakeDocument(ids) {
+  const els = {};
+  for (const id of ids) els[id] = fakeEl();
+  return {
+    documentElement: fakeEl(),
+    getElementById(id) { return els[id] || null; },
+    createElement() { return fakeEl(); },
+    querySelectorAll() { return []; },
+    querySelector() { return null; }
+  };
+}
+function renderStep4(state) {
+  const doc = fakeDocument(['proto-config-list']);
+  const ctx = { document: doc, AetherCore: AC, Rail: { render() {} } };
+  vm.createContext(ctx);
+  vm.runInContext(v18UiSrc, ctx);
+  AC.state = state;
+  ctx.UI.renderConfigPanels();
+  return doc.getElementById('proto-config-list').children.map((c) => c.innerHTML).join('');
+}
+const v18Direct = AC.defaultState();
+Object.assign(v18Direct, { serverIp: '192.3.247.22', domain: 'example.com', cdnIp: '162.159.82.8', nodePrefix: 'AetherTest', xrayVersion: 'v25.5.16' });
+v18Direct.selectedProtocols = ['xr-vless-reality'];
+v18Direct.protoConfig = { 'xr-vless-reality': { port: 443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'abcd1234' } };
+const v18DirectHtml = renderStep4(v18Direct);
+assert.ok(v18DirectHtml.includes('连接地址：192.3.247.22:443'), 'Direct card must show the connection address');
+assert.ok(v18DirectHtml.includes('SNI：www.apple.com'), 'Direct card must show the SNI');
+assert.ok(v18DirectHtml.includes('VPS IP：192.3.247.22'), 'Direct card must show its own VPS IP item even when it equals the connection host');
+assert.ok(v18DirectHtml.includes('监听端口：443'), 'Direct card must show its own listen-port item even when it equals the client port');
+assert.ok(!v18DirectHtml.includes('__ARGO_DOMAIN__') && !v18DirectHtml.includes('__VPS_IP__'), 'Direct card must not leak a placeholder');
+const v18Argo = AC.defaultState();
+Object.assign(v18Argo, { serverIp: '192.3.247.22', cdnIp: '162.159.82.8' });
+v18Argo.features.argo.enabled = true;
+v18Argo.features.argo.type = 'temp';
+v18Argo.features.argo.targetProto = 'xr-vless-ws';
+v18Argo.features.argo.port = 8881;
+v18Argo.selectedProtocols = ['xr-vless-ws'];
+v18Argo.protoConfig = { 'xr-vless-ws': { port: 8881, uuid: AC.uuid(), path: '/vlws', sni: '' } };
+const v18ArgoHtml = renderStep4(v18Argo);
+assert.ok(v18ArgoHtml.includes('连接地址：162.159.82.8:443（优选 IP）'), 'Argo card must show the preferred-IP connection address with its tag');
+assert.ok(v18ArgoHtml.includes('SNI：Argo 隧道域名（部署后分配）'), 'Temp Argo card must show human text for the SNI, never the __ARGO_DOMAIN__ placeholder');
+assert.ok(!v18ArgoHtml.includes('__ARGO_DOMAIN__'), 'Argo card must never display the literal __ARGO_DOMAIN__ placeholder');
+assert.ok(v18ArgoHtml.includes('VPS IP：192.3.247.22'), 'Argo card must show the VPS IP');
+assert.ok(v18ArgoHtml.includes('监听端口：8881'), 'Argo card must show the listen port');
+const v18ArgoFixed = AC.defaultState();
+Object.assign(v18ArgoFixed, { serverIp: '192.3.247.22' });
+v18ArgoFixed.features.argo.enabled = true;
+v18ArgoFixed.features.argo.type = 'fixed';
+v18ArgoFixed.features.argo.domain = 'tunnel.example.com';
+v18ArgoFixed.features.argo.targetProto = 'xr-vless-ws';
+v18ArgoFixed.features.argo.port = 8881;
+v18ArgoFixed.selectedProtocols = ['xr-vless-ws'];
+v18ArgoFixed.protoConfig = { 'xr-vless-ws': { port: 8881, uuid: AC.uuid(), path: '/vlws', sni: '' } };
+const v18ArgoFixedHtml = renderStep4(v18ArgoFixed);
+assert.ok(v18ArgoFixedHtml.includes('SNI：tunnel.example.com'), 'Fixed Argo card must show the filled fixed domain as the SNI');
+assert.ok(!v18ArgoFixedHtml.includes('__ARGO_DOMAIN__'), 'Fixed Argo card must never display the literal __ARGO_DOMAIN__ placeholder');
+const v18ArgoFixedBlank = AC.defaultState();
+Object.assign(v18ArgoFixedBlank, { serverIp: '192.3.247.22' });
+v18ArgoFixedBlank.features.argo.enabled = true;
+v18ArgoFixedBlank.features.argo.type = 'fixed';
+v18ArgoFixedBlank.features.argo.targetProto = 'xr-vless-ws';
+v18ArgoFixedBlank.features.argo.port = 8881;
+v18ArgoFixedBlank.selectedProtocols = ['xr-vless-ws'];
+v18ArgoFixedBlank.protoConfig = { 'xr-vless-ws': { port: 8881, uuid: AC.uuid(), path: '/vlws', sni: '' } };
+const v18ArgoFixedBlankHtml = renderStep4(v18ArgoFixedBlank);
+assert.ok(v18ArgoFixedBlankHtml.includes('SNI：Argo 固定隧道域名（未填写）'), 'Fixed Argo card with no domain must say the fixed domain is not filled in yet');
+assert.ok(!v18ArgoFixedBlankHtml.includes('__ARGO_DOMAIN__'), 'Fixed Argo card with no domain must never display the literal __ARGO_DOMAIN__ placeholder');
+const v18Hy2 = AC.defaultState();
+Object.assign(v18Hy2, { serverIp: '192.3.247.22' });
+v18Hy2.selectedProtocols = ['sb-hysteria2'];
+v18Hy2.protoConfig = { 'sb-hysteria2': { port: 8443, password: 'test-password-1234', upMbps: 200, downMbps: 500 } };
+const v18Hy2Html = renderStep4(v18Hy2);
+assert.ok(v18Hy2Html.includes('连接地址：192.3.247.22:8443'), 'Hy2 card must show the connection address');
+assert.ok(v18Hy2Html.includes('VPS IP：192.3.247.22'), 'Hy2 card must show its own VPS IP item');
+assert.ok(v18Hy2Html.includes('监听端口：8443'), 'Hy2 card must show its own listen-port item');
+assert.ok(!v18Hy2Html.includes('SNI：'), 'A protocol with no SNI field must show no SNI item');
+// (d) Cache-buster moves with the script change; changelog records it.
+const v18Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
+assert.ok(!v18Index.includes('?v=1.5.11'), 'No asset may still reference the stale ?v=1.5.11 cache-buster');
+assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.12'), 'cmdline.js must be referenced with the bumped ?v=1.5.12 cache-buster');
+assert.ok(v18Index.includes('js/ui.js?v=1.5.12'), 'ui.js must be referenced with the bumped ?v=1.5.12 cache-buster');
+const v18Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('反向导入不再清空已填内容 (v18)'), 'Unreleased section must record the v18 import fix');
+assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('第 4 步只读生效行补齐四项、SNI 不再显示占位符 (v18)'), 'Unreleased section must record the v18 Step-4 fix');
 
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');
