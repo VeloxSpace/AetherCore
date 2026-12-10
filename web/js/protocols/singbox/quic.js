@@ -65,7 +65,11 @@
       { id: 'cc', label: '拥塞控制', type: 'select', options: ['bbr', 'cubic', 'new_reno'], default: 'bbr' }
     ],
     buildInbound: function(c, s) {
-      return { type: 'tuic', tag: 'sb-tuic', listen: '::', listen_port: Number(c.port), users: [{ uuid: c.uuid, password: c.password }], congestion_control: c.cc || 'bbr', tls: AC.sbCertTls(AC.certDomain(s)) };
+      // TUIC runs over QUIC/h3: the server TLS must advertise alpn h3
+      // (clients already send it); without it the handshake can fail.
+      var tls = AC.sbCertTls(AC.certDomain(s));
+      tls.alpn = ['h3'];
+      return { type: 'tuic', tag: 'sb-tuic', listen: '::', listen_port: Number(c.port), users: [{ uuid: c.uuid, password: c.password }], congestion_control: c.cc || 'bbr', tls: tls };
     },
     buildLink: function(c, s) {
       var insec = s.features.cert.type === 'selfsign' ? '&allow_insecure=1' : '';

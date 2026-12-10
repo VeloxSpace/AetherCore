@@ -126,7 +126,6 @@
   };
 
   AC.getProto = function(id) { return (AC.protocols || []).find(function(p) { return p.id === id; }); };
-  AC.effectiveHost = function(state) { var s = state || AC.state; return s.cdnIp || s.serverIp || '__VPS_IP__'; };
   AC.directHost = function(state) { var s = state || AC.state; return s.serverIp || '__VPS_IP__'; };
   AC.certDomain = function(state) {
     var s = state || AC.state;
@@ -136,6 +135,16 @@
       return '__CERT_DOMAIN__';
     }
     return '';
+  };
+
+  // True when the deployed certificate will be CA-trusted (a cert_domain
+  // file will exist): sslip.io, own-domain ACME, or manual with a domain.
+  // Self-signed (and manual without a domain) is not a real cert: clients
+  // cannot verify it, and some protocols (Naive) cannot use it at all.
+  AC.hasRealCert = function(state) {
+    var s = state || AC.state;
+    var t = s.features && s.features.cert && s.features.cert.type;
+    return t === 'sslip' || t === 'acme' || (t === 'manual' && !!s.domain);
   };
 
   AC.readState = function() {

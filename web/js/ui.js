@@ -163,8 +163,12 @@ var UI = (function() {
     el.innerHTML = '';
     AetherCore.getProtosByCore(core).forEach(function(p) {
       var selected = AetherCore.state.selectedProtocols.indexOf(p.id) >= 0;
+      // Naive cannot run under self-signed (no CA-trusted cert): lock
+      // the card so it cannot be picked; a locked card that is already
+      // selected can still be clicked to remove it.
+      var naiveLocked = p.id === 'sb-naive' && !AC.hasRealCert(AetherCore.state);
       var card = document.createElement('div');
-      card.className = 'proto-card' + (selected ? ' selected' : '');
+      card.className = 'proto-card' + (selected ? ' selected' : '') + (naiveLocked ? ' locked' : '');
       var tagsHtml = (p.tags || []).map(function(t) {
         return '<span class="ptag ptag-' + t[0] + '">' + t[1] + '</span>';
       }).join('');
@@ -174,9 +178,13 @@ var UI = (function() {
           '<span class="proto-check">&#10003;</span>' +
         '</div>' +
         '<div class="proto-tags">' + tagsHtml + '</div>' +
-        '<div class="proto-desc">' + p.description + '</div>';
+        '<div class="proto-desc">' + p.description + (naiveLocked ? '（自签证书不可用，需真证书）' : '') + '</div>';
       card.addEventListener('click', function() {
         var idx = AetherCore.state.selectedProtocols.indexOf(p.id);
+        if (naiveLocked && idx < 0) {
+          AetherCore.toast('NaiveProxy 需真证书（sslip.io / ACME / 带域名手动证书），自签证书不可用', true);
+          return;
+        }
         if (idx >= 0) AetherCore.state.selectedProtocols.splice(idx, 1);
         else AetherCore.state.selectedProtocols.push(p.id);
         card.classList.toggle('selected', idx < 0);

@@ -28,21 +28,22 @@ show_sub() {
   [ -f "${AC_DIR}/state.json" ] || { echo "未找到 state.json"; exit 1; }
   local host scheme tok port
   # Host: cert domain when one exists, else the real VPS IP. Scheme:
-  # HTTPS whenever a certificate and key exist (any cert type, including
-  # self-signed); plain HTTP only when there is no certificate at all.
-  # The old rule gated HTTPS on cert_domain, which only exists for
-  # CA-issued certs, so self-signed deployments were shown as HTTP
-  # while the server (after the sub-server fix) serves HTTPS.
+  # HTTPS only for a CA-issued certificate (cert_domain file exists).
+  # Self-signed deployments serve the subscription over plain HTTP:
+  # the cert is not trusted by any client and the URL is fetched by
+  # IP, so HTTPS always fails the hostname check in Throne / SFW /
+  # Clash, which offer no "allow insecure certificate" switch for
+  # subscription fetching.
   host=$(cat "${AC_DIR}/cert_domain" 2>/dev/null || curl -s4 --max-time 4 https://api4.ipify.org 2>/dev/null || echo "YOUR_VPS_IP")
-  if [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ]; then scheme="https"; else scheme="http"; fi
+  if [ -f "${AC_DIR}/cert_domain" ] && [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ]; then scheme="https"; else scheme="http"; fi
   tok=$(python3 -c "import json;print(json.load(open('/etc/aethercore/state.json'))['sub']['token'])" 2>/dev/null || echo "")
   port=$(python3 -c "import json;print(json.load(open('/etc/aethercore/state.json'))['sub']['port'])" 2>/dev/null || echo "25500")
   if [ -z "$tok" ]; then echo "[ERR] 订阅 Token 缺失, 请执行 aether sub-reset 重新生成"; exit 1; fi
   echo "Base64 订阅 : ${scheme}://${host}:${port}/${tok}/base64"
   echo "Clash Meta  : ${scheme}://${host}:${port}/${tok}/clash.yaml"
   echo "Sing-box    : ${scheme}://${host}:${port}/${tok}/singbox.json"
-  if [ "$scheme" = "https" ] && [ ! -f "${AC_DIR}/cert_domain" ]; then
-    echo "提示: 自签证书订阅, 客户端更新订阅时需允许不安全证书"
+  if [ "$scheme" = "http" ]; then
+    echo "提示: 自签证书订阅走 HTTP，客户端可直接拉取，无需允许不安全证书"
   fi
 }
 

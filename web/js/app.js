@@ -75,7 +75,10 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   document.querySelectorAll('input[name="cert-type"]').forEach(function(r) {
     r.addEventListener('change', function(e) {
-      UI.switchCertType(e.target.value); AetherCore.readState(); Rail.render();
+      // The Naive card locks/unlocks with the cert type, so the grids
+      // must be re-rendered when it changes (same for the manual domain
+      // field below, which also feeds hasRealCert).
+      UI.switchCertType(e.target.value); AetherCore.readState(); UI.renderProtoGrids(); Rail.render();
     });
   });
   document.getElementById('f-cert-provider').addEventListener('change', function(e) {
@@ -86,7 +89,7 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   document.querySelectorAll('#step-1 input, #step-1 select, #step-3 input, #step-3 select').forEach(function(el) {
-    var syncDiag = function() { AetherCore.readState(); Rail.render(); };
+    var syncDiag = function() { AetherCore.readState(); UI.renderProtoGrids(); Rail.render(); };
     el.addEventListener('change', syncDiag);
     if (el.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio') {
       el.addEventListener('input', syncDiag);

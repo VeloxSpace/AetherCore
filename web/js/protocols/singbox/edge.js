@@ -40,7 +40,7 @@
 
   AC.registerProto({
     id: 'sb-naive', name: 'NaiveProxy', core: 'singbox', transport: 'tcp', icon: 'globe',
-    description: '基于 Chrome HTTP/2 TLS 协议栈的高伪装入站（需域名与证书）',
+    description: '基于 Chrome HTTP/2 TLS 协议栈的高伪装入站（需真证书，自签证书不可用）',
     tags: [['tls', '需域名']],
     supportsPortHop: false, supportsArgo: false, supportsCDN: false,
     needsCert: true, needsDomain: true, defaultPort: 12443,
@@ -50,25 +50,29 @@
       { id: 'password', label: '密码', type: 'text', gen: 'password' }
     ],
     buildInbound: function(c, s) {
+      // Naive needs a CA-trusted certificate: its TLS stack has no
+      // insecure option at all (sing-box rejects tls.insecure on a
+      // naive outbound), and a self-signed cert + bare IP can never
+      // pass the name check. Not generated under self-signed.
+      if (!AC.hasRealCert(s)) return null;
       return { type: 'naive', tag: 'sb-naive', listen: '::', listen_port: Number(c.port), users: [{ username: c.username || 'aether', password: c.password }], tls: AC.sbCertTls(AC.certDomain(s)) };
     },
     buildLink: function(c, s) {
+      if (!AC.hasRealCert(s)) return null;
       var host = AC.certDomain(s) || AC.directHost(s);
-      // The naive+https URI has no standard insecure parameter; sing-box
-      // and NekoBox clients honour ?insecure=1, and the sing-box
-      // subscription already carries tls.insecure, which is the
-      // reliable path under self-signed certificates.
-      var insec = s.features.cert.type === 'selfsign' ? '?insecure=1' : '';
       return 'naive+https://' + encodeURIComponent(c.username || 'aether') + ':' + encodeURIComponent(c.password) +
-        '@' + AC.formatHostPort(host, c.port) + insec + '#' + encodeURIComponent(AC.nodeLabel(s, 'Naive'));
+        '@' + AC.formatHostPort(host, c.port) + '#' + encodeURIComponent(AC.nodeLabel(s, 'Naive'));
     },
     buildSingboxClient: function(c, s) {
+      if (!AC.hasRealCert(s)) return null;
       var host = AC.certDomain(s) || AC.directHost(s);
       return {
         tag: AC.nodeLabel(s, 'Naive'), type: 'naive',
         server: host, server_port: Number(c.port),
         username: c.username || 'aether', password: c.password,
-        tls: { enabled: true, server_name: host, insecure: s.features.cert.type === 'selfsign' }
+        // No tls.insecure here on purpose: sing-box has no insecure
+        // field on a naive outbound and rejects the config if present.
+        tls: { enabled: true, server_name: host }
       };
     }
   });

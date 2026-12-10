@@ -251,7 +251,9 @@ assert.ok(allSh.includes('ac-argo-sync.sh'), 'Temp Argo must install boot domain
 assert.ok(allSh.includes('vars.json'), 'Sub server must save vars.json for Argo refresh');
 
 const xhttpUdpIb = xrSrv.inbounds.find((i) => i.tag === 'xr-xhttp-udp');
-assert.equal(xhttpUdpIb.streamSettings.finalmask.quicParams.congestion, 'force-brutal', 'XHTTP-UDP must set force-brutal');
+assert.equal(xhttpUdpIb.streamSettings.network, 'xhttp', 'XHTTP-UDP must be an XHTTP inbound');
+assert.equal(xhttpUdpIb.streamSettings.security, 'tls', 'XHTTP-UDP must be TLS');
+assert.ok(!xhttpUdpIb.streamSettings.finalmask, 'XHTTP-UDP must not carry finalmask (not a valid Xray field; v7 made it TCP XHTTP)');
 const xhttpTcpPlain = AC.getProto('xr-xhttp-tls').buildInbound({ port: 8444, uuid: AC.uuid(), security: 'none', path: '/x' }, AC.defaultState());
 assert.equal(xhttpTcpPlain.streamSettings.security, 'none', 'XHTTP-TCP none mode must disable TLS');
 const grpcArgoState = AC.defaultState();
@@ -329,7 +331,7 @@ selfSignState.features.argo.type = 'temp';
 selfSignState.features.argo.targetProto = 'sb-vmess-ws';
 selfSignState.features.argo.port = 8880;
 const selfLinks = AC.generators.nodeLinks.generate(selfSignState);
-assert.ok(selfLinks.find((x) => x.id === 'xr-vless-grpc').link.includes('&allowInsecure=1'), 'gRPC must include allowInsecure=1 under selfsign');
+assert.ok(selfLinks.find((x) => x.id === 'xr-vless-grpc').link.includes('&pcs=__CERT_SHA256__'), 'gRPC must pin the cert fingerprint with pcs= under selfsign (Xray v26 removed allowInsecure)');
 const sbVmJson = JSON.parse(AC.base64Decode(selfLinks.find((x) => x.id === 'sb-vmess-ws').link.slice(8)));
 assert.ok(sbVmJson.ps.endsWith('-Argo-Temp'), 'Temp Argo node name must end with -Argo-Temp');
 
@@ -356,14 +358,18 @@ const v2Sb = JSON.parse(AC.generators.singboxSub.generate(v2State));
 for (const pid of ['xr-trojan', 'xr-vless-grpc', 'xr-vless-ws', 'xr-vmess-ws', 'xr-xhttp-tls', 'xr-xhttp-udp', 'sb-hysteria2', 'sb-tuic', 'sb-anytls', 'sb-vmess-ws']) {
   const link = v2Links.find((x) => x.id === pid).link;
   // VMess links are base64 JSON: the allowance lives in the decoded object.
+  // Xray VLESS links pin the cert fingerprint (pcs=) since v8 — Xray v26
+  // removed allowInsecure; Trojan/VMess/sing-box paths keep their own.
   const linkText = link.startsWith('vmess://') ? AC.base64Decode(link.slice(8)) : link;
-  assert.ok(linkText.includes('allowInsecure') || linkText.includes('allowInsecure=1') || linkText.includes('insecure=1') || linkText.includes('allow_insecure=1'), `${pid} link must allow self-signed cert`);
+  assert.ok(linkText.includes('allowInsecure') || linkText.includes('allowInsecure=1') || linkText.includes('insecure=1') || linkText.includes('allow_insecure=1') || linkText.includes('pcs=__CERT_SHA256__'), `${pid} link must allow self-signed cert`);
   assert.ok(v2Clash.includes('skip-cert-verify: true'), `Clash must skip cert verify for ${pid} under selfsign`);
 }
 assert.ok(v2Sb.outbounds.some((o) => o.tag.includes('XR-XHTTP-TLS') && o.tls && o.tls.insecure === true), 'Sing-box client must include XR-XHTTP-TLS with insecure=true under selfsign');
-assert.ok(v2Sb.outbounds.some((o) => o.tag.includes('XR-XHTTP-UDP') && o.tls && o.tls.insecure === true && o.tls.alpn && o.tls.alpn.includes('h3')), 'Sing-box client must include XR-XHTTP-UDP with insecure=true and alpn h3 under selfsign');
+assert.ok(v2Sb.outbounds.some((o) => o.tag.includes('XR-XHTTP-UDP') && o.tls && o.tls.insecure === true && o.tls.alpn && o.tls.alpn.includes('h2')), 'Sing-box client must include XR-XHTTP-UDP with insecure=true and alpn h2 under selfsign (v7: TCP, no H3)');
 assert.ok(v2Sb.outbounds.some((o) => o.tag.includes('XR-XHTTP-Reality') && o.tls && o.tls.reality && o.tls.reality.enabled === true), 'Sing-box client must include XR-XHTTP-Reality with Reality enabled');
-assert.ok(v2Sb.outbounds.some((o) => o.type === 'naive' && o.tls && o.tls.insecure === true), 'Sing-box naive client must carry insecure=true under selfsign');
+// v8: Naive is not generated at all under self-signed (its TLS stack has
+// no insecure option; sing-box rejects tls.insecure on a naive outbound).
+assert.ok(!v2Sb.outbounds.some((o) => o.type === 'naive'), 'Sing-box client must not include a naive outbound under self-signed');
 // Panel aggregate must not leak placeholders when the server IP is known.
 const v2Agg = Buffer.from(AC.generators.aggregate.generate(v2State), 'base64').toString('utf8');
 assert.ok(!v2Agg.includes('VPS_IP'), 'Panel aggregate must not contain VPS_IP when serverIp is set');
@@ -375,17 +381,25 @@ assert.ok(v2Sh.includes('-checkend 604800'), 'Cert reuse must require at least 7
 assert.ok(v2Sh.includes('subscription token not ready'), 'Sub server must return a readable 503 when the token is not ready');
 assert.ok(v2Sh.includes('Cache-Control'), 'Sub server must send Cache-Control: no-store');
 assert.ok(v2Sh.includes('Access-Control-Allow-Origin'), 'Sub server must send CORS headers');
-assert.ok(!v2Sh.includes('if os.path.exists("/etc/aethercore/cert_domain") and os.path.exists(cert_file):'), 'Sub server HTTPS must not be gated on cert_domain (self-signed has none)');
+// v7 correction: the v2 rule above was wrong in production. A self-signed
+// cert is untrusted and the subscription URL is fetched by IP, so HTTPS
+// under self-signed always fails the hostname check in Throne / SFW /
+// Clash (no insecure-fetch switch). HTTPS is now gated on cert_domain
+// (CA certs only); self-signed serves plain HTTP.
+assert.ok(v2Sh.includes('if os.path.exists("/etc/aethercore/cert_domain") and os.path.exists(cert_file) and os.path.exists(key_file):'), 'Sub server HTTPS must be gated on cert_domain (CA certs only); self-signed serves HTTP');
 const v2ApplyPy = fs.readFileSync(path.join(ROOT, 'server', 'apply_cfg.py'), 'utf8');
 assert.ok(!v2ApplyPy.includes('if has_node and os.path.exists(js_entry):'), 'Generator cache must not skip re-download when bash.js already exists');
 const v2Cli = fs.readFileSync(path.join(ROOT, 'server', 'aether-cli.sh'), 'utf8');
-assert.ok(v2Cli.includes('certs/cert.pem') && v2Cli.includes('scheme="https"'), 'aether sub must report https whenever a certificate exists');
+assert.ok(v2Cli.includes('cert_domain') && v2Cli.includes('scheme="https"'), 'aether sub must report https only when a CA cert_domain exists');
 assert.ok(v2Cli.includes('aether sub-reset'), 'aether sub must prompt aether sub-reset when the token is missing');
-// Grok merge, verified against code: Naive link carries ?insecure=1 under
-// selfsign; its sing-box client already had insecure=true (no re-add).
-const naiveLink = v2Links.find((x) => x.id === 'sb-naive').link;
-assert.ok(naiveLink.includes('?insecure=1'), 'Naive link must carry ?insecure=1 under selfsign');
-assert.ok(v2Sb.outbounds.some((o) => o.type === 'naive' && o.tls && o.tls.insecure === true), 'Naive sing-box client must carry insecure=true under selfsign');
+// v8 correction of the Grok merge above: the Naive ?insecure=1 /
+// tls.insecure approach was wrong — sing-box has no insecure field on a
+// naive outbound and rejects the config, and ?insecure=1 is not a
+// standard naive+https parameter. Under self-signed Naive is not
+// generated at all (no link, no sing-box outbound, no server inbound).
+assert.ok(!v2Links.some((x) => x.id === 'sb-naive'), 'No Naive link may be generated under self-signed');
+assert.ok(!v2Sb.outbounds.some((o) => o.type === 'naive'), 'No Naive sing-box outbound may be generated under self-signed');
+assert.ok(AC.validate(v2State).errors.some((e) => e.includes('NaiveProxy')), 'Validator must reject Naive under self-signed');
 // Grok merge: generated sub server must log to stderr, return 500 on
 // handler errors, and fall back to HTTP with a WARN if TLS wrapping fails.
 assert.ok(v2Sh.includes('import http.server, json, os, ssl, sys, urllib.parse'), 'sub_server.py must import sys at the top, before the handler class');
@@ -430,5 +444,153 @@ const v4Unreleased = v4Changelog.slice(v4Changelog.indexOf('## [Unreleased]'), v
 for (const item of ['Subscription Host/Scheme', 'Panel Aggregate', 'Real VPS IP', 'Certificate Reuse', 'fullchain.pem', 'Self-Signed Connects Everywhere', 'prefer_ipv6', 'Generator Cache', 'Footer Telegram Icon Only', 'Argo Tag Highlighted']) {
   assert.ok(v4Unreleased.includes(item), `Unreleased section must still contain: ${item}`);
 }
+
+// 13. v6: service starts must retry + wait for active instead of dying on
+// one transient systemctl failure (Argo aborted the whole deploy on 2026-12-10:
+// enable --now failed once while cloudflared was still coming up, set -e
+// killed the script, user had to re-run the one-line command).
+assert.ok(allSh.includes('start_service() {'), 'Deploy script must define the shared start_service helper');
+assert.ok(allSh.includes('systemctl is-active --quiet'), 'start_service must poll systemctl is-active instead of trusting the start job exit code');
+assert.ok(allSh.includes('systemctl enable --now "$svc"'), 'start_service must retry systemctl enable --now');
+assert.ok(!/systemctl daemon-reload && systemctl enable --now ac-(xray|singbox|argo|sub|warp-watchdog)/.test(allSh), 'No service may be started with a bare one-shot enable --now any more');
+for (const svc of ['ac-xray', 'ac-singbox', 'ac-argo', 'ac-sub', 'ac-warp-watchdog']) {
+  assert.ok(allSh.includes(`start_service ${svc}`), `Deploy script must start ${svc} via start_service`);
+}
+assert.ok(allSh.includes('60 秒内未进入 active'), 'A service that never becomes active must fail with a clear message, not silently return to the shell');
+assert.ok(allSh.includes('while [ "$_ai" -lt 20 ]'), 'Temp Argo must wait for the tunnel domain file instead of reading it once immediately');
+const v6Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v6Changelog.slice(v6Changelog.indexOf('## [Unreleased]'), v6Changelog.indexOf('## [1.4.4]')).includes('Service Start Retry & Wait'), 'Unreleased section must record the service start retry fix');
+
+
+// 14. v7: self-signed subscriptions serve HTTP (all 3 clients failed on
+// HTTPS: Throne "host name did not match any of the valid hosts",
+// SFW "fetch failed", Clash "failed to fetch remote profile"), the
+// self-signed cert carries IP:<VPS_IP> in its SAN, TLS server_name is
+// never empty, and xr-xhttp-udp is TCP XHTTP (no UDP/QUIC listener
+// ever existed server-side).
+const v7State = AC.defaultState();
+v7State.serverIp = '192.3.247.22';
+v7State.selectedProtocols = AC.protocols.map((x) => x.id).filter((id) => id !== 'xr-socks5');
+v7State.features.cert.type = 'selfsign';
+v7State.features.argo.enabled = true; v7State.features.argo.type = 'temp'; v7State.features.argo.targetProto = 'xr-vless-ws';
+v7State.features.portHop.enabled = true; v7State.features.portHop.range = '20000-30000';
+AC.ensureAllProtoDefaults(v7State);
+const v7Sh = AC.generators.bash.generate(v7State);
+assert.ok(v7Sh.includes('IP:$VPS_IP'), 'Self-signed cert must add IP:<VPS_IP> to the SAN');
+assert.ok(v7Sh.includes('subjectAltName=$_san'), 'Self-signed cert must use the computed SAN string');
+assert.ok(v7Sh.includes('SUB_SCHEME=http'), 'Deploy script must default the subscription scheme to HTTP');
+assert.ok(v7Sh.includes('curl -fsSk "${SUB_SCHEME}://127.0.0.1:${SUB_PORT}/${SUB_TOKEN}/base64"'), 'Deploy script must self-check the subscription before claiming success');
+assert.ok(!v7Sh.includes('log_step "启动订阅托管服务 (有证书时自动启用 HTTPS)"'), 'Sub server log line must not promise HTTPS for self-signed');
+// The three subscription URLs the deploy prints must be http under selfsign.
+const v7Cli = fs.readFileSync(path.join(ROOT, 'server', 'aether-cli.sh'), 'utf8');
+assert.ok(v7Cli.includes('if [ -f "${AC_DIR}/cert_domain" ]'), 'aether sub scheme must depend on cert_domain (CA certs only)');
+// TLS server_name must never be empty: Xray TLS inbounds + sing-box TLS inbounds.
+const v7Xr = AC.generators.bash.buildXrayServerConfig(v7State);
+for (const ib of v7Xr.inbounds) {
+  if (ib.streamSettings && ib.streamSettings.security === 'tls') {
+    assert.ok(ib.streamSettings.tlsSettings && ib.streamSettings.tlsSettings.serverName, `Xray ${ib.tag} TLS inbound must have a serverName`);
+  }
+}
+const v7Sb = AC.generators.bash.buildSingboxServerConfig(v7State);
+for (const ib of v7Sb.inbounds) {
+  if (ib.tls && ib.tls.enabled && !ib.tls.reality) {
+    assert.ok(ib.tls.server_name, `Sing-box ${ib.tag} TLS inbound must have a server_name`);
+  }
+}
+// xr-xhttp-udp is TCP now: no H3/fm/quicParams anywhere in its builders,
+// no port-hop claim, and its link must be TCP XHTTP with alpn h2.
+const v7Links = AC.generators.nodeLinks.generate(v7State);
+const v7UdpLink = v7Links.find((x) => x.id === 'xr-xhttp-udp').link;
+assert.ok(!v7UdpLink.includes('alpn=h3') && !v7UdpLink.includes('&fm=') && !v7UdpLink.includes('quicParams'), 'XHTTP-UDP link must not advertise H3/QUIC/fm any more');
+assert.ok(v7UdpLink.includes('alpn=h2') && v7UdpLink.includes('mode=stream-one'), 'XHTTP-UDP link must be TCP XHTTP stream-one with alpn h2');
+assert.equal(AC.getProto('xr-xhttp-udp').supportsPortHop, false, 'XHTTP-UDP must not claim port hopping (it is TCP now)');
+assert.ok(!v7Links.find((x) => x.id === 'xr-xhttp-udp').link.includes('mport='), 'XHTTP-UDP link must carry no hop range');
+const v7SbSub = JSON.parse(AC.generators.singboxSub.generate(v7State));
+const v7UdpSb = v7SbSub.outbounds.find((o) => o.tag === 'Aether-XR-XHTTP-UDP');
+assert.ok(v7UdpSb && v7UdpSb.tls && v7UdpSb.tls.alpn && v7UdpSb.tls.alpn[0] === 'h2', 'XHTTP-UDP sing-box client must use alpn h2');
+// v8: Naive is not generated at all under self-signed (see section 10) —
+// no link, no sing-box outbound, no server inbound, no firewall port.
+// Under a real certificate it is generated normally (covered by section 4).
+assert.ok(!v7Links.some((x) => x.id === 'sb-naive'), 'No Naive link may be generated under self-signed');
+assert.ok(!v7SbSub.outbounds.some((o) => o.type === 'naive'), 'No Naive sing-box outbound may be generated under self-signed');
+assert.ok(!v7Sb.inbounds.some((i) => i.tag === 'sb-naive'), 'No Naive server inbound may be deployed under self-signed');
+// The 5 nodes that failed on 2026-12-10 must all carry a self-signed allowance in every output.
+for (const id of ['xr-xhttp-tls', 'xr-xhttp-udp', 'xr-vmess-ws', 'sb-tuic']) {
+  const rawLink = v7Links.find((x) => x.id === id).link;
+  // VMess links are base64 JSON: the allowance lives in the decoded object.
+  // Xray VLESS links pin the cert fingerprint (pcs=) since v8.
+  const l = rawLink.startsWith('vmess://') ? AC.base64Decode(rawLink.slice(8)) : rawLink;
+  const sbOut = v7SbSub.outbounds.find((o) => o.tag && o.tag.includes(id === 'xr-xhttp-tls' ? 'XR-XHTTP-TLS' : id === 'xr-xhttp-udp' ? 'XR-XHTTP-UDP' : id === 'xr-vmess-ws' ? 'XR-VMess-WS' : 'TUIC'));
+  assert.ok(l.includes('allowInsecure') || l.includes('insecure=1') || l.includes('allow_insecure=1') || l.includes('pcs=__CERT_SHA256__'), `${id} link must carry a self-signed allowance`);
+  assert.ok(sbOut && sbOut.tls && sbOut.tls.insecure === true, `${id} sing-box client must carry tls.insecure=true under self-signed`);
+}
+const v7Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v7Changelog.slice(v7Changelog.indexOf('## [Unreleased]'), v7Changelog.indexOf('## [1.4.4]')).includes('Self-Signed Subscriptions Serve HTTP'), 'Unreleased section must record the v7 subscription fix');
+
+// 15. v8: Xray self-signed trust pins the cert fingerprint (pcs=) —
+// Xray-core v26 removed allowInsecure; TUIC server advertises alpn h3;
+// Xray WS pins alpn http/1.1; port-hop RETURN is inserted after DNAT so
+// it lands first in the chain; Naive needs a real certificate.
+const v8State = AC.defaultState();
+v8State.serverIp = '192.3.247.22';
+v8State.selectedProtocols = AC.protocols.map((x) => x.id).filter((id) => id !== 'xr-socks5');
+v8State.features.cert.type = 'selfsign';
+v8State.features.portHop.enabled = true; v8State.features.portHop.range = '20000-30000';
+AC.ensureAllProtoDefaults(v8State);
+const v8Sh = AC.generators.bash.generate(v8State);
+// Fingerprint extraction: runs after setup_certs (covers issue + reuse),
+// writes cert_sha256 for the deploy-time render to substitute.
+assert.ok(v8Sh.includes('CERT_SHA256=$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -fingerprint -sha256'), 'Deploy script must extract the cert SHA-256 fingerprint after setup_certs');
+assert.ok(v8Sh.includes('echo "$CERT_SHA256" > "${AC_DIR}/cert_sha256"'), 'Deploy script must write the fingerprint to cert_sha256');
+assert.ok(v8Sh.includes('"__CERT_SHA256__": os.environ.get("CERT_SHA256", "")'), 'Deploy-time render must substitute __CERT_SHA256__');
+// Xray VLESS links pin pcs under self-signed and carry no allowInsecure.
+const v8Links = AC.generators.nodeLinks.generate(v8State);
+for (const id of ['xr-xhttp-tls', 'xr-xhttp-udp', 'xr-vless-ws', 'xr-vless-grpc']) {
+  const link = v8Links.find((x) => x.id === id).link;
+  assert.ok(link.includes('&pcs=__CERT_SHA256__'), `${id} link must carry &pcs= under self-signed`);
+  assert.ok(!link.includes('allowInsecure'), `${id} link must not carry allowInsecure any more (Xray v26 removed it)`);
+}
+// VMess links keep allowInsecure (no verified pcs equivalent was invented),
+// Trojan keeps allowInsecure (it passed the live test on 2026-12-10).
+const v8VmJson = JSON.parse(AC.base64Decode(v8Links.find((x) => x.id === 'xr-vmess-ws').link.slice(8)));
+assert.ok(v8VmJson.allowInsecure === '1' && !JSON.stringify(v8VmJson).includes('pcs'), 'VMess link must keep allowInsecure and must not invent a pcs field');
+assert.ok(v8Links.find((x) => x.id === 'xr-trojan').link.includes('&allowInsecure=1'), 'Trojan link keeps allowInsecure (passed live, served via sing-box path)');
+// Under a CA certificate there is no pcs and no allowInsecure on VLESS links.
+const v8CaState = AC.defaultState();
+v8CaState.serverIp = '198.51.100.42';
+v8CaState.domain = 'node.example.com';
+v8CaState.features.cert.type = 'sslip';
+v8CaState.selectedProtocols = ['xr-xhttp-tls', 'xr-vless-ws', 'xr-vless-grpc', 'sb-naive'];
+const v8CaLinks = AC.generators.nodeLinks.generate(v8CaState);
+for (const x of v8CaLinks) {
+  assert.ok(!x.link.includes('pcs=') && !x.link.includes('allowInsecure'), `${x.id} link must carry neither pcs nor allowInsecure under a CA certificate`);
+}
+// TUIC server TLS advertises alpn h3; the link keeps its own allow_insecure.
+const v8Tuic = AC.generators.bash.buildSingboxServerConfig(v8State).inbounds.find((i) => i.tag === 'sb-tuic');
+assert.ok(v8Tuic && v8Tuic.tls && Array.isArray(v8Tuic.tls.alpn) && v8Tuic.tls.alpn[0] === 'h3', 'TUIC server TLS must advertise alpn h3');
+assert.ok(v8Links.find((x) => x.id === 'sb-tuic').link.includes('&allow_insecure=1'), 'TUIC link keeps its own &allow_insecure=1 spelling');
+// Xray WS ALPN is http/1.1; XHTTP stays h2/http/1.1.
+assert.deepEqual(AC.xrayTlsStream('ws', { path: '/vlws' }, true, 'www.cloudflare.com').tlsSettings.alpn, ['http/1.1'], 'Xray WS stream must pin alpn http/1.1');
+assert.deepEqual(AC.xrayTlsStream('xhttp', { path: '/xhttp', mode: 'auto' }, true, 'www.cloudflare.com').tlsSettings.alpn, ['h2', 'http/1.1'], 'Xray XHTTP stream must keep alpn h2/http/1.1');
+// Port-hop: RETURN rules are inserted after DNAT rules, and both use
+// iptables -I (insert at head), so RETURN ends up first in the chain and
+// a primary port inside the hop range (e.g. 21443) is never diverted.
+const v8Hop = AC.features.portHop.generate(v8State);
+assert.ok(v8Hop.indexOf('-j RETURN') > v8Hop.indexOf('-j DNAT'), 'Port-hop RETURN rules must be inserted after DNAT rules so they land first in the chain');
+// Naive gating: absent under self-signed, present under a real cert, and
+// its sing-box client must never carry the rejected tls.insecure field.
+assert.ok(!v8Links.some((x) => x.id === 'sb-naive'), 'No Naive link under self-signed');
+const v8NaiveCa = JSON.parse(AC.generators.singboxSub.generate(v8CaState)).outbounds.find((o) => o.type === 'naive');
+assert.ok(v8NaiveCa && !('insecure' in (v8NaiveCa.tls || {})), 'Naive sing-box client must not contain a tls.insecure field at all');
+assert.ok(v8CaLinks.some((x) => x.id === 'sb-naive') && !v8CaLinks.find((x) => x.id === 'sb-naive').link.includes('insecure'), 'Naive link under a real cert must not carry any insecure parameter');
+assert.equal(AC.hasRealCert(v8State), false, 'hasRealCert must be false under self-signed');
+assert.equal(AC.hasRealCert(v8CaState), true, 'hasRealCert must be true under sslip');
+const v8Manual = AC.defaultState();
+v8Manual.domain = 'node.example.com'; v8Manual.features.cert.type = 'manual';
+assert.equal(AC.hasRealCert(v8Manual), true, 'hasRealCert must be true for manual with a domain');
+v8Manual.domain = '';
+assert.equal(AC.hasRealCert(v8Manual), false, 'hasRealCert must be false for manual without a domain');
+const v8Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v8Changelog.slice(v8Changelog.indexOf('## [Unreleased]'), v8Changelog.indexOf('## [1.4.4]')).includes('Certificate Fingerprint (`pcs=`)'), 'Unreleased section must record the v8 pcs / ALPN / Naive fix');
 
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

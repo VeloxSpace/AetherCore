@@ -14,7 +14,12 @@
       state.selectedProtocols.forEach(function(id) {
         var p = AC.getProto(id);
         if (!p || typeof p.buildLink !== 'function') return;
-        out.push({ id: id, name: p.name, icon: p.icon, core: p.core, link: p.buildLink(state.protoConfig[id] || {}, state) });
+        var link = p.buildLink(state.protoConfig[id] || {}, state);
+        // A builder may return null when the protocol cannot run under
+        // the current certificate (e.g. Naive under self-signed): the
+        // node is skipped everywhere instead of shipping a dead link.
+        if (!link) return;
+        out.push({ id: id, name: p.name, icon: p.icon, core: p.core, link: link });
       });
       return out;
     }

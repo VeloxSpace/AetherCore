@@ -18,7 +18,7 @@
         }
         return false;
       });
-      if (!needsCert && state.features.cert.type === 'selfsign') return 'rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem"\n# 跳过证书生成\n';
+      if (!needsCert && state.features.cert.type === 'selfsign') return 'rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem" "${AC_DIR}/cert_sha256"\n# 跳过证书生成\n';
 
       var cert = state.features.cert;
       var domain = state.domain || 'www.cloudflare.com';
@@ -71,17 +71,33 @@
         else lines.push('  rm -f "${AC_DIR}/cert_domain"');
       } else {
         lines.push('  rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem"');
-        lines.push('  if [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -text 2>/dev/null | grep -qF "DNS:' + domain + '" && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
+        var ipSan = (/^\d+\.\d+\.\d+\.\d+$/.test(state.serverIp || '')) ? ' && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -text 2>/dev/null | grep -qF "IP:' + state.serverIp + '"' : '';
+        lines.push('  if [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -text 2>/dev/null | grep -qF "DNS:' + domain + '"' + ipSan + ' && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
         lines.push('    log_info "Reusing existing valid self-signed certificate for ' + domain + '"');
         lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');
         lines.push('    log_info "TLS 证书就绪: ${AC_DIR}/certs/cert.pem"');
         lines.push('    return 0');
         lines.push('  fi');
         lines.push('  openssl ecparam -name secp384r1 -genkey -noout -out "${AC_DIR}/certs/key.pem"');
-        lines.push('  openssl req -new -x509 -key "${AC_DIR}/certs/key.pem" -out "${AC_DIR}/certs/cert.pem" -days 36500 -subj "/CN=' + domain + '" -addext "subjectAltName=DNS:' + domain + '"');
+        // Self-signed certs used to carry only DNS:<domain> in the SAN.
+        // Node clients connect to the VPS by IP, so a client that checks
+        // the hostname against the IP (e.g. Naive, whose link host is the
+        // IP) failed the name check even before trust was considered.
+        // Add IP:<VPS_IP> to the SAN whenever the VPS IP is a plain IPv4.
+        lines.push('  local _san="DNS:' + domain + '"');
+        lines.push('  if printf \'%s\' "$VPS_IP" | grep -Eq \'^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$\'; then _san="$_san,IP:$VPS_IP"; fi');
+        lines.push('  openssl req -new -x509 -key "${AC_DIR}/certs/key.pem" -out "${AC_DIR}/certs/cert.pem" -days 36500 -subj "/CN=' + domain + '" -addext "subjectAltName=$_san"');
       }
 
       lines.push('  chmod 600 "${AC_DIR}/certs/key.pem"', '  log_info "TLS 证书就绪: ${AC_DIR}/certs/cert.pem"', '}', 'setup_certs', '');
+      // Xray-core v26 removed allowInsecure from TLS: self-signed VLESS
+      // links pin the cert SHA-256 fingerprint (pcs=). Extract it here,
+      // after setup_certs returns — this runs whether the cert was just
+      // issued or reused, so the fingerprint file always matches the
+      // cert actually on disk. No cert on disk (no TLS protocol
+      // selected) leaves the file removed, not stale.
+      lines.push('CERT_SHA256=$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2 | tr -d ":" | tr "A-F" "a-f" || true)');
+      lines.push('[ -n "$CERT_SHA256" ] && echo "$CERT_SHA256" > "${AC_DIR}/cert_sha256" || rm -f "${AC_DIR}/cert_sha256"', '');
       return lines.join('\n');
     }
   };

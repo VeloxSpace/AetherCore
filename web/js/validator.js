@@ -113,6 +113,14 @@
       errors.push('选择手动证书路径时，必须填写证书与私钥路径。');
     }
 
+    // Naive's TLS stack has no insecure option at all (sing-box rejects
+    // tls.insecure on a naive outbound), and a self-signed cert + bare
+    // IP can never pass the name check — so it is not generated at all
+    // under self-signed, and selecting it is an error, not a warning.
+    if (s.selectedProtocols.indexOf('sb-naive') >= 0 && !AC.hasRealCert(s)) {
+      errors.push('NaiveProxy 需真证书（sslip.io / ACME / 带域名手动证书）才能使用；当前为自签证书，请改选证书或取消 NaiveProxy。');
+    }
+
     if (s.features.argo.enabled) {
       var argoPort = AC.getArgoPort(s);
       if (!Number.isInteger(argoPort) || argoPort < 1 || argoPort > 65535) {

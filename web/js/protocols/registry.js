@@ -98,8 +98,15 @@
     if (useTls) {
       stream.security = 'tls';
       stream.tlsSettings = {
-        serverName: sni || undefined,
-        alpn: network === 'xhttp' ? ['h2', 'http/1.1'] : undefined,
+        // Under self-signed certs AC.certDomain() is '' (no domain was
+        // configured), so sni arrives empty and the inbound used to serve
+        // TLS with no serverName at all while clients send SNI
+        // www.cloudflare.com. Fall back to the cert's own CN/SAN.
+        serverName: sni || 'www.cloudflare.com',
+        // WS handshakes over HTTP/1.1: leaving ALPN at the default
+        // ['h2', 'http/1.1'] lets the client negotiate h2 and the WS
+        // upgrade then fails. Pin WS to http/1.1 only.
+        alpn: network === 'xhttp' ? ['h2', 'http/1.1'] : (network === 'ws' ? ['http/1.1'] : undefined),
         certificates: [{ certificateFile: '/etc/aethercore/certs/cert.pem', keyFile: '/etc/aethercore/certs/key.pem' }]
       };
     } else {
@@ -110,7 +117,9 @@
 
   AC.sbCertTls = function(sni) {
     return {
-      enabled: true, server_name: sni || undefined,
+      // Same fallback as xrayTlsStream: a self-signed cert is issued for
+      // www.cloudflare.com, so never leave server_name empty.
+      enabled: true, server_name: sni || 'www.cloudflare.com',
       certificate_path: '/etc/aethercore/certs/cert.pem', key_path: '/etc/aethercore/certs/key.pem'
     };
   };

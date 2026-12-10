@@ -101,20 +101,17 @@ var Wizard = (function() {
       var ip = AetherCore.state.serverIp || 'VPS_IP';
       var port = AetherCore.state.features.sub.port || 25500;
       var tok = AetherCore.state.features.sub.token || 'TOKEN';
-      // Same scheme/host the deployed sub server uses: HTTPS whenever a
-      // certificate will exist (any cert type, including self-signed),
-      // host is the cert domain when one exists, else the VPS IP. A
-      // self-signed subscription still needs the client to allow an
-      // insecure certificate when it fetches the URL.
-      var needsCert = AetherCore.state.selectedProtocols.some(function(id) {
-        var p = AetherCore.getProto(id);
-        if (!p) return false;
-        if (p.needsCert) return true;
-        if (id === 'sb-vmess-ws') return !AetherCore.isArgoProto(p, (AetherCore.state.protoConfig && AetherCore.state.protoConfig[id]) || {}, AetherCore.state);
-        return false;
-      });
-      var subScheme = needsCert ? 'https' : 'http';
-      var subHost = AetherCore.certDomain(AetherCore.state) || ip;
+      // Same scheme/host the deployed sub server uses: HTTPS only when
+      // a CA-issued certificate will exist (sslip / own-domain ACME /
+      // manual with a domain, i.e. a cert_domain file will be written).
+      // Self-signed serves the subscription over plain HTTP: the cert
+      // is untrusted and the URL is fetched by IP, so HTTPS fails the
+      // hostname check in Throne / SFW / Clash, which have no "allow
+      // insecure certificate" switch for subscription fetching.
+      var certType = AetherCore.state.features.cert.type;
+      var hasCaCert = (certType === 'sslip' || certType === 'acme' || (certType === 'manual' && AetherCore.state.domain));
+      var subScheme = hasCaCert ? 'https' : 'http';
+      var subHost = hasCaCert ? (AetherCore.certDomain(AetherCore.state) || ip) : ip;
       var items = [
         ['Base64 通用', subScheme + '://' + subHost + ':' + port + '/' + tok + '/base64'],
         ['Clash Meta', subScheme + '://' + subHost + ':' + port + '/' + tok + '/clash.yaml'],

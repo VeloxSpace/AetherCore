@@ -43,12 +43,15 @@
           '&type=xhttp&mode=' + encodeURIComponent(c.mode || 'auto') + '&path=' + encodeURIComponent(c.path || '/xhttp') +
           '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-TCP'));
       }
-      var insec = (!AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign') ? '&allowInsecure=1' : '';
+      // Xray-core v26 removed allowInsecure from TLS: a self-signed cert
+      // is trusted by pinning its SHA-256 fingerprint (pcs). The
+      // fingerprint is filled in at deploy time from cert.pem.
+      var pcs = (!AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign') ? '&pcs=__CERT_SHA256__' : '';
       var label = useArgo ? AC.argoNodeName(this, c, s, 'XR-XHTTP') : AC.nodeLabel(s, 'XR-XHTTP-TLS');
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.clientHostFor(this, c, s), AC.clientPortFor(this, c, s)) +
         '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&security=tls&sni=' + encodeURIComponent(sni) + '&host=' + encodeURIComponent(sni) +
         '&alpn=h2&fp=chrome&type=xhttp&mode=' + encodeURIComponent(c.mode || 'auto') + '&path=' + encodeURIComponent(c.path || '/xhttp') +
-        insec + '#' + encodeURIComponent(label);
+        pcs + '#' + encodeURIComponent(label);
     },
     buildClash: function(c, s) {
       var useArgo = AC.isArgoProto(this, c, s);
@@ -79,58 +82,47 @@
   });
 
   AC.registerProto({
-    id: 'xr-xhttp-udp', name: 'VLESS+XHTTP+UDP/H3', core: 'xray', transport: 'udp', icon: 'zap',
-    description: '基于 HTTP/3 QUIC 与 force-brutal 拥塞控制的 UDP XHTTP（服务端支持 DNAT 端口跳跃，部分客户端不一定支持跳跃）',
-    tags: [['quic', 'H3 UDP'], ['cdn', 'XHTTP']],
-    supportsPortHop: true, supportsArgo: false, supportsCDN: false,
+    id: 'xr-xhttp-udp', name: 'VLESS+XHTTP+TCP/stream-one', core: 'xray', transport: 'tcp', icon: 'zap',
+    description: 'XHTTP stream-one 单流传输（TCP）。原 UDP/H3 形态已下线：Xray 的 XHTTP 入站只监听 TCP，服务端从来没有 QUIC/UDP 监听器，streamSettings 里的 finalmask 也不是 Xray 的有效字段、部署校验时直接被忽略，客户端按 H3/QUIC 去连 21443 根本无人应答。',
+    tags: [['cdn', 'XHTTP']],
+    supportsPortHop: false, supportsArgo: false, supportsCDN: false,
     needsCert: true, needsDomain: false, defaultPort: 21443,
     fields: [
       { id: 'port', label: '监听端口 (UDP)', type: 'number', default: 21443 },
       { id: 'uuid', label: 'UUID', type: 'text', gen: 'uuid' },
       { id: 'path', label: 'XHTTP 路径', type: 'text', default: '/xhttp-udp' },
-      { id: 'brutalUp', label: 'Brutal 上行速率', type: 'text', default: '100 mbps' },
       { id: 'sni', label: '域名 / SNI', type: 'text', default: '' }
     ],
     buildInbound: function(c, s) {
-      var brutal = c.brutalUp || '100 mbps';
       return {
         tag: 'xr-xhttp-udp', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
         settings: { clients: [{ id: c.uuid }], decryption: s.mlkem768 ? '__XR_VLESS_DEC__' : 'none' },
-        streamSettings: {
-          network: 'xhttp',
-          security: 'tls',
-          tlsSettings: {
-            serverName: c.sni || undefined,
-            alpn: ['h3'],
-            certificates: [{ certificateFile: '/etc/aethercore/certs/cert.pem', keyFile: '/etc/aethercore/certs/key.pem' }]
-          },
-          xhttpSettings: { path: c.path || '/xhttp-udp', mode: 'stream-one' },
-          finalmask: { quicParams: { congestion: 'force-brutal', brutalUp: brutal } }
-        },
-        sniffing: { enabled: true, destOverride: ['http', 'tls', 'quic'] }
+        streamSettings: AC.xrayTlsStream('xhttp', { path: c.path || '/xhttp-udp', mode: 'stream-one' }, true, c.sni || AC.certDomain(s)),
+        sniffing: { enabled: true, destOverride: ['http', 'tls'] }
       };
     },
     buildLink: function(c, s) {
       var sni = c.sni || AC.certDomain(s) || 'www.cloudflare.com';
-      var insec = s.features.cert.type === 'selfsign' ? '&allowInsecure=1' : '';
-      var fm = encodeURIComponent(JSON.stringify({ quicParams: { congestion: 'force-brutal', brutalUp: c.brutalUp || '100 mbps' } }));
+      // See xr-xhttp-tls: Xray-core v26 dropped allowInsecure; self-signed
+      // trust is pinned with the cert SHA-256 fingerprint (pcs).
+      var pcs = s.features.cert.type === 'selfsign' ? '&pcs=__CERT_SHA256__' : '';
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
         '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&security=tls&sni=' + encodeURIComponent(sni) +
-        '&fp=chrome&alpn=h3&type=xhttp&path=' + encodeURIComponent(c.path || '/xhttp-udp') + '&mode=stream-one&fm=' + fm +
-        insec + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-UDP'));
+        '&fp=chrome&alpn=h2&type=xhttp&path=' + encodeURIComponent(c.path || '/xhttp-udp') + '&mode=stream-one' +
+        pcs + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-UDP'));
     },
     buildClash: function(c, s) {
       var sni = c.sni || AC.certDomain(s) || 'www.cloudflare.com';
       return {
         name: AC.nodeLabel(s, 'XR-XHTTP-UDP'), type: 'vless', server: AC.directHost(s), port: Number(c.port),
-        uuid: c.uuid, tls: true, udp: true, servername: sni, 'client-fingerprint': 'chrome', alpn: ['h3'],
+        uuid: c.uuid, tls: true, udp: true, servername: sni, 'client-fingerprint': 'chrome', alpn: ['h2'],
         'skip-cert-verify': s.features.cert.type === 'selfsign',
         network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp-udp', host: sni, mode: 'stream-one' }
       };
     },
     buildSingboxClient: function(c, s) {
       var sni = c.sni || AC.certDomain(s) || 'www.cloudflare.com';
-      return { tag: AC.nodeLabel(s, 'XR-XHTTP-UDP'), type: 'vless', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, tls: { enabled: true, server_name: sni, insecure: s.features.cert.type === 'selfsign', alpn: ['h3'], utls: { enabled: true, fingerprint: 'chrome' } }, transport: { type: 'xhttp', path: c.path || '/xhttp-udp', mode: 'stream-one' } };
+      return { tag: AC.nodeLabel(s, 'XR-XHTTP-UDP'), type: 'vless', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, tls: { enabled: true, server_name: sni, insecure: s.features.cert.type === 'selfsign', alpn: ['h2'], utls: { enabled: true, fingerprint: 'chrome' } }, transport: { type: 'xhttp', path: c.path || '/xhttp-udp', mode: 'stream-one' } };
     }
   });
 
@@ -157,10 +149,12 @@
     },
     buildLink: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
-      var insec = (!AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign') ? '&allowInsecure=1' : '';
+      // See xr-xhttp-tls: Xray-core v26 dropped allowInsecure; self-signed
+      // trust is pinned with the cert SHA-256 fingerprint (pcs).
+      var pcs = (!AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign') ? '&pcs=__CERT_SHA256__' : '';
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.clientHostFor(this, c, s), AC.clientPortFor(this, c, s)) +
         '?encryption=none&security=tls&sni=' + encodeURIComponent(sni) + '&host=' + encodeURIComponent(sni) +
-        '&type=ws&path=' + encodeURIComponent(c.path || '/vlws') + insec + '#' + encodeURIComponent(AC.argoNodeName(this, c, s, 'XR-VLESS-WS'));
+        '&type=ws&path=' + encodeURIComponent(c.path || '/vlws') + pcs + '#' + encodeURIComponent(AC.argoNodeName(this, c, s, 'XR-VLESS-WS'));
     },
     buildClash: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
@@ -195,10 +189,12 @@
     },
     buildLink: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
-      var insec = (!AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign') ? '&allowInsecure=1' : '';
+      // See xr-xhttp-tls: Xray-core v26 dropped allowInsecure; self-signed
+      // trust is pinned with the cert SHA-256 fingerprint (pcs).
+      var pcs = (!AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign') ? '&pcs=__CERT_SHA256__' : '';
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.clientHostFor(this, c, s), AC.clientPortFor(this, c, s)) +
         '?encryption=none&security=tls&sni=' + encodeURIComponent(sni) + '&fp=chrome&type=grpc&serviceName=' + encodeURIComponent(c.serviceName || 'acgrpc') +
-        insec + '#' + encodeURIComponent(AC.argoNodeName(this, c, s, 'XR-gRPC'));
+        pcs + '#' + encodeURIComponent(AC.argoNodeName(this, c, s, 'XR-gRPC'));
     },
     buildClash: function(c, s) {
       return { name: AC.argoNodeName(this, c, s, 'XR-gRPC'), type: 'vless', server: AC.clientHostFor(this, c, s), port: AC.clientPortFor(this, c, s), uuid: c.uuid, tls: true, servername: AC.clientSniFor(this, c, s), 'skip-cert-verify': !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign', network: 'grpc', 'grpc-opts': { 'grpc-service-name': c.serviceName || 'acgrpc' } };

@@ -206,7 +206,7 @@
           '[Service]\nType=simple\nExecStart=/usr/local/bin/ac-warp-watchdog.sh\nRestart=always\nRestartSec=5',
           '[Install]\nWantedBy=multi-user.target',
           'WDSVC',
-          'systemctl daemon-reload && systemctl enable --now ac-warp-watchdog',
+          'start_service ac-warp-watchdog',
           ''
         ]);
       } else {

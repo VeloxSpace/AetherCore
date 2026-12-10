@@ -17,6 +17,10 @@
         '__VPS_IP__': state.serverIp || '__VPS_IP__',
         'VPS_IP': state.serverIp || 'VPS_IP',
         '__CERT_DOMAIN__': AC.certDomain(state) || 'www.cloudflare.com',
+        // The panel cannot know the cert fingerprint yet (the cert is
+        // created on the VPS at deploy time), so the preview keeps the
+        // literal placeholder; the deploy-time render fills it in.
+        '__CERT_SHA256__': '__CERT_SHA256__',
         '__ARGO_DOMAIN__': (state.features.argo && state.features.argo.domain) || state.serverIp || '__ARGO_DOMAIN__'
       };
       var out = link;

@@ -25,7 +25,13 @@
       var inbounds = [];
       state.selectedProtocols.forEach(function(id) {
         var p = AC.getProto(id);
-        if (p && p.core === 'singbox') inbounds.push(p.buildInbound(state.protoConfig[id] || {}, state));
+        if (p && p.core === 'singbox') {
+          // A builder may return null when the protocol cannot run
+          // under the current certificate (e.g. Naive under
+          // self-signed): skip it instead of writing a null inbound.
+          var ib = p.buildInbound(state.protoConfig[id] || {}, state);
+          if (ib) inbounds.push(ib);
+        }
       });
       if (inbounds.length === 0) return null;
       var warpParts = AC.features.warp.buildSingboxParts(state);
@@ -73,6 +79,23 @@
         'log_info()  { echo -e "\\033[0;32m[OK]\\033[0m $*" | tee -a "$AC_LOG"; }',
         'log_warn()  { echo -e "\\033[0;33m[WARN]\\033[0m $*" | tee -a "$AC_LOG"; }',
         'log_error() { echo -e "\\033[0;31m[ERR]\\033[0m $*" | tee -a "$AC_LOG"; exit 1; }',
+        'start_service() {',
+        '  local svc="$1" i=0',
+        '  systemctl daemon-reload 2>/dev/null || true',
+        '  for _ in 1 2 3; do',
+        '    systemctl enable --now "$svc" 2>/dev/null && break',
+        '    sleep 2',
+        '  done',
+        '  while [ "$i" -lt 30 ]; do',
+        '    if systemctl is-active --quiet "$svc" 2>/dev/null; then',
+        '      log_info "$svc 已启动"',
+        '      return 0',
+        '    fi',
+        '    sleep 2',
+        '    i=$((i + 1))',
+        '  done',
+        '  log_error "$svc 启动失败（60 秒内未进入 active），请执行 systemctl status $svc --no-pager 与 journalctl -xeu $svc --no-pager 查看原因"',
+        '}',
         '',
         '[[ $EUID -eq 0 ]] || log_error "请使用 root 权限运行 (sudo -i)"',
         'mkdir -p "$AC_DIR" "${AC_DIR}/sub" "${AC_DIR}/certs" /var/log/aethercore',
@@ -208,7 +231,7 @@
           '[Service]\nType=simple\nOOMScoreAdjust=-1000\nExecStart=/usr/local/bin/xray run -c /etc/aethercore/xray.json\nRestart=always\nRestartSec=1\nLimitNOFILE=1048576',
           '[Install]\nWantedBy=multi-user.target',
           'XRSVCEOF',
-          'systemctl daemon-reload && systemctl enable --now ac-xray',
+          'start_service ac-xray',
           'log_info "统一 Xray 服务已启动 (ac-xray)"',
           ''
         ]);
@@ -257,7 +280,7 @@
           '[Service]\nType=simple\nOOMScoreAdjust=-1000\nExecStart=/usr/local/bin/sing-box run -c /etc/aethercore/sing-box.json\nRestart=always\nRestartSec=1\nLimitNOFILE=1048576',
           '[Install]\nWantedBy=multi-user.target',
           'SBSVCEOF',
-          'systemctl daemon-reload && systemctl enable --now ac-singbox',
+          'start_service ac-singbox',
           'log_info "统一 Sing-box 服务已启动 (ac-singbox)"',
           ''
         ]);
@@ -269,6 +292,9 @@
         state.selectedProtocols.forEach(function(id) {
           var p = AC.getProto(id);
           if (!p) return;
+          // No inbound is deployed for a protocol gated off by the
+          // certificate (Naive under self-signed), so no port either.
+          if (id === 'sb-naive' && !AC.hasRealCert(state)) return;
           var port = Number((state.protoConfig[id] || {}).port || p.defaultPort);
           var isArgoLocal = AC.isArgoProto(p, state.protoConfig[id] || {}, state);
           if (isArgoLocal) return;
