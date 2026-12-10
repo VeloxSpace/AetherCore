@@ -796,21 +796,93 @@ const v12Diag = AC.validate(v12State);
 assert.equal(v12Diag.portConflicts.length, 1, 'tcp:443 conflict must be listed separately as a port conflict');
 assert.ok(v12Diag.errors.some((e) => e.includes('端口冲突')), 'tcp:443 conflict must still be a hard error');
 assert.equal(v12Diag.errors.filter((e) => v12Diag.portConflicts.indexOf(e) < 0).length, 0, 'The conflict must be the only error, so the Step 4 gate lets it through');
-// A conflict plus another error still blocks Step 4 entry: Naive under
-// self-signed is not a port conflict, so it stays in the blocking set.
+// v13 supersedes the v12 gate: a conflict plus another error (Naive
+// under self-signed) also used to block Step 4 entry, but that error is
+// only fixable in Step 2 / Step 1 — the same deadlock shape. Entering
+// Step 4 now never hard-blocks on any validation error; only Step 5 does.
 const v12State2 = AC.defaultState();
 v12State2.serverIp = '203.0.113.10';
 v12State2.selectedProtocols = ['xr-vless-reality', 'xr-xhttp-tls', 'sb-naive'];
 v12State2.protoConfig = { 'xr-vless-reality': { port: 443 }, 'xr-xhttp-tls': { port: 443 } };
 const v12Diag2 = AC.validate(v12State2);
 assert.equal(v12Diag2.portConflicts.length, 1, 'Conflict + Naive must still list exactly one port conflict');
-assert.ok(v12Diag2.errors.filter((e) => v12Diag2.portConflicts.indexOf(e) < 0).length > 0, 'Conflict + Naive must still have a non-port error blocking Step 4 entry');
+assert.ok(v12Diag2.errors.filter((e) => v12Diag2.portConflicts.indexOf(e) < 0).length > 0, 'Conflict + Naive must still have a non-port error (still a hard error at Step 5)');
 const v12WizardSrc = fs.readFileSync(path.join(ROOT, 'web/js/wizard.js'), 'utf8');
-assert.ok(v12WizardSrc.includes('diag.portConflicts'), 'Wizard.go Step 4 gate must exempt port conflicts via diag.portConflicts');
-assert.ok(v12WizardSrc.includes('端口冲突到第 4 步改'), 'Entering Step 4 with a conflict must warn where to fix it');
-assert.ok(/blocking = \(step === 4\)/.test(v12WizardSrc), 'Step 4 gate must filter errors; Step 5 must still use the full error list');
+assert.ok(!/blocking = \(step === 4\)/.test(v12WizardSrc), 'v13: Wizard.go must no longer filter a Step 4 blocking set');
+assert.ok(!v12WizardSrc.includes('端口冲突到第 4 步改'), 'v13: the v12 Step-4-only port-conflict warning is replaced by the general warning');
+assert.ok(v12WizardSrc.includes('先到第 4 步改，第 5 步生成前须修好'), 'Entering Step 4 with errors must warn where to fix them');
 assert.ok(v12WizardSrc.includes('请先修正配置错误'), 'Step 5 generation must still hard-block on any error, including port conflicts');
+assert.ok(v12WizardSrc.includes('部署配置已生成'), 'Entering Step 5 must give visible feedback that generation ran');
+assert.ok(v12WizardSrc.includes('部署配置已重新生成'), 'Re-clicking generate on Step 5 must give visible feedback too');
 const v12Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changelog.indexOf('## [1.4.4]')).includes('Port-Conflict Deadlock'), 'Unreleased section must record the v12 port-conflict deadlock fix');
+
+// 19. v13: why v12 never took effect live, and the same deadlock for
+// other errors. (a) web/index.html referenced every script as ?v=1.5.6
+// since v4 — v12 changed wizard.js/validator.js but the URL was
+// identical, so browsers kept serving cached pre-v12 JS. The
+// cache-buster must move on every script change. (b) The LE/ACME
+// "fill in a domain" error is only fixable in Step 1, yet it blocked
+// 3 -> 4 while 1 -> 2 and 2 -> 3 never ran the gate at all — the
+// calibre was inconsistent. Entering Step 4 now never blocks.
+const v13Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
+assert.ok(!v13Index.includes('?v=1.5.6'), 'No asset may still reference the stale ?v=1.5.6 cache-buster');
+assert.ok(v13Index.includes('js/wizard.js?v=1.5.7'), 'wizard.js must be referenced with the bumped ?v=1.5.7 cache-buster');
+assert.ok(v13Index.includes('js/validator.js?v=1.5.7'), 'validator.js must be referenced with the bumped ?v=1.5.7 cache-buster');
+const v13AcmeState = AC.defaultState();
+v13AcmeState.serverIp = '203.0.113.10';
+v13AcmeState.selectedProtocols = ['xr-vless-reality'];
+v13AcmeState.features.cert.type = 'acme';
+v13AcmeState.features.cert.provider = 'http';
+v13AcmeState.domain = '';
+const v13AcmeDiag = AC.validate(v13AcmeState);
+assert.ok(v13AcmeDiag.errors.some((e) => e.includes('Let\'s Encrypt')), 'ACME with no domain must still be a hard error (at Step 5)');
+assert.ok(!/step === 4 && fromStep/.test(v12WizardSrc), 'Wizard.go must not gate Step 4 entry on validation at all any more');
+assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changelog.indexOf('## [1.4.4]')).includes('Step-4 Entry Never Blocks'), 'Unreleased section must record the v13 Step-4 / cache-buster fix');
+
+// 20. v13 (second batch): the ops-command lists and `aether del`.
+// (a) The Step-5 UI card listed only 6 commands, in a different order
+// from the README — it must now list all 9, in README order. (b) The
+// README `aether upgrade` line had a stray leading space pushing its
+// `#` comment one column out — all 9 `#` comments must align, and
+// `aether restart` (already in the CLI + its help text, no new logic)
+// must be in both lists. (c) `aether del` left the cloudflared binary,
+// the ~/.acme.sh install (DNS API token + renewal cron) and the marker
+// dir behind — all three must now be cleaned, while unmarked
+// third-party kernels stay protected by the owns-* guards.
+const v13Card = v13Index.slice(v13Index.indexOf('部署后常用运维命令'), v13Index.indexOf('</section>', v13Index.indexOf('部署后常用运维命令')));
+const v13CardOrder = ['aether status', 'aether nodes', 'aether sub', 'aether sub-reset', 'aether warp selective', 'aether update', 'aether upgrade', 'aether restart', 'aether del'];
+let v13Prev = -1;
+for (const cmd of v13CardOrder) {
+  const pos = v13Card.indexOf(cmd);
+  assert.ok(pos > v13Prev, `UI ops card must list ${cmd} in README order`);
+  v13Prev = pos;
+}
+assert.ok(!v13Card.includes('aether argo'), 'UI ops card lists the 9 README commands only (argo stays CLI-only)');
+const v13Readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+const v13ReadmeBlock = v13Readme.slice(v13Readme.indexOf('```bash'), v13Readme.indexOf('```', v13Readme.indexOf('```bash') + 7));
+const v13ReadmeCmds = v13ReadmeBlock.split('\n').filter((l) => l.startsWith('aether '));
+assert.equal(v13ReadmeCmds.length, 9, 'README ops block must list exactly 9 commands');
+assert.ok(!v13ReadmeBlock.split('\n').some((l) => l.startsWith(' ')), 'No README ops line may carry a leading space');
+const v13HashCols = v13ReadmeCmds.map((l) => l.indexOf('#'));
+assert.ok(v13HashCols.every((c) => c === v13HashCols[0]), 'All README ops # comments must align in one column');
+v13Prev = -1;
+for (const cmd of v13CardOrder) {
+  const pos = v13ReadmeBlock.indexOf(cmd);
+  assert.ok(pos > v13Prev, `README ops block must list ${cmd} in the same order as the UI card`);
+  v13Prev = pos;
+}
+assert.ok(v13ReadmeBlock.includes('aether restart         # 重启全部服务'), 'README must list aether restart as restarting all services');
+const v13Cli = fs.readFileSync(path.join(ROOT, 'server/aether-cli.sh'), 'utf8');
+const v13Del = v13Cli.slice(v13Cli.indexOf('del|uninstall)'), v13Cli.indexOf('[OK] AetherCore 已完整卸载'));
+assert.ok(v13Del.includes('rm -f /usr/local/bin/cloudflared'), 'del must remove the cloudflared binary');
+assert.ok(v13Del.includes('rm -rf "$HOME/.acme.sh"'), 'del must remove the ~/.acme.sh install (DNS API token)');
+assert.ok(v13Del.includes("grep -v 'acme.sh'"), 'del must also drop the acme.sh renewal cron entry');
+assert.ok(v13Del.includes('rmdir /usr/local/share/aethercore'), 'del must remove the marker dir when empty');
+assert.ok(!v13Del.includes('rm -rf /usr/local/share/aethercore'), 'del must not rm -rf the marker dir (unmarked files must survive)');
+assert.ok(v13Del.includes("if [ -f /usr/local/share/aethercore/owns-xray ]"), 'del must still guard xray removal behind the owns-xray marker');
+assert.ok(v13Del.includes("if [ -f /usr/local/share/aethercore/owns-singbox ]"), 'del must still guard sing-box removal behind the owns-singbox marker');
+assert.ok(v13Cli.includes('aether restart         重启全部服务'), 'CLI help must already list aether restart (no new CLI logic was added for it)');
+assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changelog.indexOf('## [1.4.4]')).includes('Ops-Command Lists Complete'), 'Unreleased section must record the v13 ops-list / del fix');
 
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

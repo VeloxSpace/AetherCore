@@ -37,7 +37,8 @@ aether sub             # 查看动态订阅地址（CA 证书 HTTPS，自签 HTT
 aether sub-reset       # 重置订阅 Token
 aether warp selective  # 热切换原生 WARP 分流策略
 aether update          # 一键更新：程序（生成器+服务端+CLI）+ 内核 Xray / Sing-box，保留证书/节点/Token/Argo/WARP
- aether upgrade         # 只升级内核 Xray / Sing-box 二进制（不碰程序与配置）
+aether upgrade         # 只升级内核 Xray / Sing-box 二进制（不碰程序与配置）
+aether restart         # 重启全部服务
 aether del             # 彻底卸载清理
 ```
 

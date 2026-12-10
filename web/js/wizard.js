@@ -16,22 +16,30 @@ var Wizard = (function() {
       AetherCore.toast('请至少选择一个协议', true);
       return;
     }
-    if (step === 5 || (step === 4 && fromStep < 4)) {
+    // v13: only entering Step 5 hard-blocks on validation. Entering
+    // Step 4 never blocks any more — v12 only exempted protocol-port
+    // conflicts, but every other error has the same deadlock shape: the
+    // LE/ACME "fill in a domain" error can only be fixed in Step 1, the
+    // Naive-under-self-signed error in Step 2, the Argo fixed-tunnel
+    // error in Step 3, yet all of them used to block 3 -> 4. And v12
+    // never reached users at all: web/index.html still referenced every
+    // script as ?v=1.5.6, so browsers kept serving the cached pre-v12
+    // wizard.js — v13 bumps the cache-buster to ?v=1.5.7 so the new
+    // script is actually fetched. Step 4 only warns (first error + count)
+    // and lets the user in to fix things; Step 5 / generation still
+    // hard-blocks on the full error list.
+    if (step === 5) {
       var diag = AetherCore.validate(AetherCore.state);
-      // v12: a protocol-port conflict is only fixable in Step 4 (the port
-      // inputs live in renderConfigPanels), so it must not block entering
-      // Step 4 — that was a deadlock: the gate demanded the fix before
-      // the page that lets you fix it. It stays a hard error at Step 5.
-      var blocking = (step === 4)
-        ? diag.errors.filter(function(e) { return (diag.portConflicts || []).indexOf(e) < 0; })
-        : diag.errors;
-      if (blocking.length > 0) {
+      if (diag.errors.length > 0) {
         try { Rail.render(); } catch (e) { if (typeof console !== 'undefined') console.error('[AetherCore] rail render failed:', e); }
-        AetherCore.toast('请先修正：' + blocking[0], true);
+        AetherCore.toast('请先修正：' + diag.errors[0] + (diag.errors.length > 1 ? '（共 ' + diag.errors.length + ' 项）' : ''), true);
         return;
       }
-      if (step === 4 && diag.portConflicts && diag.portConflicts.length > 0) {
-        AetherCore.toast('端口冲突到第 4 步改：' + diag.portConflicts[0]);
+    }
+    if (step === 4) {
+      var diag4 = AetherCore.validate(AetherCore.state);
+      if (diag4.errors.length > 0) {
+        AetherCore.toast('先到第 4 步改，第 5 步生成前须修好：' + diag4.errors[0] + (diag4.errors.length > 1 ? '（共 ' + diag4.errors.length + ' 项）' : ''));
       }
     }
 
@@ -48,7 +56,7 @@ var Wizard = (function() {
     });
 
     if (step === 4) UI.renderConfigPanels();
-    if (step === 5) generateAllOutputs();
+    if (step === 5) { generateAllOutputs(); AetherCore.toast(fromStep === 5 ? '部署配置已重新生成' : '部署配置已生成'); }
     try { Rail.render(); } catch (e) { if (typeof console !== 'undefined') console.error('[AetherCore] rail render failed:', e); }
 
     document.getElementById('nav-step-info').textContent = '步骤 ' + step + ' / ' + totalSteps;

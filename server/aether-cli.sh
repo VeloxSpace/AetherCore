@@ -295,6 +295,18 @@ PYRESET
     rm -rf /etc/aethercore /opt/aethercore /usr/local/bin/aether /usr/local/bin/ac-warp-watchdog.sh /usr/local/bin/ac-argo-sync.sh /var/log/aethercore
     if [ -f /usr/local/share/aethercore/owns-xray ]; then rm -rf /usr/local/xray /usr/local/bin/xray /usr/local/share/aethercore/owns-xray; fi
     if [ -f /usr/local/share/aethercore/owns-singbox ]; then rm -f /usr/local/bin/sing-box /usr/local/share/aethercore/owns-singbox; fi
+    # v13: del used to leave three things behind — the cloudflared binary
+    # (installed by the Argo deploy step), the acme.sh install (it holds
+    # the DNS API token and its renewal cron), and the marker dir. Remove
+    # them. Unmarked third-party kernels are still kept on purpose (the
+    # owns-* guards above); only the marker dir itself goes, and only
+    # when empty (rmdir), so nothing unmarked is ever deleted here.
+    rm -f /usr/local/bin/cloudflared
+    if command -v crontab &>/dev/null && crontab -l 2>/dev/null | grep -q 'acme.sh'; then
+      crontab -l 2>/dev/null | grep -v 'acme.sh' | crontab - 2>/dev/null || true
+    fi
+    rm -rf "$HOME/.acme.sh"
+    rmdir /usr/local/share/aethercore 2>/dev/null || true
     echo "[OK] AetherCore 已完整卸载（服务、DNAT 跳跃与放行端口均已清理）" ;;
   *)
     echo "======================================="

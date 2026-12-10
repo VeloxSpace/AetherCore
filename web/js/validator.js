@@ -29,9 +29,11 @@
   AC.validate = function(state) {
     var errors = [];
     var warnings = [];
-    // Protocol-port conflicts are fixable only in Step 4 (the port inputs
-    // live in renderConfigPanels), so callers that gate Step 4 entry need
-    // them listed separately — see Wizard.go (v12).
+    // Protocol-port conflicts are listed separately because they are
+    // only fixable in Step 4 (the port inputs live in renderConfigPanels).
+    // v13: entering Step 4 no longer gates on any validation error at all
+    // (see Wizard.go) — the list is kept for the Step 5 message and for
+    // the diagnostics rail.
     var portConflicts = [];
     var s = state || AC.state;
 
