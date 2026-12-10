@@ -120,7 +120,8 @@ html[data-theme="dark"] .ptag-locked { background: rgba(239, 68, 68, 0.22); colo
 .ptag-rec { background: var(--emerald-soft); color: var(--emerald); }
 .ptag-quic { background: var(--orange-soft); color: var(--orange); }
 .ptag-cdn, .ptag-argo { background: var(--amber-soft); color: var(--amber); }
-.ptag-cap { background: transparent; color: var(--text-muted); border: 1px solid var(--border-strong); font-weight: 500; }
+.ptag-cap { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(217, 119, 6, 0.35); font-weight: 500; }
+html[data-theme="dark"] .ptag-cap { background: var(--amber-soft); color: var(--amber); border-color: rgba(251, 191, 36, 0.4); }
 .proto-desc { font-size: 0.75rem; color: var(--text-muted); line-height: 1.42; }
 
 .feature-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-xs); }

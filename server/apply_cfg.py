@@ -185,7 +185,11 @@ def refresh_argo_sub(new_domain: str):
                     try:
                         raw = line[8:].strip()
                         obj = json.loads(base64.b64decode(raw + "=" * ((4 - len(raw) % 4) % 4)).decode())
-                        for fld in ("add", "host", "sni", "ps"):
+                        # Substitute placeholders in every string field
+                        # (path, alpn, etc. can carry them too, not only
+                        # add/host/sni/ps), so a refreshed Argo domain or
+                        # cert domain never leaves a literal placeholder.
+                        for fld in list(obj.keys()):
                             if isinstance(obj.get(fld), str):
                                 obj[fld] = sub_text(obj[fld])
                         out_lines.append("vmess://" + base64.b64encode(json.dumps(obj, separators=(",", ":")).encode()).decode())
@@ -207,11 +211,12 @@ def refresh_argo_sub(new_domain: str):
 
 
 def ensure_node_and_js():
-    js_entry = "/opt/aethercore/web/js/generators/bash.js"
+    # Always re-download the generator modules: a stale copy under
+    # /opt/aethercore/web/js must never shadow a fixed upstream generator.
+    # (An earlier existence check skipped the download whenever bash.js was
+    # already present, so fixed generators never took effect on re-run.)
     has_node = subprocess.run(["which", "node"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
-    if has_node and os.path.exists(js_entry):
-        return
-    print("[*] 正在准备 Node.js 运行时与 AetherCore 生成模块...", flush=True)
+    print("[*] Preparing Node.js runtime and AetherCore generator modules...", flush=True)
     if not has_node:
         for mgr, cmd in [
             ("apt-get", ["apt-get", "install", "-y", "-qq", "nodejs"]),

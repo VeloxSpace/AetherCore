@@ -2,11 +2,34 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
-## [1.4.5] - 2026-12-10
+## [Unreleased]
 
+No GitHub Release has been published yet, so the 1.4.5–1.4.7 entries were never released versions. They are consolidated here until the first release is cut — small fixes no longer bump the version on their own.
+
+### Subscription
+
+- **Subscription Host/Scheme & Server Hardening**: Subscription server now serves HTTPS whenever a certificate and key exist (any cert type, including self-signed) instead of gating HTTPS on `cert_domain`; `aether sub` and the Step 5 panel show the same scheme/host as the server. The server now normalizes trailing slashes and query strings, returns readable JSON errors instead of empty 404s (503 when the token is not ready yet), sends `Cache-Control: no-store` and CORS headers, and supports HEAD. `aether sub-reset` writes the new token atomically and warns if `ac-sub` does not come back up.
+- **Panel Aggregate = Dynamic Subscription**: The panel Base64 aggregate now applies the same placeholder substitution as the deploy-time render (including inside base64 VMess JSON, all string fields), so the offline copy and the dynamic subscription can no longer disagree and lose nodes on update.
 - **Real VPS IP Addressing & Base64 VMess Placeholder Rendering**: Stopped overwriting `VPS_IP` with `CERT_DOM` inside `sub-server.js` and `AC.directHost()`, keeping server addresses unified on the real VPS IP while TLS SNI / Host uses the configured ACME / `sslip.io` / self-signed cert domain. Added Base64-aware `vmess://` rewriting in both `sub-server.js` and `apply_cfg.py` so `add`/`host`/`sni`/`ps` are never left as literal `VPS_IP`.
-- **Sing-box Node Connectivity (`prefer_ipv6`) & Port-Hop Collision Fix**: Scoped Sing-box WARP resolve optimization from global `gstatic.com`/`google.com` `ipv6_only` to Gemini domains using `prefer_ipv6` so IPv4-only VPS nodes pass real-delay health checks cleanly; split `port-hop.js` across multiple UDP hop protocols with `-j RETURN` exclusions for active primary ports so `21443` and other inbounds are never hijacked.
+
+### Certificates
+
+- **Certificate Reuse**: Re-deploying now reuses an existing certificate (ACME/sslip or self-signed) when it exists, is valid for at least 7 more days, matches the domain and matches the key, instead of re-issuing with `--force` and burning the Let's Encrypt 5-per-7-days limit.
 - **Certificate Chain (`fullchain.pem`), Self-Sign Cleanup & Unified Argo Labels**: Installed Let's Encrypt fullchain directly to `cert.pem`/`fullchain.pem` with HTTPS `ac-sub` loading `fullchain.pem`, purged stale `cert_domain` files when switching to `selfsign`, added `alpn: ['h2', 'http/1.1']` + `&allowInsecure=1` where missing (`xr-vless-grpc`, `xr-vmess-ws`, `xr-xhttp-tls`), bumped default `sub.token` entropy to 96-bit, and standardized Argo node names (`-Argo-Temp` / `-Argo-Fixed`).
+
+### Self-Signed
+
+- **Self-Signed Connects Everywhere**: Added the missing sing-box clients for `xr-xhttp-tls`, `xr-xhttp-udp` and `xr-xhttp-reality` (with `tls.insecure` under self-signed, ALPN `h2`/`h3`); verified in tests that every TLS protocol link, Clash entry and sing-box client carries the self-signed allowance. Naive links still cannot carry an insecure flag in the URI itself (no standard parameter); use the sing-box subscription for Naive under self-signed.
+
+### Node Connectivity
+
+- **Sing-box Node Connectivity (`prefer_ipv6`) & Port-Hop Collision Fix**: Scoped Sing-box WARP resolve optimization from global `gstatic.com`/`google.com` `ipv6_only` to Gemini domains using `prefer_ipv6` so IPv4-only VPS nodes pass real-delay health checks cleanly; split `port-hop.js` across multiple UDP hop protocols with `-j RETURN` exclusions for active primary ports so `21443` and other inbounds are never hijacked.
+- **Generator Cache**: `ensure_node_and_js()` always re-downloads the generator modules and the deploy tail always re-downloads `apply_cfg.py` / `aether-cli.sh`, so fixes can no longer be shadowed by a stale `/opt/aethercore/web/js` on re-run.
+
+### UI
+
+- **Footer Telegram Icon Only**: The footer Telegram link is now just the paper-plane icon — the visible `@Velox95` text after it was removed. Clicking the icon still opens https://t.me/Velox95. The GitHub icon and the rest of the footer (blue V, `Copyright © 2026 VeloxSpace`, AetherCore, GPL-3.0) are unchanged.
+- **Argo Tag Highlighted in Both Themes**: The grey outlined `Argo 可选` / `Argo 可选 · 仅固定` protocol-card tag now uses the amber highlight (amber soft background, amber text, amber-tinted border) in both light and dark themes, matching the existing `.ptag-cdn` tag. Size, padding, border-radius and card layout are unchanged — no extra row, no taller cards.
 
 ## [1.4.4] - 2026-12-10
 

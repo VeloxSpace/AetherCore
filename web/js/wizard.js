@@ -101,10 +101,24 @@ var Wizard = (function() {
       var ip = AetherCore.state.serverIp || 'VPS_IP';
       var port = AetherCore.state.features.sub.port || 25500;
       var tok = AetherCore.state.features.sub.token || 'TOKEN';
+      // Same scheme/host the deployed sub server uses: HTTPS whenever a
+      // certificate will exist (any cert type, including self-signed),
+      // host is the cert domain when one exists, else the VPS IP. A
+      // self-signed subscription still needs the client to allow an
+      // insecure certificate when it fetches the URL.
+      var needsCert = AetherCore.state.selectedProtocols.some(function(id) {
+        var p = AetherCore.getProto(id);
+        if (!p) return false;
+        if (p.needsCert) return true;
+        if (id === 'sb-vmess-ws') return !AetherCore.isArgoProto(p, (AetherCore.state.protoConfig && AetherCore.state.protoConfig[id]) || {}, AetherCore.state);
+        return false;
+      });
+      var subScheme = needsCert ? 'https' : 'http';
+      var subHost = AetherCore.certDomain(AetherCore.state) || ip;
       var items = [
-        ['Base64 通用', 'http://' + ip + ':' + port + '/' + tok + '/base64'],
-        ['Clash Meta', 'http://' + ip + ':' + port + '/' + tok + '/clash.yaml'],
-        ['Sing-box', 'http://' + ip + ':' + port + '/' + tok + '/singbox.json']
+        ['Base64 通用', subScheme + '://' + subHost + ':' + port + '/' + tok + '/base64'],
+        ['Clash Meta', subScheme + '://' + subHost + ':' + port + '/' + tok + '/clash.yaml'],
+        ['Sing-box', subScheme + '://' + subHost + ':' + port + '/' + tok + '/singbox.json']
       ];
       aggLinksBox.innerHTML = items.map(function(row) {
         return '<div class="agg-item"><span class="agg-k">' + row[0] + '</span><span class="agg-v">' + row[1] + '</span><button type="button" class="btn btn-sm" data-url="' + row[1] + '">复制</button></div>';

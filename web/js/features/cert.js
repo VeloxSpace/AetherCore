@@ -33,6 +33,11 @@
           lines.push('  echo "$acme_domain" > "${AC_DIR}/cert_domain"');
         }
         lines.push('  local acme_email="' + (cert.email || 'ac@aethercore.dev') + '"');
+        lines.push('  if [ -f "${AC_DIR}/certs/fullchain.pem" ] && [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && [ "$(cat "${AC_DIR}/cert_domain" 2>/dev/null)" = "$acme_domain" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -text 2>/dev/null | grep -qF "DNS:$acme_domain" && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
+        lines.push('    log_info "Reusing existing valid certificate for $acme_domain (ACME skipped)"');
+        lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');
+        lines.push('    return 0');
+        lines.push('  fi');
         lines.push('  if [ ! -f "$HOME/.acme.sh/acme.sh" ]; then curl -fsSL https://get.acme.sh | sh -s email="$acme_email" --no-profile; fi');
         lines.push('  "$HOME/.acme.sh/acme.sh" --set-default-ca --server letsencrypt >/dev/null 2>&1 || true');
         if (cert.type === 'acme' && cert.provider === 'cf') {
@@ -66,6 +71,12 @@
         else lines.push('  rm -f "${AC_DIR}/cert_domain"');
       } else {
         lines.push('  rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem"');
+        lines.push('  if [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -text 2>/dev/null | grep -qF "DNS:' + domain + '" && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
+        lines.push('    log_info "Reusing existing valid self-signed certificate for ' + domain + '"');
+        lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');
+        lines.push('    log_info "TLS 证书就绪: ${AC_DIR}/certs/cert.pem"');
+        lines.push('    return 0');
+        lines.push('  fi');
         lines.push('  openssl ecparam -name secp384r1 -genkey -noout -out "${AC_DIR}/certs/key.pem"');
         lines.push('  openssl req -new -x509 -key "${AC_DIR}/certs/key.pem" -out "${AC_DIR}/certs/cert.pem" -days 36500 -subj "/CN=' + domain + '" -addext "subjectAltName=DNS:' + domain + '"');
       }

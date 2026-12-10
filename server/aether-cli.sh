@@ -27,13 +27,23 @@ show_status() {
 show_sub() {
   [ -f "${AC_DIR}/state.json" ] || { echo "未找到 state.json"; exit 1; }
   local host scheme tok port
+  # Host: cert domain when one exists, else the real VPS IP. Scheme:
+  # HTTPS whenever a certificate and key exist (any cert type, including
+  # self-signed); plain HTTP only when there is no certificate at all.
+  # The old rule gated HTTPS on cert_domain, which only exists for
+  # CA-issued certs, so self-signed deployments were shown as HTTP
+  # while the server (after the sub-server fix) serves HTTPS.
   host=$(cat "${AC_DIR}/cert_domain" 2>/dev/null || curl -s4 --max-time 4 https://api4.ipify.org 2>/dev/null || echo "YOUR_VPS_IP")
-  scheme=$([ -f "${AC_DIR}/cert_domain" ] && echo "https" || echo "http")
-  tok=$(python3 -c "import json;print(json.load(open('/etc/aethercore/state.json'))['sub']['token'])")
-  port=$(python3 -c "import json;print(json.load(open('/etc/aethercore/state.json'))['sub']['port'])")
+  if [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ]; then scheme="https"; else scheme="http"; fi
+  tok=$(python3 -c "import json;print(json.load(open('/etc/aethercore/state.json'))['sub']['token'])" 2>/dev/null || echo "")
+  port=$(python3 -c "import json;print(json.load(open('/etc/aethercore/state.json'))['sub']['port'])" 2>/dev/null || echo "25500")
+  if [ -z "$tok" ]; then echo "[ERR] 订阅 Token 缺失, 请执行 aether sub-reset 重新生成"; exit 1; fi
   echo "Base64 订阅 : ${scheme}://${host}:${port}/${tok}/base64"
   echo "Clash Meta  : ${scheme}://${host}:${port}/${tok}/clash.yaml"
   echo "Sing-box    : ${scheme}://${host}:${port}/${tok}/singbox.json"
+  if [ "$scheme" = "https" ] && [ ! -f "${AC_DIR}/cert_domain" ]; then
+    echo "提示: 自签证书订阅, 客户端更新订阅时需允许不安全证书"
+  fi
 }
 
 upgrade_cores() {
@@ -84,8 +94,10 @@ case "$cmd" in
   sub)     show_sub ;;
   sub-reset)
     ntok=$(openssl rand -hex 16)
-    python3 -c "import json;p='/etc/aethercore/state.json';d=json.load(open(p));d['sub']['token']='$ntok';json.dump(d,open(p,'w'),indent=2)"
+    python3 -c "import json,os;p='/etc/aethercore/state.json';d=json.load(open(p));d['sub']['token']='$ntok';t=p+'.tmp.'+str(os.getpid());json.dump(d,open(t,'w'),indent=2);os.replace(t,p)"
     systemctl restart ac-sub 2>/dev/null || true
+    sleep 1
+    systemctl is-active ac-sub >/dev/null 2>&1 || echo "[WARN] ac-sub 未运行, 订阅链接可能暂时失效, 请检查 systemctl status ac-sub"
     show_sub ;;
   argo)
     if [ "${2:-}" = "off" ]; then

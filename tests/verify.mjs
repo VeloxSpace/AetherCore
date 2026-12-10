@@ -340,4 +340,95 @@ selfSignState.features.argo.port = 8881;
 const fixedLinks = AC.generators.nodeLinks.generate(selfSignState);
 assert.ok(fixedLinks.find((x) => x.id === 'xr-vless-ws').link.includes('-Argo-Fixed'), 'Fixed Argo node name must include -Argo-Fixed');
 
+
+// 10. v2: self-signed must connect on every TLS protocol, XHTTP sing-box
+// clients must exist, aggregate must match the dynamic subscription,
+// subscription server must serve HTTPS on any cert, cert reuse + cache.
+const v2State = AC.defaultState();
+v2State.serverIp = '198.51.100.42';
+v2State.features.cert.type = 'selfsign';
+v2State.selectedProtocols = AC.protocols.map((p) => p.id);
+const v2Links = AC.generators.nodeLinks.generate(v2State);
+const v2Clash = AC.generators.clash.generate(v2State);
+const v2Sb = JSON.parse(AC.generators.singboxSub.generate(v2State));
+// Every TLS protocol's link / Clash / sing-box client must carry the
+// self-signed allowance (Reality / SS2022 / Socks5 use no cert).
+for (const pid of ['xr-trojan', 'xr-vless-grpc', 'xr-vless-ws', 'xr-vmess-ws', 'xr-xhttp-tls', 'xr-xhttp-udp', 'sb-hysteria2', 'sb-tuic', 'sb-anytls', 'sb-vmess-ws']) {
+  const link = v2Links.find((x) => x.id === pid).link;
+  // VMess links are base64 JSON: the allowance lives in the decoded object.
+  const linkText = link.startsWith('vmess://') ? AC.base64Decode(link.slice(8)) : link;
+  assert.ok(linkText.includes('allowInsecure') || linkText.includes('allowInsecure=1') || linkText.includes('insecure=1') || linkText.includes('allow_insecure=1'), `${pid} link must allow self-signed cert`);
+  assert.ok(v2Clash.includes('skip-cert-verify: true'), `Clash must skip cert verify for ${pid} under selfsign`);
+}
+assert.ok(v2Sb.outbounds.some((o) => o.tag.includes('XR-XHTTP-TLS') && o.tls && o.tls.insecure === true), 'Sing-box client must include XR-XHTTP-TLS with insecure=true under selfsign');
+assert.ok(v2Sb.outbounds.some((o) => o.tag.includes('XR-XHTTP-UDP') && o.tls && o.tls.insecure === true && o.tls.alpn && o.tls.alpn.includes('h3')), 'Sing-box client must include XR-XHTTP-UDP with insecure=true and alpn h3 under selfsign');
+assert.ok(v2Sb.outbounds.some((o) => o.tag.includes('XR-XHTTP-Reality') && o.tls && o.tls.reality && o.tls.reality.enabled === true), 'Sing-box client must include XR-XHTTP-Reality with Reality enabled');
+assert.ok(v2Sb.outbounds.some((o) => o.type === 'naive' && o.tls && o.tls.insecure === true), 'Sing-box naive client must carry insecure=true under selfsign');
+// Panel aggregate must not leak placeholders when the server IP is known.
+const v2Agg = Buffer.from(AC.generators.aggregate.generate(v2State), 'base64').toString('utf8');
+assert.ok(!v2Agg.includes('VPS_IP'), 'Panel aggregate must not contain VPS_IP when serverIp is set');
+assert.ok(!v2Agg.includes('__CERT_DOMAIN__'), 'Panel aggregate must not contain __CERT_DOMAIN__');
+// Generated deploy script: cert reuse guard, HTTPS on any cert, robust sub server.
+const v2Sh = AC.generators.bash.generate(v2State);
+assert.ok(v2Sh.includes('Reusing existing valid'), 'Deploy script must reuse an existing valid certificate instead of re-issuing');
+assert.ok(v2Sh.includes('-checkend 604800'), 'Cert reuse must require at least 7 days of validity');
+assert.ok(v2Sh.includes('subscription token not ready'), 'Sub server must return a readable 503 when the token is not ready');
+assert.ok(v2Sh.includes('Cache-Control'), 'Sub server must send Cache-Control: no-store');
+assert.ok(v2Sh.includes('Access-Control-Allow-Origin'), 'Sub server must send CORS headers');
+assert.ok(!v2Sh.includes('if os.path.exists("/etc/aethercore/cert_domain") and os.path.exists(cert_file):'), 'Sub server HTTPS must not be gated on cert_domain (self-signed has none)');
+const v2ApplyPy = fs.readFileSync(path.join(ROOT, 'server', 'apply_cfg.py'), 'utf8');
+assert.ok(!v2ApplyPy.includes('if has_node and os.path.exists(js_entry):'), 'Generator cache must not skip re-download when bash.js already exists');
+const v2Cli = fs.readFileSync(path.join(ROOT, 'server', 'aether-cli.sh'), 'utf8');
+assert.ok(v2Cli.includes('certs/cert.pem') && v2Cli.includes('scheme="https"'), 'aether sub must report https whenever a certificate exists');
+assert.ok(v2Cli.includes('aether sub-reset'), 'aether sub must prompt aether sub-reset when the token is missing');
+// Grok merge, verified against code: Naive link carries ?insecure=1 under
+// selfsign; its sing-box client already had insecure=true (no re-add).
+const naiveLink = v2Links.find((x) => x.id === 'sb-naive').link;
+assert.ok(naiveLink.includes('?insecure=1'), 'Naive link must carry ?insecure=1 under selfsign');
+assert.ok(v2Sb.outbounds.some((o) => o.type === 'naive' && o.tls && o.tls.insecure === true), 'Naive sing-box client must carry insecure=true under selfsign');
+// Grok merge: generated sub server must log to stderr, return 500 on
+// handler errors, and fall back to HTTP with a WARN if TLS wrapping fails.
+assert.ok(v2Sh.includes('import http.server, json, os, ssl, sys, urllib.parse'), 'sub_server.py must import sys at the top, before the handler class');
+assert.ok(v2Sh.includes('sys.stderr.write'), 'sub server must log to stderr, not swallow logs');
+assert.ok(v2Sh.includes('subscription server error'), 'sub server must return a readable 500 on handler errors');
+assert.ok(v2Sh.includes('falling back to HTTP'), 'sub server must fall back to HTTP with a WARN when TLS wrapping fails');
+// Grok merge: ACME reuse must also require fullchain.pem and a matching cert_domain file.
+assert.ok(v2Sh.includes('certs/fullchain.pem') && v2Sh.includes('cat "${AC_DIR}/cert_domain"'), 'ACME cert reuse must require fullchain.pem and a matching cert_domain');
+
+// 11. v3: footer Telegram is icon-only; Argo tag is coloured in both themes.
+// The Telegram link must still point at https://t.me/Velox95, but no visible
+// "@Velox95" text may remain in the footer (README keeps the handle).
+const v3Html = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
+const v3Footer = v3Html.slice(v3Html.indexOf('<footer class="ui-copyright">'), v3Html.indexOf('</footer>', v3Html.indexOf('<footer class="ui-copyright">')));
+assert.ok(v3Footer.includes('href="https://t.me/Velox95"'), 'Footer Telegram icon must still link to https://t.me/Velox95');
+assert.ok(!v3Footer.includes('@Velox95'), 'Footer must not show the @Velox95 text after the Telegram icon');
+assert.ok(!v3Footer.includes('<span>@Velox95</span>'), 'Footer Telegram link must contain no account-name span');
+assert.ok(v3Footer.includes('Copyright &copy; 2026 VeloxSpace'), 'Footer copyright text must stay');
+assert.ok(v3Footer.includes('GPL-3.0'), 'Footer GPL-3.0 text must stay');
+assert.ok(v3Footer.includes('href="https://github.com/VeloxSpace/AetherCore"'), 'Footer GitHub link must stay');
+// .ptag-cap is used only by the five Argo tags (cdn.js x4, edge.js x1): it must
+// be amber-highlighted in both themes, with the same size/padding as before.
+const v3Css = fs.readFileSync(path.join(ROOT, 'web', 'css', 'components.css'), 'utf8');
+const capRule = /\.ptag-cap \{[^}]*\}/.exec(v3Css);
+assert.ok(capRule, '.ptag-cap rule must exist');
+assert.ok(capRule[0].includes('var(--amber-soft)') && capRule[0].includes('var(--amber)'), '.ptag-cap must use the amber highlight (background + text) in the light theme');
+assert.ok(!capRule[0].includes('transparent') && !capRule[0].includes('var(--text-muted)'), '.ptag-cap must not be transparent/muted grey any more');
+assert.ok(/html\[data-theme="dark"\] \.ptag-cap \{[^}]*var\(--amber/.test(v3Css), '.ptag-cap must have a dark-theme override that stays amber-highlighted');
+assert.ok(!/\.ptag-cap \{[^}]*font-size/.test(v3Css) && !/\.ptag-cap \{[^}]*padding/.test(v3Css), '.ptag-cap must not change size/padding (no layout change)');
+const v3CapTags = [...AC.protocols].filter((p) => (p.tags || []).some((t) => t[0] === 'cap'));
+assert.equal(v3CapTags.length, 5, 'Exactly the 5 Argo protocols must carry the cap tag');
+
+// 12. v4: CHANGELOG uses [Unreleased] instead of one version per small fix.
+// No GitHub Release has ever been published, so 1.4.5–1.4.7 were never
+// released versions and must not appear as version sections any more.
+// (verify.mjs never asserted a 1.4.6/1.4.7 version number — nothing to change
+// there; this section adds the Unreleased assertion instead.)
+const v4Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v4Changelog.includes('## [Unreleased]'), 'CHANGELOG must have an [Unreleased] section');
+assert.ok(!v4Changelog.includes('## [1.4.5]') && !v4Changelog.includes('## [1.4.6]') && !v4Changelog.includes('## [1.4.7]'), 'CHANGELOG must not keep 1.4.5/1.4.6/1.4.7 as version sections');
+const v4Unreleased = v4Changelog.slice(v4Changelog.indexOf('## [Unreleased]'), v4Changelog.indexOf('## [1.4.4]'));
+for (const item of ['Subscription Host/Scheme', 'Panel Aggregate', 'Real VPS IP', 'Certificate Reuse', 'fullchain.pem', 'Self-Signed Connects Everywhere', 'prefer_ipv6', 'Generator Cache', 'Footer Telegram Icon Only', 'Argo Tag Highlighted']) {
+  assert.ok(v4Unreleased.includes(item), `Unreleased section must still contain: ${item}`);
+}
+
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

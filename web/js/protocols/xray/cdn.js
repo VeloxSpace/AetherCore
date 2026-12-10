@@ -65,6 +65,16 @@
         'skip-cert-verify': !plainTcp && !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign',
         network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp', host: plainTcp ? undefined : sni, mode: c.mode || 'auto' }
       };
+    },
+    buildSingboxClient: function(c, s) {
+      var useArgo = AC.isArgoProto(this, c, s);
+      var plainTcp = c.security === 'none' && !useArgo && !s.cdnIp;
+      var sni = AC.clientSniFor(this, c, s);
+      var label = useArgo ? AC.argoNodeName(this, c, s, 'XR-XHTTP') : AC.nodeLabel(s, 'XR-XHTTP-TLS');
+      if (plainTcp) {
+        return { tag: label, type: 'vless', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, flow: 'xtls-rprx-vision', tls: { enabled: false }, transport: { type: 'xhttp', path: c.path || '/xhttp', mode: c.mode || 'auto' } };
+      }
+      return { tag: label, type: 'vless', server: AC.clientHostFor(this, c, s), server_port: AC.clientPortFor(this, c, s), uuid: c.uuid, tls: { enabled: true, server_name: sni, insecure: !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign', alpn: ['h2'], utls: { enabled: true, fingerprint: 'chrome' } }, transport: { type: 'xhttp', path: c.path || '/xhttp', mode: c.mode || 'auto', headers: { Host: sni } } };
     }
   });
 
@@ -117,6 +127,10 @@
         'skip-cert-verify': s.features.cert.type === 'selfsign',
         network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp-udp', host: sni, mode: 'stream-one' }
       };
+    },
+    buildSingboxClient: function(c, s) {
+      var sni = c.sni || AC.certDomain(s) || 'www.cloudflare.com';
+      return { tag: AC.nodeLabel(s, 'XR-XHTTP-UDP'), type: 'vless', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, tls: { enabled: true, server_name: sni, insecure: s.features.cert.type === 'selfsign', alpn: ['h3'], utls: { enabled: true, fingerprint: 'chrome' } }, transport: { type: 'xhttp', path: c.path || '/xhttp-udp', mode: 'stream-one' } };
     }
   });
 

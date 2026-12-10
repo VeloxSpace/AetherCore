@@ -92,6 +92,14 @@
         network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp-r', mode: c.mode || 'auto' },
         'reality-opts': { 'public-key': '__XR_REALITY_PUB__', 'short-id': c.shortId }
       };
+    },
+    buildSingboxClient: function(c, s) {
+      return {
+        tag: AC.nodeLabel(s, 'XR-XHTTP-Reality'), type: 'vless', server: AC.directHost(s), server_port: Number(c.port),
+        uuid: c.uuid,
+        tls: { enabled: true, server_name: c.sni || 'www.apple.com', utls: { enabled: true, fingerprint: 'chrome' }, reality: { enabled: true, public_key: '__XR_REALITY_PUB__', short_id: c.shortId } },
+        transport: { type: 'xhttp', path: c.path || '/xhttp-r', mode: c.mode || 'auto' }
+      };
     }
   });
 })(typeof window !== 'undefined' ? window : global);

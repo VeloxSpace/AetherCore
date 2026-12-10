@@ -54,8 +54,13 @@
     },
     buildLink: function(c, s) {
       var host = AC.certDomain(s) || AC.directHost(s);
+      // The naive+https URI has no standard insecure parameter; sing-box
+      // and NekoBox clients honour ?insecure=1, and the sing-box
+      // subscription already carries tls.insecure, which is the
+      // reliable path under self-signed certificates.
+      var insec = s.features.cert.type === 'selfsign' ? '?insecure=1' : '';
       return 'naive+https://' + encodeURIComponent(c.username || 'aether') + ':' + encodeURIComponent(c.password) +
-        '@' + AC.formatHostPort(host, c.port) + '#' + encodeURIComponent(AC.nodeLabel(s, 'Naive'));
+        '@' + AC.formatHostPort(host, c.port) + insec + '#' + encodeURIComponent(AC.nodeLabel(s, 'Naive'));
     },
     buildSingboxClient: function(c, s) {
       var host = AC.certDomain(s) || AC.directHost(s);
