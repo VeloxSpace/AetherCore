@@ -161,7 +161,11 @@ var UI = (function() {
     var el = document.getElementById(containerId);
     if (!el) return;
     el.innerHTML = '';
+    var filterEl = document.getElementById('proto-search');
+    var query = filterEl ? filterEl.value.trim().toLowerCase() : '';
     AetherCore.getProtosByCore(core).forEach(function(p) {
+      var haystack = [p.id, p.name, p.description, (p.tags || []).map(function(t) { return t[1]; }).join(' ')].join(' ').toLowerCase();
+      if (query && haystack.indexOf(query) < 0) return;
       var selected = AetherCore.state.selectedProtocols.indexOf(p.id) >= 0;
       // Naive cannot run under self-signed (no CA-trusted cert): lock
       // the card so it cannot be picked; a locked card that is already
@@ -169,6 +173,11 @@ var UI = (function() {
       var naiveLocked = p.id === 'sb-naive' && !AetherCore.hasRealCert(AetherCore.state);
       var card = document.createElement('div');
       card.className = 'proto-card' + (selected ? ' selected' : '') + (naiveLocked ? ' locked' : '');
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      card.setAttribute('aria-disabled', naiveLocked && !selected ? 'true' : 'false');
+      card.setAttribute('aria-label', p.name + (selected ? '，已选择' : '，未选择') + (naiveLocked && !selected ? '，需要可信 TLS 证书' : ''));
       var tagsHtml = (p.tags || []).map(function(t) {
         return '<span class="ptag ptag-' + t[0] + '">' + t[1] + '</span>';
       }).join('');
@@ -179,7 +188,7 @@ var UI = (function() {
         '</div>' +
         '<div class="proto-tags">' + tagsHtml + '</div>' +
         '<div class="proto-desc">' + p.description + '</div>';
-      card.addEventListener('click', function() {
+      function toggleCard() {
         var idx = AetherCore.state.selectedProtocols.indexOf(p.id);
         if (naiveLocked && idx < 0) {
           AetherCore.toast('搭载此协议需要先到TLS证书管理选真证书再回来勾选此协议。', true);
@@ -188,8 +197,15 @@ var UI = (function() {
         if (idx >= 0) AetherCore.state.selectedProtocols.splice(idx, 1);
         else AetherCore.state.selectedProtocols.push(p.id);
         card.classList.toggle('selected', idx < 0);
+        card.setAttribute('aria-pressed', idx < 0 ? 'true' : 'false');
+        card.setAttribute('aria-label', p.name + (idx < 0 ? '，已选择' : '，未选择'));
+        card.setAttribute('aria-disabled', naiveLocked && idx >= 0 ? 'true' : 'false');
         renderArgoTargets();
         Rail.render();
+      }
+      card.addEventListener('click', toggleCard);
+      card.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCard(); }
       });
       el.appendChild(card);
     });
@@ -223,13 +239,13 @@ var UI = (function() {
               return '<option value="' + o + '"' + (String(val) === String(o) ? ' selected' : '') + '>' + (o || '无') + '</option>';
             }).join('') + '</select>';
         } else if (f.id === 'port') {
-          ctrl = '<div class="inline-group"><input type="number" id="' + elemId + '" class="input" value="' + val + '">' +
+          ctrl = '<div class="inline-group"><input type="number" id="' + elemId + '" class="input" value="' + AetherCore.escapeHtml(val) + '">' +
             '<button type="button" class="btn btn-sm" data-rand-port="' + id + '">随机</button></div>';
         } else if (f.gen) {
-          ctrl = '<div class="inline-group"><input type="text" id="' + elemId + '" class="input" value="' + String(val).replace(/"/g, '&quot;') + '">' +
+          ctrl = '<div class="inline-group"><input type="text" id="' + elemId + '" class="input" value="' + AetherCore.escapeHtml(val) + '">' +
             '<button type="button" class="btn btn-sm" data-regen="' + id + '" data-field="' + f.id + '" data-gen="' + f.gen + '">换一个</button></div>';
         } else {
-          ctrl = '<input type="' + (f.type || 'text') + '" id="' + elemId + '" class="input" value="' + String(val).replace(/"/g, '&quot;') + '">';
+          ctrl = '<input type="' + (f.type || 'text') + '" id="' + elemId + '" class="input" value="' + AetherCore.escapeHtml(val) + '">';
         }
         return '<div class="field"><label for="' + elemId + '">' + f.label + '</label>' + ctrl + '</div>';
       }).join('');
@@ -245,7 +261,7 @@ var UI = (function() {
           ? (hopOn ? '已联动 UDP 端口跳跃 ' + hopRange + '（服务端 DNAT + 客户端 mport 原生支持）' : '提示：可在第 3 步开启 UDP 端口跳跃（随机或自定义范围，Hysteria2 全客户端支持）')
           : (hopOn ? '已联动服务端 DNAT 跳跃 ' + hopRange + '（提示：客户端链接仅连主端口，部分客户端可能不支持）' : '提示：第 3 步支持为该 UDP 协议开启服务端 DNAT 跳跃（注意：部分客户端可能不支持）'));
       }
-      var hopHtml = extraNotes.length > 0 ? '<div class="cfg-note">' + extraNotes.join('<br>') + '</div>' : '';
+      var hopHtml = extraNotes.length > 0 ? '<div class="cfg-note">' + AetherCore.escapeHtml(extraNotes.join('\n')).replace(/\n/g, '<br>') + '</div>' : '';
 
       card.innerHTML =
         '<div class="cfg-hd"><div class="cfg-hd-left">' + AetherCore.icon(p.icon || 'layers') + '<span>' + p.name + '</span></div>' +

@@ -47,6 +47,7 @@
       var warp = state.features.warp;
       if (!warp.enabled) {
         return {
+          extraInbounds: [],
           outbounds: [{ tag: 'direct', protocol: 'freedom' }, { tag: 'block', protocol: 'blackhole' }],
           routing: { domainStrategy: 'AsIs', rules: [{ type: 'field', ip: ['geoip:private'], outboundTag: 'block' }] }
         };
@@ -60,7 +61,10 @@
           reserved: '__WARP_RESERVED__', mtu: 1280
         }
       };
-      var rules = [{ type: 'field', ip: ['geoip:private'], outboundTag: 'block' }];
+      var rules = [
+        { type: 'field', ip: ['geoip:private'], outboundTag: 'block' },
+        { type: 'field', inboundTag: ['warp-probe-in'], outboundTag: 'warp' }
+      ];
       var col = AC.features.warp.collectRules(warp);
       var xrDomains = col.domains.map(function(d) { return 'domain:' + d; }).concat(col.keywords);
       if (warp.mode === 'ipv4_warp') rules.push({ type: 'field', ip: ['0.0.0.0/0'], outboundTag: 'warp' });
@@ -69,6 +73,7 @@
       else if (xrDomains.length > 0) rules.push({ type: 'field', domain: xrDomains, outboundTag: 'warp' });
 
       return {
+        extraInbounds: [{ tag: 'warp-probe-in', listen: '127.0.0.1', port: 40001, protocol: 'socks', settings: { auth: 'noauth', udp: true } }],
         outbounds: [{ tag: 'direct', protocol: 'freedom' }, warpOut, { tag: 'block', protocol: 'blackhole' }],
         routing: { domainStrategy: 'IPIfNonMatch', rules: rules }
       };
@@ -192,7 +197,8 @@
           'while true; do',
           '  sleep 60',
           '  [ -f /etc/aethercore/warp.json ] || { FAIL=0; continue; }',
-          '  OUT=$(curl -4 -s --max-time 8 -x socks5h://127.0.0.1:40000 https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null || true)',
+          '  PROBE_PORT=40001; systemctl is-active --quiet ac-singbox 2>/dev/null && PROBE_PORT=40000',
+          '  OUT=$(curl -4 -s --max-time 8 -x "socks5h://127.0.0.1:${PROBE_PORT}" https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null || true)',
           '  [[ "$OUT" == *"warp=on"* ]] && { FAIL=0; continue; }',
           '  FAIL=$((FAIL + 1)); NOW=$(date +%s)',
           '  if [ "$FAIL" -ge 3 ] && [ $((NOW - LAST_RS)) -ge 600 ]; then',

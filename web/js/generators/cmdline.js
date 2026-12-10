@@ -29,10 +29,12 @@
       AC.ensureAllProtoDefaults(state);
       var payload = encodePayload(state);
       var repo = (state.repoSlug || 'VeloxSpace/AetherCore').trim();
+      if (!/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(repo)) throw new Error('GitHub 仓库格式无效');
       var url = 'https://raw.githubusercontent.com/' + repo + '/main/install.sh';
       var fetchCmd = (state.dlTool === 'wget') ? 'bash <(wget -qO- ' + url + ')' : 'bash <(curl -Ls ' + url + ')';
-      var sc = state.shortcut ? (' ' + state.shortcut) : '';
-      var repoEnv = repo !== 'VeloxSpace/AetherCore' ? ("AC_REPO='" + repo + "' ") : '';
+      var allowedShortcuts = ['', 'status', 'nodes', 'warp selective', 'upgrade', 'del'];
+      var sc = allowedShortcuts.indexOf(state.shortcut || '') >= 0 && state.shortcut ? (' ' + state.shortcut) : '';
+      var repoEnv = repo !== 'VeloxSpace/AetherCore' ? ('AC_REPO=' + AC.shellQuote(repo) + ' ') : '';
       return repoEnv + "AC_CFG='" + payload + "' " + fetchCmd + sc;
     },
 

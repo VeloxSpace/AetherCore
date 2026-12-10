@@ -18,33 +18,34 @@
         }
         return false;
       });
-      if (!needsCert && state.features.cert.type === 'selfsign') return 'rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem" "${AC_DIR}/cert_sha256"\n# 跳过证书生成\n';
+      if (!needsCert && !state.features.sub.enabled && state.features.cert.type === 'selfsign') return 'rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem" "${AC_DIR}/cert_sha256"\n# 跳过证书生成\n';
 
       var cert = state.features.cert;
       var domain = state.domain || 'www.cloudflare.com';
-      var lines = ['setup_certs() {', '  mkdir -p "${AC_DIR}/certs"', '  log_step "配置 TLS 证书 (' + cert.type + ')"'];
+      var lines = ['setup_certs() {', '  mkdir -p "${AC_DIR}/certs"', '  log_step "配置 TLS 证书"'];
 
       if (cert.type === 'sslip' || (cert.type === 'acme' && (state.domain || cert.type === 'sslip'))) {
         if (cert.type === 'sslip') {
+          lines.push('  [[ "$VPS_IP" != *:* ]] || log_error "sslip.io 证书需要 IPv4 地址，请改用域名 ACME 或手动证书"');
           lines.push('  local acme_domain; acme_domain="$(echo "$VPS_IP" | tr \'.\' \'-\').sslip.io"');
           lines.push('  echo "$acme_domain" > "${AC_DIR}/cert_domain"');
         } else {
-          lines.push('  local acme_domain="' + state.domain + '"');
+          lines.push('  local acme_domain=' + AC.shellQuote(state.domain) + ';')
           lines.push('  echo "$acme_domain" > "${AC_DIR}/cert_domain"');
         }
-        lines.push('  local acme_email="' + (cert.email || 'ac@aethercore.dev') + '"');
-        lines.push('  if [ -f "${AC_DIR}/certs/fullchain.pem" ] && [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && [ "$(cat "${AC_DIR}/cert_domain" 2>/dev/null)" = "$acme_domain" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -text 2>/dev/null | grep -qF "DNS:$acme_domain" && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
+        lines.push('  local acme_email=' + AC.shellQuote(cert.email || 'ac@aethercore.dev') + ';')
+        lines.push('  if [ -f "${AC_DIR}/certs/fullchain.pem" ] && [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && [ "$(cat "${AC_DIR}/cert_domain" 2>/dev/null)" = "$acme_domain" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkhost "$acme_domain" 2>/dev/null && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
         lines.push('    log_info "Reusing existing valid certificate for $acme_domain (ACME skipped)"');
         lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');
         lines.push('    return 0');
         lines.push('  fi');
-        lines.push('  if [ ! -f "$HOME/.acme.sh/acme.sh" ]; then curl -fsSL https://get.acme.sh | sh -s email="$acme_email" --no-profile; fi');
+        lines.push('  if [ ! -f "$HOME/.acme.sh/acme.sh" ]; then curl -fsSL https://get.acme.sh | sh -s email=' + AC.shellQuote(cert.email || 'ac@aethercore.dev') + ' --no-profile; fi');
         lines.push('  "$HOME/.acme.sh/acme.sh" --set-default-ca --server letsencrypt >/dev/null 2>&1 || true');
         if (cert.type === 'acme' && cert.provider === 'cf') {
-          lines.push('  export CF_Token="' + (cert.cfToken || '') + '"');
+          lines.push('  export CF_Token=' + AC.shellQuote(cert.cfToken || ''));
           lines.push('  "$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$acme_domain" --keylength ec-384 --force || "$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$acme_domain" --keylength 2048 --force');
         } else if (cert.type === 'acme' && cert.provider === 'ali') {
-          lines.push('  export Ali_Key="' + (cert.aliKey || '') + '" Ali_Secret="' + (cert.aliSecret || '') + '"');
+          lines.push('  export Ali_Key=' + AC.shellQuote(cert.aliKey || '') + ' Ali_Secret=' + AC.shellQuote(cert.aliSecret || ''));
           lines.push('  "$HOME/.acme.sh/acme.sh" --issue --dns dns_ali -d "$acme_domain" --keylength ec-384 --force || "$HOME/.acme.sh/acme.sh" --issue --dns dns_ali -d "$acme_domain" --keylength 2048 --force');
         } else {
           lines.push('  if ss -tlnp 2>/dev/null | grep ":80 " >/dev/null; then log_error "80 端口被占用，HTTP-01 申请无法进行"; fi');
@@ -64,16 +65,16 @@
         lines.push('    --reloadcmd "systemctl restart ac-xray ac-singbox ac-sub 2>/dev/null || true")');
         lines.push('  cp -f "${AC_DIR}/certs/cert.pem" "${AC_DIR}/certs/fullchain.pem"');
       } else if (cert.type === 'manual' && cert.certPath && cert.keyPath) {
-        lines.push('  [ -f "' + cert.certPath + '" ] && [ -f "' + cert.keyPath + '" ] || log_error "手动证书路径不存在"');
-        lines.push('  cp -f "' + cert.certPath + '" "${AC_DIR}/certs/cert.pem" && cp -f "' + cert.keyPath + '" "${AC_DIR}/certs/key.pem"');
+        lines.push('  [ -f ' + AC.shellQuote(cert.certPath) + ' ] && [ -f ' + AC.shellQuote(cert.keyPath) + ' ] || log_error "手动证书路径不存在"');
+        lines.push('  install -m 644 ' + AC.shellQuote(cert.certPath) + ' "${AC_DIR}/certs/cert.pem" && install -m 600 ' + AC.shellQuote(cert.keyPath) + ' "${AC_DIR}/certs/key.pem"');
         lines.push('  cp -f "${AC_DIR}/certs/cert.pem" "${AC_DIR}/certs/fullchain.pem"');
-        if (state.domain) lines.push('  echo "' + state.domain + '" > "${AC_DIR}/cert_domain"');
+        if (state.domain) lines.push("  printf '%s\\n' " + AC.shellQuote(state.domain) + ' > "${AC_DIR}/cert_domain"');
         else lines.push('  rm -f "${AC_DIR}/cert_domain"');
       } else {
         lines.push('  rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem"');
-        var ipSan = (/^\d+\.\d+\.\d+\.\d+$/.test(state.serverIp || '')) ? ' && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -text 2>/dev/null | grep -qF "IP:' + state.serverIp + '"' : '';
-        lines.push('  if [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -text 2>/dev/null | grep -qF "DNS:' + domain + '"' + ipSan + ' && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
-        lines.push('    log_info "Reusing existing valid self-signed certificate for ' + domain + '"');
+        var ipSan = ' && { if [[ "$VPS_IP" == *:* || "$VPS_IP" =~ ^[0-9]+(\\.[0-9]+){3}$ ]]; then openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkip "$VPS_IP" 2>/dev/null; fi; }';
+        lines.push('  if [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkhost ' + AC.shellQuote(domain) + ' 2>/dev/null' + ipSan + ' && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
+        lines.push('    log_info "Reusing existing valid self-signed certificate"');
         lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');
         lines.push('    log_info "TLS 证书就绪: ${AC_DIR}/certs/cert.pem"');
         lines.push('    return 0');
@@ -84,9 +85,9 @@
         // the hostname against the IP (e.g. Naive, whose link host is the
         // IP) failed the name check even before trust was considered.
         // Add IP:<VPS_IP> to the SAN whenever the VPS IP is a plain IPv4.
-        lines.push('  local _san="DNS:' + domain + '"');
-        lines.push('  if printf \'%s\' "$VPS_IP" | grep -Eq \'^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$\'; then _san="$_san,IP:$VPS_IP"; fi');
-        lines.push('  openssl req -new -x509 -key "${AC_DIR}/certs/key.pem" -out "${AC_DIR}/certs/cert.pem" -days 36500 -subj "/CN=' + domain + '" -addext "subjectAltName=$_san"');
+        lines.push('  local _san=' + AC.shellQuote('DNS:' + domain) + ';');
+        lines.push('  if printf \'%s\' "$VPS_IP" | grep -Eq \'^[0-9]+(\\.[0-9]+){3}$|^[0-9A-Fa-f:]+$\' && [[ "$VPS_IP" == *:* || "$VPS_IP" =~ ^[0-9]+(\\.[0-9]+){3}$ ]]; then _san="$_san,IP:$VPS_IP"; fi');
+        lines.push('  openssl req -new -x509 -key "${AC_DIR}/certs/key.pem" -out "${AC_DIR}/certs/cert.pem" -days 36500 -subj ' + AC.shellQuote('/CN=' + domain) + ' -addext "subjectAltName=$_san"');
       }
 
       lines.push('  chmod 600 "${AC_DIR}/certs/key.pem"', '  log_info "TLS 证书就绪: ${AC_DIR}/certs/cert.pem"', '}', 'setup_certs', '');

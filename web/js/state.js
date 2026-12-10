@@ -137,14 +137,13 @@
     return '';
   };
 
-  // True when the deployed certificate will be CA-trusted (a cert_domain
-  // file will exist): sslip.io, own-domain ACME, or manual with a domain.
-  // Self-signed (and manual without a domain) is not a real cert: clients
-  // cannot verify it, and some protocols (Naive) cannot use it at all.
+  // True only when deployment will write a CA-trusted cert_domain.
+  // A manual certificate also needs both configured paths; ACME needs a domain.
   AC.hasRealCert = function(state) {
     var s = state || AC.state;
-    var t = s.features && s.features.cert && s.features.cert.type;
-    return t === 'sslip' || t === 'acme' || (t === 'manual' && !!s.domain);
+    var c = s.features && s.features.cert || {};
+    return c.type === 'sslip' || (c.type === 'acme' && !!s.domain) ||
+      (c.type === 'manual' && !!s.domain && !!c.certPath && !!c.keyPath);
   };
 
   AC.readState = function() {

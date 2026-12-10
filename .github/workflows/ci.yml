@@ -1,0 +1,37 @@
+name: AetherCore CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: JavaScript and generated shell regression suite
+        run: node tests/verify.mjs
+      - name: Python validation tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Python syntax
+        run: python -m py_compile server/apply_cfg.py tests/test_apply_cfg.py
+      - name: Shell syntax
+        run: bash -n install.sh server/aether-cli.sh
+      - name: ShellCheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y shellcheck
+          shellcheck -S error install.sh server/aether-cli.sh

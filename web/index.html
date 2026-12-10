@@ -39,7 +39,7 @@
 
 <nav class="stepper-bar">
   <div class="stepper-inner">
-    <button type="button" class="step-tab active" data-step="1"><span class="step-num">1</span>场景与环境</button>
+    <button type="button" class="step-tab active" aria-current="step" data-step="1"><span class="step-num">1</span>场景与环境</button>
     <button type="button" class="step-tab" data-step="2"><span class="step-num">2</span>协议矩阵 (18)</button>
     <button type="button" class="step-tab" data-step="3"><span class="step-num">3</span>原生 WARP 与特性</button>
     <button type="button" class="step-tab" data-step="4"><span class="step-num">4</span>节点参数</button>
@@ -178,6 +178,11 @@
       <div class="section-head">
         <h1>选择代理协议（共 18 种）</h1>
         <p>同内核的多协议自动合并为单一配置文件与单一进程运行，共享原生 WARP 分流规则</p>
+      </div>
+
+      <div class="proto-filter field">
+        <label for="proto-search">搜索协议</label>
+        <input id="proto-search" class="input" type="search" placeholder="按协议名称、类型或标识筛选（不会改变协议集合）" autocomplete="off">
       </div>
 
       <div class="core-group">
@@ -399,16 +404,16 @@
     <section id="step-5" class="step-panel">
       <div class="section-head">
         <h1>部署命令与客户端订阅</h1>
-        <p>支持一行极简命令部署、完整独立离线脚本以及多格式客户端订阅导出</p>
+        <p>支持一行极简命令部署、完整独立部署脚本以及多格式客户端订阅导出</p>
       </div>
 
-      <div class="out-tabs">
-        <button type="button" class="out-tab active" data-tab="cmdline">一行极简命令</button>
-        <button type="button" class="out-tab" data-tab="script">完整离线脚本</button>
-        <button type="button" class="out-tab" data-tab="nodes">节点链接</button>
-        <button type="button" class="out-tab" data-tab="clash">Clash Meta</button>
-        <button type="button" class="out-tab" data-tab="singbox">Sing-box</button>
-        <button type="button" class="out-tab" data-tab="aggregate">聚合订阅</button>
+      <div class="out-tabs" role="tablist" aria-label="配置输出格式">
+        <button type="button" class="out-tab active" role="tab" aria-selected="true" data-tab="cmdline">一行极简命令</button>
+        <button type="button" class="out-tab" role="tab" aria-selected="false" data-tab="script">完整独立部署脚本</button>
+        <button type="button" class="out-tab" role="tab" aria-selected="false" data-tab="nodes">节点链接</button>
+        <button type="button" class="out-tab" role="tab" aria-selected="false" data-tab="clash">Clash Meta</button>
+        <button type="button" class="out-tab" role="tab" aria-selected="false" data-tab="singbox">Sing-box</button>
+        <button type="button" class="out-tab" role="tab" aria-selected="false" data-tab="aggregate">聚合订阅</button>
       </div>
 
       <div id="out-cmdline" class="out-panel active">
@@ -425,7 +430,7 @@
             <button type="button" class="sc-btn active" data-sc="">默认安装</button>
             <button type="button" class="sc-btn" data-sc="status">status</button>
             <button type="button" class="sc-btn" data-sc="nodes">nodes</button>
-            <button type="button" class="sc-btn" data-sc="warp ai_stream">warp</button>
+            <button type="button" class="sc-btn" data-sc="warp selective">warp</button>
             <button type="button" class="sc-btn" data-sc="upgrade">upgrade</button>
             <button type="button" class="sc-btn" data-sc="del">del</button>
           </div>
@@ -434,7 +439,7 @@
 
       <div id="out-script" class="out-panel">
         <div class="toolbar">
-          <span style="font-size:0.84rem;font-weight:600;">完整独立离线脚本</span>
+          <span style="font-size:0.84rem;font-weight:600;">完整独立部署脚本</span>
           <div class="toolbar-actions">
             <span id="script-chars" class="hint" style="margin:0;">0 字符</span>
             <button type="button" class="btn btn-sm" id="btn-copy-script">复制脚本</button>
@@ -489,7 +494,7 @@
         <div class="grid-2" style="font-size:0.8rem;color:var(--text-secondary);">
           <div><code style="font-family:var(--font-mono);">aether status</code> — 查看服务与核心版本</div>
           <div><code style="font-family:var(--font-mono);">aether nodes</code> — 打印实时节点链接</div>
-          <div><code style="font-family:var(--font-mono);">aether warp ai_stream</code> — 热切换 WARP 分流</div>
+          <div><code style="font-family:var(--font-mono);">aether warp selective</code> — 热切换 WARP 分流</div>
           <div><code style="font-family:var(--font-mono);">aether upgrade</code> — 无损校验升级双核</div>
           <div><code style="font-family:var(--font-mono);">aether sub</code> — 查看动态订阅地址</div>
           <div><code style="font-family:var(--font-mono);">aether del</code> — 彻底卸载清理</div>
@@ -543,7 +548,7 @@
   </div>
 </footer>
 
-<div id="toast" class="toast hidden"></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="js/icons.js?v=1.5.6"></script>
 <script src="js/state.js?v=1.5.6"></script>

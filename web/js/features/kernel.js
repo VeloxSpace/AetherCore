@@ -21,7 +21,7 @@
         '  if command -v apt-get &>/dev/null; then PKG_I="apt-get install -y -qq"; PKG_U="apt-get update -qq"',
         '  elif command -v dnf &>/dev/null; then PKG_I="dnf install -y -q"; PKG_U="true"',
         '  elif command -v yum &>/dev/null; then PKG_I="yum install -y -q"; PKG_U="true"',
-        '  elif command -v apk &>/dev/null; then PKG_I="apk add --no-cache"; PKG_U="apk update"',
+        '  elif command -v apk &>/dev/null; then log_error "当前版本仅支持 systemd，Alpine/OpenRC 暂不支持"',
         '  else log_error "不支持的包管理器"; fi',
         '  case "$(uname -m)" in',
         '    x86_64|amd64) XR_ARCH="64"; SB_ARCH="amd64"; CF_ARCH="amd64"; WG_ARCH="amd64" ;;',
@@ -50,8 +50,11 @@
       if (needXray) {
         lines = lines.concat([
           'install_xray() {',
-          '  log_step "安装 Xray-core (' + (state.xrayVersion || 'latest') + ')"',
+          '  log_step "安装 Xray-core"',
+          '  install -d -m 700 /usr/local/share/aethercore',
+          '  if { [ -e /usr/local/bin/xray ] || [ -d /usr/local/xray ]; } && [ ! -f /usr/local/share/aethercore/owns-xray ]; then log_error "检测到非 AetherCore 管理的 Xray，拒绝覆盖"; fi',
           '  local ver="' + (state.xrayVersion || 'latest') + '"',
+          '  [[ "$ver" == latest || "$ver" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]] || log_error "Xray 版本格式无效"',
           '  if [ "$ver" = "latest" ]; then',
           '    ver=$(curl -fsSL "https://api.github.com/repos/XTLS/Xray-core/releases/latest" | python3 -c "import sys,json;print(json.load(sys.stdin)[\'tag_name\'])" 2>/dev/null || true)',
           '    [ -n "$ver" ] || ver="v25.5.16"',
@@ -65,6 +68,7 @@
           '  cp -f /usr/local/xray/*.dat /usr/local/share/xray/ 2>/dev/null || true',
           '  rm -f /tmp/ac-xray.zip',
           '  echo "$ver" > "${AC_DIR}/xray_version"',
+          '  touch /usr/local/share/aethercore/owns-xray && chmod 600 /usr/local/share/aethercore/owns-xray',
           '  log_info "Xray ${ver} 安装成功"',
           '}',
           ''
@@ -74,8 +78,11 @@
       if (needSB) {
         lines = lines.concat([
           'install_singbox() {',
-          '  log_step "安装 Sing-box (' + (state.singboxVersion || 'latest') + ')"',
+          '  log_step "安装 Sing-box"',
+          '  install -d -m 700 /usr/local/share/aethercore',
+          '  if [ -e /usr/local/bin/sing-box ] && [ ! -f /usr/local/share/aethercore/owns-singbox ]; then log_error "检测到非 AetherCore 管理的 Sing-box，拒绝覆盖"; fi',
           '  local ver="' + (state.singboxVersion || 'latest') + '"',
+          '  [[ "$ver" == latest || "$ver" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]] || log_error "Sing-box 版本格式无效"',
           '  if [ "$ver" = "latest" ]; then',
           '    ver=$(curl -fsSL "https://api.github.com/repos/SagerNet/sing-box/releases/latest" | python3 -c "import sys,json;print(json.load(sys.stdin)[\'tag_name\'].lstrip(\'v\'))" 2>/dev/null || true)',
           '    [ -n "$ver" ] || ver="1.11.4"',
@@ -89,6 +96,7 @@
           '  install -m 755 "/tmp/${pkg}/sing-box" /usr/local/bin/sing-box',
           '  rm -rf /tmp/ac-sb.tar.gz "/tmp/${pkg}"',
           '  echo "v${ver}" > "${AC_DIR}/singbox_version"',
+          '  touch /usr/local/share/aethercore/owns-singbox && chmod 600 /usr/local/share/aethercore/owns-singbox',
           '  log_info "Sing-box v${ver} 安装成功"',
           '}',
           ''

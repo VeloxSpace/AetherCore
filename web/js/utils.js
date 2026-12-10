@@ -24,6 +24,18 @@
     return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
   };
 
+  // POSIX-shell single-quote encoder. Never interpolate user input into
+  // double-quoted shell fragments: $(), backticks and backslashes remain active there.
+  AC.shellQuote = function(value) {
+    return "'" + String(value == null ? '' : value).replace(/'/g, "'\"'\"'") + "'";
+  };
+
+  AC.escapeHtml = function(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+    });
+  };
+
   AC.randomHex = function(len) {
     var b = getBytes(Math.ceil((len || 8) / 2));
     return Array.from(b, function(x) { return x.toString(16).padStart(2, '0'); }).join('').slice(0, len || 8);

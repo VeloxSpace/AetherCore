@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -37,6 +38,19 @@ function lintBashScript(script, label) {
   }
   assert.equal(openHeredocs.length, 0, `${label}: unclosed heredoc(s): ${openHeredocs.join(', ')}`);
   assert.ok(!script.includes('warp-svc'), `${label}: warp-svc daemon must not be installed`);
+  assert.ok(script.includes('umask 077'), `${label}: private umask missing`);
+  const parsed = spawnSync('bash', ['-n'], { input: script, encoding: 'utf8' });
+  assert.equal(parsed.status, 0, `${label}: bash -n failed: ${parsed.stderr}`);
+  for (const delimiter of ['PYSUB', 'PYSUBSRV']) {
+    const opener = lines.findIndex((line) => line.includes("<< '" + delimiter + "'"));
+    if (opener >= 0) {
+      const closer = lines.indexOf(delimiter, opener + 1);
+      assert.ok(closer > opener, `${label}: missing ${delimiter} heredoc terminator`);
+      const pySource = lines.slice(opener + 1, closer).join('\n');
+      const pyCheck = spawnSync('python3', ['-c', 'import ast,sys; ast.parse(sys.stdin.read())'], { input: pySource, encoding: 'utf8' });
+      assert.equal(pyCheck.status, 0, `${label}: ${delimiter} Python syntax failed: ${pyCheck.stderr}`);
+    }
+  }
 }
 
 // 1. Zero Emoji check across web UI files
@@ -100,10 +114,11 @@ AC.state.features.cert.type = 'sslip';
 
 assert.equal(AC.validate(AC.state).errors.length, 0);
 const xrSrv = AC.generators.bash.buildXrayServerConfig(AC.state);
-assert.equal(xrSrv.inbounds.length, 10);
+assert.equal(xrSrv.inbounds.length, 11); // 10 protocol inbounds + isolated Xray WARP probe
+assert.ok(xrSrv.inbounds.some((i) => i.tag === 'warp-probe-in' && i.port === 40001));
 assert.equal(xrSrv.inbounds.find((i) => i.tag === 'xr-vless-reality').settings.decryption, '__XR_VLESS_DEC__');
 assert.ok(xrSrv.outbounds.some((o) => o.tag === 'warp' && o.protocol === 'wireguard'));
-assert.ok(xrSrv.routing.rules.some((r) => r.outboundTag === 'warp' && r.domain.includes('domain:openai.com')));
+assert.ok(xrSrv.routing.rules.some((r) => r.outboundTag === 'warp' && r.domain && r.domain.includes('domain:openai.com')));
 
 const sbSrv = AC.generators.bash.buildSingboxServerConfig(AC.state);
 assert.equal(sbSrv.inbounds.length, 9); // 8 user inbounds + 127.0.0.1:40000 warp-probe-in
@@ -161,6 +176,44 @@ for (const mode of ['selective', 'ipv4_warp', 'ipv6_warp', 'all', 'custom']) {
 }
 
 // 6. Round-trip AC_CFG import & AetherCore AC_PROTOS env import
+// Shell quoting must preserve hostile-looking text as data, not command syntax.
+assert.equal(AC.shellQuote("x'$(touch /tmp/should-not-run)"), "'x'\"'\"'$(touch /tmp/should-not-run)'");
+assert.equal(AC.escapeHtml('<img src=x onerror=alert(1)> & \"'), '&lt;img src=x onerror=alert(1)&gt; &amp; &quot;');
+const subServerSource = fs.readFileSync(path.join(JS_DIR, 'generators/sub-server.js'), 'utf8');
+const wizardSource = fs.readFileSync(path.join(JS_DIR, 'wizard.js'), 'utf8');
+const uiSource = fs.readFileSync(path.join(JS_DIR, 'ui.js'), 'utf8');
+assert.ok(wizardSource.includes("var subScheme = hasCaCert ? 'https' : 'http'"), 'Step 5 subscription links must be HTTPS for CA certs, HTTP for self-signed');
+assert.ok(!wizardSource.includes("var subScheme = 'https'"), 'Step 5 must not hard-code HTTPS for self-signed');
+assert.ok(uiSource.includes('proto-search') || fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8').includes('id="proto-search"'), 'Protocol search must be available');
+assert.ok(!subServerSource.includes('Access-Control-Allow-Origin'), 'Subscription server must not expose wildcard CORS');
+assert.ok(subServerSource.includes('Strict-Transport-Security'), 'Subscription server must send HSTS');
+assert.ok(subServerSource.includes('if os.path.exists("/etc/aethercore/cert_domain") and os.path.exists(cert_file) and os.path.exists(key_file):'), 'Sub server HTTPS must be gated on cert_domain (CA certs only); self-signed serves HTTP');
+assert.ok(!subServerSource.includes('refusing plaintext subscription service'), 'Sub server must not refuse the self-signed HTTP fallback (Throne/SFW/Clash cannot fetch self-signed HTTPS subscriptions)');
+assert.ok(subServerSource.includes('URL path carries the bearer token'), 'Subscription request paths must not be logged');
+
+const shortcutState = AC.defaultState();
+shortcutState.shortcut = 'warp selective';
+assert.ok(AC.generators.cmdline.generate(shortcutState).endsWith(' warp selective'), 'WARP shortcut must use the supported selective mode');
+shortcutState.shortcut = 'warp ai_stream';
+assert.ok(!AC.generators.cmdline.generate(shortcutState).endsWith(' warp ai_stream'), 'Unsupported ai_stream shortcut must never be emitted');
+
+const hostileState = AC.defaultState();
+hostileState.serverIp = '203.0.113.10';
+hostileState.domain = 'node.example.com';
+hostileState.selectedProtocols = ['xr-vmess-ws'];
+hostileState.features.cert.type = 'acme';
+hostileState.features.cert.provider = 'cf';
+hostileState.features.cert.cfToken = "token'; touch /tmp/aethercore-pwned; echo '";
+hostileState.features.argo.enabled = true;
+hostileState.features.argo.type = 'fixed';
+hostileState.features.argo.domain = 'tunnel.example.com';
+hostileState.features.argo.token = "jwt'; touch /tmp/aethercore-pwned; echo '";
+AC.ensureAllProtoDefaults(hostileState);
+const hostileScript = AC.generators.bash.generate(hostileState);
+assert.ok(hostileScript.includes("export CF_Token='token'\"'\"'; touch /tmp/aethercore-pwned; echo '\"'\"''" ) || hostileScript.includes("export CF_Token=" + AC.shellQuote(hostileState.features.cert.cfToken)), 'CF token must be shell-quoted as data');
+const hostileParse = spawnSync('bash', ['-n'], { input: hostileScript, encoding: 'utf8' });
+assert.equal(hostileParse.status, 0, `hostile credential script must remain valid shell: ${hostileParse.stderr}`);
+
 const cmd = AC.generators.cmdline.generate(AC.state);
 AC.state = AC.defaultState();
 assert.equal(AC.generators.cmdline.importCommand(cmd).ok, true);
@@ -386,7 +439,8 @@ assert.ok(v2Sh.includes('Reusing existing valid'), 'Deploy script must reuse an 
 assert.ok(v2Sh.includes('-checkend 604800'), 'Cert reuse must require at least 7 days of validity');
 assert.ok(v2Sh.includes('subscription token not ready'), 'Sub server must return a readable 503 when the token is not ready');
 assert.ok(v2Sh.includes('Cache-Control'), 'Sub server must send Cache-Control: no-store');
-assert.ok(v2Sh.includes('Access-Control-Allow-Origin'), 'Sub server must send CORS headers');
+assert.ok(!v2Sh.includes('Environment=SUB_TOKEN='), 'Subscription token must not be copied into the world-readable systemd unit');
+assert.ok(!v2Sh.includes('Access-Control-Allow-Origin'), 'Subscription server must not expose wildcard CORS');
 // v7 correction: the v2 rule above was wrong in production. A self-signed
 // cert is untrusted and the subscription URL is fetched by IP, so HTTPS
 // under self-signed always fails the hostname check in Throne / SFW /
@@ -396,8 +450,17 @@ assert.ok(v2Sh.includes('if os.path.exists("/etc/aethercore/cert_domain") and os
 const v2ApplyPy = fs.readFileSync(path.join(ROOT, 'server', 'apply_cfg.py'), 'utf8');
 assert.ok(!v2ApplyPy.includes('if has_node and os.path.exists(js_entry):'), 'Generator cache must not skip re-download when bash.js already exists');
 const v2Cli = fs.readFileSync(path.join(ROOT, 'server', 'aether-cli.sh'), 'utf8');
-assert.ok(v2Cli.includes('cert_domain') && v2Cli.includes('scheme="https"'), 'aether sub must report https only when a CA cert_domain exists');
+assert.ok(v2Cli.includes('cert_domain') && v2Cli.includes('scheme="https"') && v2Cli.includes('scheme="http"'), 'aether sub must report HTTPS only when a CA cert_domain exists, HTTP for self-signed');
 assert.ok(v2Cli.includes('aether sub-reset'), 'aether sub must prompt aether sub-reset when the token is missing');
+// v11: `aether update` is ONE command for program + cores (vx one-click
+// model), reusing the existing kernel upgrade — not two separate steps
+// to be merged later. `aether upgrade` stays cores-only.
+assert.ok(v2Cli.includes('update_program'), 'aether update must be implemented');
+assert.ok(v2Cli.includes("update)  update_program"), 'aether update must be dispatched');
+assert.ok(v2Cli.includes('aether update') && v2Cli.includes('aether upgrade'), 'CLI help must list both aether update and aether upgrade');
+assert.ok(v2Cli.includes('update-${ts}') || v2Cli.includes('backups/update-'), 'aether update must back up before replacing program files');
+assert.ok(v2Cli.includes('upgrade_cores all'), 'aether update must reuse the existing kernel upgrade (upgrade_cores all), not duplicate it');
+assert.ok(!v2Cli.includes('sub-reset') || v2Cli.includes('证书、节点配置、订阅 Token'), 'aether update must state it preserves certs, nodes, token, Argo and WARP');
 // v8 correction of the Grok merge above: the Naive ?insecure=1 /
 // tls.insecure approach was wrong — sing-box has no insecure field on a
 // naive outbound and rejects the config, and ?insecure=1 is not a
@@ -406,12 +469,11 @@ assert.ok(v2Cli.includes('aether sub-reset'), 'aether sub must prompt aether sub
 assert.ok(!v2Links.some((x) => x.id === 'sb-naive'), 'No Naive link may be generated under self-signed');
 assert.ok(!v2Sb.outbounds.some((o) => o.type === 'naive'), 'No Naive sing-box outbound may be generated under self-signed');
 assert.ok(AC.validate(v2State).errors.some((e) => e.includes('NaiveProxy')), 'Validator must reject Naive under self-signed');
-// Grok merge: generated sub server must log to stderr, return 500 on
-// handler errors, and fall back to HTTP with a WARN if TLS wrapping fails.
+// Subscription server returns generic errors and never logs token-bearing request paths.
 assert.ok(v2Sh.includes('import http.server, json, os, ssl, sys, urllib.parse'), 'sub_server.py must import sys at the top, before the handler class');
-assert.ok(v2Sh.includes('sys.stderr.write'), 'sub server must log to stderr, not swallow logs');
+assert.ok(v2Sh.includes('def log_message(self, fmt, *a): pass'), 'sub server must suppress token-bearing request path logs');
 assert.ok(v2Sh.includes('subscription server error'), 'sub server must return a readable 500 on handler errors');
-assert.ok(v2Sh.includes('falling back to HTTP'), 'sub server must fall back to HTTP with a WARN when TLS wrapping fails');
+assert.ok(v2Sh.includes('falling back to HTTP'), 'sub server must warn when a CA cert fails to load and it falls back to HTTP (self-signed serves HTTP by design)');
 // Grok merge: ACME reuse must also require fullchain.pem and a matching cert_domain file.
 assert.ok(v2Sh.includes('certs/fullchain.pem') && v2Sh.includes('cat "${AC_DIR}/cert_domain"'), 'ACME cert reuse must require fullchain.pem and a matching cert_domain');
 
@@ -486,6 +548,12 @@ const v7Sh = AC.generators.bash.generate(v7State);
 assert.ok(v7Sh.includes('IP:$VPS_IP'), 'Self-signed cert must add IP:<VPS_IP> to the SAN');
 assert.ok(v7Sh.includes('subjectAltName=$_san'), 'Self-signed cert must use the computed SAN string');
 assert.ok(v7Sh.includes('SUB_SCHEME=http'), 'Deploy script must default the subscription scheme to HTTP');
+// v11: acme.sh email is shellQuote() output placed directly as the argument,
+// never inside double quotes (a $(...) inside double quotes would expand).
+assert.ok(!v7Sh.includes('email="$acme_email"'), 'acme.sh email must not sit inside double quotes');
+const certSource = fs.readFileSync(path.join(JS_DIR, 'features/cert.js'), 'utf8');
+assert.ok(certSource.includes("sh -s email=' + AC.shellQuote"), 'acme.sh email must be shellQuote() output used as a bare argument');
+assert.ok(v7Sh.includes('[ -f "${AC_DIR}/cert_domain" ] && SUB_SCHEME=https'), 'Deploy script must switch the subscription scheme to HTTPS only when a CA cert_domain exists');
 assert.ok(v7Sh.includes('curl -fsSk "${SUB_SCHEME}://127.0.0.1:${SUB_PORT}/${SUB_TOKEN}/base64"'), 'Deploy script must self-check the subscription before claiming success');
 assert.ok(!v7Sh.includes('log_step "启动订阅托管服务 (有证书时自动启用 HTTPS)"'), 'Sub server log line must not promise HTTPS for self-signed');
 // The three subscription URLs the deploy prints must be http under selfsign.
@@ -598,7 +666,7 @@ assert.ok(v8CaLinks.some((x) => x.id === 'sb-naive') && !v8CaLinks.find((x) => x
 assert.equal(AC.hasRealCert(v8State), false, 'hasRealCert must be false under self-signed');
 assert.equal(AC.hasRealCert(v8CaState), true, 'hasRealCert must be true under sslip');
 const v8Manual = AC.defaultState();
-v8Manual.domain = 'node.example.com'; v8Manual.features.cert.type = 'manual';
+v8Manual.domain = 'node.example.com'; v8Manual.features.cert.type = 'manual'; v8Manual.features.cert.certPath = '/etc/ssl/cert.pem'; v8Manual.features.cert.keyPath = '/etc/ssl/key.pem';
 assert.equal(AC.hasRealCert(v8Manual), true, 'hasRealCert must be true for manual with a domain');
 v8Manual.domain = '';
 assert.equal(AC.hasRealCert(v8Manual), false, 'hasRealCert must be false for manual without a domain');

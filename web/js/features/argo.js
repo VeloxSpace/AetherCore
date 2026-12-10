@@ -33,8 +33,8 @@
       ];
 
       if (argo.type === 'fixed') {
-        lines.push('  echo "' + (argo.domain || '') + '" > "${AC_DIR}/argo_domain"');
-        lines.push('  printf \'%s\' "' + (argo.token || '') + '" > "${AC_DIR}/argo.token"');
+        lines.push("  printf '%s\\n' " + AC.shellQuote(argo.domain || '') + ' > "${AC_DIR}/argo_domain"');
+        lines.push("  printf '%s' " + AC.shellQuote(argo.token || '') + ' > "${AC_DIR}/argo.token"');
         lines.push('  chmod 600 "${AC_DIR}/argo.token"');
         lines.push('  cat > /etc/systemd/system/ac-argo.service << \'ARGOEOF\'');
         lines.push('[Unit]\nDescription=AetherCore Argo Fixed Tunnel\nAfter=network.target');

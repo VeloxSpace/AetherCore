@@ -34,6 +34,7 @@ var Wizard = (function() {
       var n = Number(el.dataset.step);
       el.classList.toggle('active', n === step);
       el.classList.toggle('done', n < step);
+      if (n === step) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
     });
 
     if (step === 4) UI.renderConfigPanels();
@@ -82,7 +83,7 @@ var Wizard = (function() {
       links.forEach(function(item) {
         var div = document.createElement('div');
         div.className = 'node-row';
-        div.innerHTML = '<div class="node-row-hd"><span>' + item.name + '</span><button type="button" class="btn btn-sm">复制链接</button></div><div class="node-uri"></div>';
+        div.innerHTML = '<div class="node-row-hd"><span>' + AetherCore.escapeHtml(item.name) + '</span><button type="button" class="btn btn-sm">复制链接</button></div><div class="node-uri"></div>'; 
         div.querySelector('.node-uri').textContent = item.link;
         div.querySelector('button').addEventListener('click', function() { AetherCore.copyText(item.link, item.name); });
         nodesList.appendChild(div);
@@ -114,13 +115,15 @@ var Wizard = (function() {
       var hasCaCert = (certType === 'sslip' || certType === 'acme' || (certType === 'manual' && AetherCore.state.domain));
       var subScheme = hasCaCert ? 'https' : 'http';
       var subHost = hasCaCert ? (AetherCore.certDomain(AetherCore.state) || ip) : ip;
+      if (subHost.indexOf(':') >= 0 && subHost.charAt(0) !== '[') subHost = '[' + subHost + ']';
+      tok = encodeURIComponent(tok);
       var items = [
         ['Base64 通用', subScheme + '://' + subHost + ':' + port + '/' + tok + '/base64'],
         ['Clash Meta', subScheme + '://' + subHost + ':' + port + '/' + tok + '/clash.yaml'],
         ['Sing-box', subScheme + '://' + subHost + ':' + port + '/' + tok + '/singbox.json']
       ];
       aggLinksBox.innerHTML = items.map(function(row) {
-        return '<div class="agg-item"><span class="agg-k">' + row[0] + '</span><span class="agg-v">' + row[1] + '</span><button type="button" class="btn btn-sm" data-url="' + row[1] + '">复制</button></div>';
+        return '<div class="agg-item"><span class="agg-k">' + AetherCore.escapeHtml(row[0]) + '</span><span class="agg-v">' + AetherCore.escapeHtml(row[1]) + '</span><button type="button" class="btn btn-sm" data-url="' + AetherCore.escapeHtml(row[1]) + '">复制</button></div>';
       }).join('');
       aggLinksBox.querySelectorAll('button').forEach(function(b) {
         b.addEventListener('click', function() { AetherCore.copyText(b.dataset.url, '订阅链接'); });

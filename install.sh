@@ -6,11 +6,15 @@
 # 用法: AC_CFG='<base64url>' bash <(curl -Ls https://raw.githubusercontent.com/<owner>/<repo>/main/install.sh) [subcmd]
 # ==============================================================
 set -euo pipefail
+umask 077
 
 AC_DIR="/etc/aethercore"
 AC_HOME="/opt/aethercore"
 REPO_SLUG="${AC_REPO:-VeloxSpace/AetherCore}"
-RAW_BASE="https://raw.githubusercontent.com/${REPO_SLUG}/main"
+[[ "$REPO_SLUG" =~ ^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$ ]] || { echo "[ERR] AC_REPO 格式无效" >&2; exit 1; }
+AC_REF="${AC_REF:-main}"
+[[ "$AC_REF" =~ ^[A-Za-z0-9._/-]{1,128}$ && "$AC_REF" != *..* ]] || log_error "AC_REF 格式无效"
+RAW_BASE="https://raw.githubusercontent.com/${REPO_SLUG}/${AC_REF}"
 SUBCMD="${1:-install}"
 
 log_info()  { echo -e "\033[0;32m[OK]\033[0m $*"; }
@@ -22,23 +26,27 @@ if [ "$SUBCMD" != "install" ] && [ -x /usr/local/bin/aether ]; then
   exec /usr/local/bin/aether "$@"
 fi
 
-mkdir -p "$AC_DIR" "${AC_DIR}/sub" "${AC_DIR}/certs" "$AC_HOME/server" /var/log/aethercore
+install -d -m 700 "$AC_DIR" "${AC_DIR}/sub" "${AC_DIR}/certs" "$AC_HOME/server" /var/log/aethercore
+command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ] || log_error "当前系统未运行 systemd；AetherCore 当前版本不支持 OpenRC/Alpine，请使用 Debian/Ubuntu/RHEL 系 systemd 系统"
 
 if command -v apt-get &>/dev/null; then
-  apt-get update -qq >/dev/null 2>&1 || true
-  apt-get install -y -qq curl wget unzip tar openssl python3 ca-certificates >/dev/null 2>&1 || true
+  apt-get update -qq >/dev/null 2>&1 || log_error "apt-get update 失败"
+  apt-get install -y -qq curl wget unzip tar openssl python3 ca-certificates >/dev/null 2>&1 || log_error "基础依赖安装失败"
 elif command -v dnf &>/dev/null; then
-  dnf install -y -q curl wget unzip tar openssl python3 ca-certificates >/dev/null 2>&1 || true
+  dnf install -y -q curl wget unzip tar openssl python3 ca-certificates >/dev/null 2>&1 || log_error "基础依赖安装失败"
 elif command -v yum &>/dev/null; then
-  yum install -y -q curl wget unzip tar openssl python3 ca-certificates >/dev/null 2>&1 || true
+  yum install -y -q curl wget unzip tar openssl python3 ca-certificates >/dev/null 2>&1 || log_error "基础依赖安装失败"
 elif command -v apk &>/dev/null; then
-  apk add --no-cache bash curl wget unzip tar openssl python3 ca-certificates >/dev/null 2>&1 || true
+  log_error "Alpine/OpenRC 当前不受支持，请使用 systemd 系统"
+else
+  log_error "未检测到受支持的包管理器"
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -f "${SCRIPT_DIR}/server/apply_cfg.py" ]; then
   cp -f "${SCRIPT_DIR}/server/apply_cfg.py" "${AC_HOME}/server/apply_cfg.py"
   cp -f "${SCRIPT_DIR}/server/aether-cli.sh" /usr/local/bin/aether
+  if [ -d "${SCRIPT_DIR}/web/js" ]; then export AC_LOCAL_SOURCE="${SCRIPT_DIR}/web/js"; fi
 else
   curl -fsSL -o "${AC_HOME}/server/apply_cfg.py" "${RAW_BASE}/server/apply_cfg.py" || log_error "下载 apply_cfg.py 失败，请检查 AC_REPO=${REPO_SLUG}"
   curl -fsSL -o /usr/local/bin/aether "${RAW_BASE}/server/aether-cli.sh" || log_error "下载 aether CLI 失败"
@@ -51,6 +59,6 @@ if [ -z "${AC_CFG:-}" ]; then
   exit 0
 fi
 
-python3 "${AC_HOME}/server/apply_cfg.py" --cfg "$AC_CFG" --out "${AC_DIR}/deploy.sh"
-chmod +x "${AC_DIR}/deploy.sh"
+python3 "${AC_HOME}/server/apply_cfg.py" --cfg-env --out "${AC_DIR}/deploy.sh"
+chmod 700 "${AC_DIR}/deploy.sh"
 exec bash "${AC_DIR}/deploy.sh"

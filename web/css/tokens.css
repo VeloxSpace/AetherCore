@@ -13,7 +13,7 @@
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-muted: #59677a;
   --text-code: #e2e8f0;
 
   --accent: #2563eb;
@@ -51,8 +51,8 @@ html[data-theme="dark"] {
   --border-strong: rgba(255, 255, 255, 0.2);
 
   --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-secondary: #b6c2d2;
+  --text-muted: #a3b2c6;
   --text-code: #a5f3fc;
 
   --accent: #3b82f6;
@@ -75,7 +75,7 @@ html[data-theme="dark"] {
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { font-size: 14.5px; scroll-behavior: smooth; }
+html { font-size: 15px; scroll-behavior: smooth; }
 body {
   font-family: var(--font-sans);
   background: var(--bg-page);
@@ -84,6 +84,7 @@ body {
   min-height: 100vh;
   transition: background-color 0.2s ease, color 0.2s ease;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 .icon {
   width: 16px; height: 16px; display: inline-block; vertical-align: -2px;
@@ -92,3 +93,5 @@ body {
 }
 .icon-lg { width: 20px; height: 20px; }
 .hidden { display: none !important; }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }

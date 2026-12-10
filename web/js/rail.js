@@ -20,10 +20,10 @@ var Rail = (function() {
       var html = '';
       if (res.errors.length > 0) {
         html += '<div class="diag-box error"><strong>配置冲突（需修正）</strong><ul>' +
-          res.errors.map(function(e) { return '<li>' + e + '</li>'; }).join('') + '</ul></div>';
+          res.errors.map(function(e) { return '<li>' + AetherCore.escapeHtml(e) + '</li>'; }).join('') + '</ul></div>';
       } else if (res.warnings.length > 0) {
         html += '<div class="diag-box warn"><strong>智能优化建议</strong><ul>' +
-          res.warnings.map(function(w) { return '<li>' + w + '</li>'; }).join('') + '</ul></div>';
+          res.warnings.map(function(w) { return '<li>' + AetherCore.escapeHtml(w) + '</li>'; }).join('') + '</ul></div>';
       } else {
         html += '<div class="diag-box ok">配置检查通过，可直接生成部署命令</div>';
       }
@@ -53,7 +53,7 @@ var Rail = (function() {
         var port = cfg.port || p.defaultPort;
         var coreTag = p.core === 'singbox' ? 'SB' : 'XR';
         var argoBadge = AetherCore.isArgoProto(p, cfg, s) ? ' <span class="rail-argo-tag">Argo</span>' : '';
-        return '<div class="rail-chip"><span>' + p.name + ' <span class="rail-core-tag">' + coreTag + '</span>' + argoBadge + '</span><span>:' + port + '</span></div>';
+        return '<div class="rail-chip"><span>' + AetherCore.escapeHtml(p.name) + ' <span class="rail-core-tag">' + coreTag + '</span>' + argoBadge + '</span><span>:' + AetherCore.escapeHtml(port) + '</span></div>';
       }).join('');
     }
   }

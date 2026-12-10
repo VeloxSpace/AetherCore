@@ -37,6 +37,10 @@
     if (s.domain && !isValidHost(s.domain)) {
       errors.push('绑定域名格式无效（示例：node.example.com，请勿带 https://、路径或端口）。');
     }
+    if (!['auto', 'v4', 'v6'].includes(s.ipMode || 'auto')) errors.push('IP 导出模式无效。');
+    if (!/^(?:latest|v?\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?)$/.test(s.xrayVersion || 'latest')) errors.push('Xray 版本格式无效。');
+    if (!/^(?:latest|v?\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?)$/.test(s.singboxVersion || 'latest')) errors.push('Sing-box 版本格式无效。');
+    if (!/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(s.repoSlug || 'VeloxSpace/AetherCore')) errors.push('GitHub 仓库格式无效。');
 
     if (!s.selectedProtocols || s.selectedProtocols.length === 0) {
       errors.push('请至少选择一个代理协议。');
@@ -95,6 +99,9 @@
       warnings.push(names + ' 建议绑定域名或改用 sslip.io 签发受信任 TLS 证书。');
     }
 
+    if (s.features.cert.type === 'sslip' && s.serverIp && s.serverIp.indexOf(':') >= 0) {
+      errors.push('sslip.io 证书仅支持 IPv4 VPS 地址；当前填写的是 IPv6。请改用域名 ACME 或手动证书。');
+    }
     if (s.features.cert.type === 'sslip' && portMap['tcp:80']) {
       errors.push('sslip.io 自动证书需临时占用 80 端口，与 ' + portMap['tcp:80'] + ' 冲突。');
     }

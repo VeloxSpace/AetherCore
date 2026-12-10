@@ -17,6 +17,7 @@
       });
       if (inbounds.length === 0) return null;
       var warpParts = AC.features.warp.buildXrayParts(state);
+      if (warpParts.extraInbounds && warpParts.extraInbounds.length) inbounds = inbounds.concat(warpParts.extraInbounds);
       return { log: { loglevel: 'warning' }, inbounds: inbounds, outbounds: warpParts.outbounds, routing: warpParts.routing };
     },
 
@@ -49,7 +50,8 @@
 
     generate: function(state) {
       AC.ensureAllProtoDefaults(state);
-      if (!state.features.sub.token) state.features.sub.token = AC.randomHex(24);
+      if (!/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(state.repoSlug || 'VeloxSpace/AetherCore')) throw new Error('GitHub 仓库格式无效');
+      if (!state.features.sub.token) state.features.sub.token = AC.randomHex(48);
 
       var xrayCfg = AC.generators.bash.buildXrayServerConfig(state);
       var sbCfg = AC.generators.bash.buildSingboxServerConfig(state);
@@ -66,19 +68,28 @@
         '# AetherCore — 统一双核 + 原生 WireGuard WARP 分流部署脚本',
         '# ==============================================================',
         'set -euo pipefail',
+        'umask 077',
         '',
         'AC_DIR="/etc/aethercore"',
         'AC_LOG="/var/log/aethercore/install.log"',
-        'VPS_IP="' + (state.serverIp || '') + '"',
-        'DOMAIN="' + (state.domain || '') + '"',
-        'CDN_IP="' + (state.cdnIp || '') + '"',
-        'SUB_TOKEN="' + state.features.sub.token + '"',
-        'SUB_PORT="' + (state.features.sub.port || 25500) + '"',
+        'VPS_IP=' + AC.shellQuote(state.serverIp || ''),
+        'DOMAIN=' + AC.shellQuote(state.domain || ''),
+        'CDN_IP=' + AC.shellQuote(state.cdnIp || ''),
+        'SUB_TOKEN=' + AC.shellQuote(state.features.sub.token),
+        'SUB_PORT=' + AC.shellQuote(state.features.sub.port || 25500),
         '',
         'log_step()  { echo -e "\\n\\033[1;36m>>> $*\\033[0m" | tee -a "$AC_LOG"; }',
         'log_info()  { echo -e "\\033[0;32m[OK]\\033[0m $*" | tee -a "$AC_LOG"; }',
         'log_warn()  { echo -e "\\033[0;33m[WARN]\\033[0m $*" | tee -a "$AC_LOG"; }',
         'log_error() { echo -e "\\033[0;31m[ERR]\\033[0m $*" | tee -a "$AC_LOG"; exit 1; }',
+        'open_firewall_port() {',
+        '  local spec="$1"',
+        '  if command -v ufw >/dev/null 2>&1; then',
+        '    if ! ufw status 2>/dev/null | awk \'{print $1}\' | grep -Fxq "$spec"; then ufw allow "$spec" >/dev/null 2>&1 && printf "ufw|%s\\n" "$spec" >> "$AC_DIR/opened_ports.txt" || log_warn "无法放行端口 $spec"; fi',
+        '  elif command -v firewall-cmd >/dev/null 2>&1; then',
+        '    if ! firewall-cmd --permanent --query-port="$spec" >/dev/null 2>&1; then firewall-cmd --permanent --add-port="$spec" >/dev/null 2>&1 && printf "firewalld|%s\\n" "$spec" >> "$AC_DIR/opened_ports.txt" || log_warn "无法放行端口 $spec"; fi',
+        '  else log_warn "未检测到 UFW/firewalld，需手动放行 $spec"; fi',
+        '}',
         'start_service() {',
         '  local svc="$1" i=0',
         '  systemctl daemon-reload 2>/dev/null || true',
@@ -98,21 +109,27 @@
         '}',
         '',
         '[[ $EUID -eq 0 ]] || log_error "请使用 root 权限运行 (sudo -i)"',
-        'mkdir -p "$AC_DIR" "${AC_DIR}/sub" "${AC_DIR}/certs" /var/log/aethercore',
-        'touch "$AC_LOG"',
+        'install -d -m 700 "$AC_DIR" "${AC_DIR}/sub" "${AC_DIR}/certs"',
+        'install -d -m 700 /var/log/aethercore',
+        'touch "$AC_LOG" && chmod 600 "$AC_LOG"',
         '',
         AC.features.kernel.generate(state),
         'log_step "初始化系统、TUN 与依赖"',
         'detect_system',
-        '$PKG_U >/dev/null 2>&1 || true',
-        '$PKG_I curl wget unzip tar openssl python3 jq socat cron iptables ca-certificates >/dev/null 2>&1 || true',
+        '$PKG_U >/dev/null 2>&1 || log_error "软件源更新失败"',
+        '$PKG_I curl wget unzip tar openssl python3 ca-certificates >/dev/null 2>&1 || log_error "核心依赖安装失败"',
+        '$PKG_I jq socat cron iptables >/dev/null 2>&1 || log_warn "部分可选工具安装失败；不影响核心代理服务，但相关管理功能可能受限"',
         'if [ ! -e /dev/net/tun ]; then mkdir -p /dev/net && mknod /dev/net/tun c 10 200 2>/dev/null || true; chmod 0666 /dev/net/tun 2>/dev/null || true; fi',
         'detect_vps_ip',
+        "printf '%s\\n' \"$VPS_IP\" > \"${AC_DIR}/vps_ip\" && chmod 600 \"${AC_DIR}/vps_ip\"",
         'if [ -f "${AC_DIR}/opened_ports.txt" ]; then',
         '  while read -r op_spec; do',
         '    [ -n "$op_spec" ] || continue',
-        '    ufw delete allow "$op_spec" >/dev/null 2>&1 || true',
-        '    firewall-cmd --permanent --remove-port="$op_spec" >/dev/null 2>&1 || true',
+        '    case "$op_spec" in',
+        '      ufw\\|*) ufw delete allow "${op_spec#ufw|}" >/dev/null 2>&1 || true ;;',
+        '      firewalld\\|*) firewall-cmd --permanent --remove-port="${op_spec#firewalld|}" >/dev/null 2>&1 || true ;;',
+        '      *) ufw delete allow "$op_spec" >/dev/null 2>&1 || true; firewall-cmd --permanent --remove-port="$op_spec" >/dev/null 2>&1 || true ;;',
+        '    esac',
         '  done < "${AC_DIR}/opened_ports.txt"',
         '  rm -f "${AC_DIR}/opened_ports.txt"',
         'fi',
@@ -195,6 +212,7 @@
         'cat > "${AC_DIR}/state.json" << \'ACSTATEEOF\'',
         JSON.stringify({ nodePrefix: state.nodePrefix, domain: state.domain, cdnIp: state.cdnIp, warp: state.features.warp, argo: state.features.argo, portHop: state.features.portHop, sub: state.features.sub, selectedProtocols: state.selectedProtocols }, null, 2),
         'ACSTATEEOF',
+        'chmod 600 "${AC_DIR}/state.json"',
         ''
       ]);
 
@@ -223,7 +241,8 @@
           'else:',
           '    cfg["outbounds"] = [ob for ob in cfg.get("outbounds", []) if ob.get("tag") != "warp"]',
           '    cfg["routing"]["rules"] = [r for r in cfg.get("routing", {}).get("rules", []) if r.get("outboundTag") != "warp"]',
-          'json.dump(cfg, open("/etc/aethercore/xray.json", "w"), indent=2)',
+          'fd = os.open("/etc/aethercore/xray.json", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)',
+          'with os.fdopen(fd, "w") as f: json.dump(cfg, f, indent=2)',
           'PYXR',
           'xray run -test -c "${AC_DIR}/xray.json" >/dev/null || log_error "Xray 配置校验失败"',
           'cat > /etc/systemd/system/ac-xray.service << \'XRSVCEOF\'',
@@ -266,13 +285,16 @@
           '        cfg["outbounds"].append({"type": "wireguard", "tag": "warp-out", "server": ep["peers"][0]["address"], "server_port": ep["peers"][0]["port"], "local_address": ep["address"], "private_key": ep["private_key"], "peer_public_key": ep["peers"][0]["public_key"], "reserved": ep["peers"][0]["reserved"], "mtu": 1280})',
           'else:',
           '    cfg.pop("endpoints", None)',
+          '    cfg["route"]["rules"] = [r for r in cfg.get("route", {}).get("rules", []) if r.get("outbound") != "warp-out"]',
+          '    cfg["route"]["final"] = "direct"',
           'if not is_v11:',
           '    for r in cfg.get("route", {}).get("rules", []):',
           '        if r.get("action") == "reject": r.pop("action", None); r["outbound"] = "block"',
           '    cfg["route"]["rules"] = [r for r in cfg.get("route", {}).get("rules", []) if r.get("action") not in ("sniff", "resolve")]',
           '    if not any(o.get("tag") == "block" for o in cfg.get("outbounds", [])):',
           '        cfg["outbounds"].append({"type": "block", "tag": "block"})',
-          'json.dump(cfg, open("/etc/aethercore/sing-box.json", "w"), indent=2)',
+          'fd = os.open("/etc/aethercore/sing-box.json", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)',
+          'with os.fdopen(fd, "w") as f: json.dump(cfg, f, indent=2)',
           'PYSB',
           'sing-box check -c "${AC_DIR}/sing-box.json" || log_error "Sing-box 配置校验失败"',
           'cat > /etc/systemd/system/ac-singbox.service << \'SBSVCEOF\'',
@@ -298,19 +320,18 @@
           var port = Number((state.protoConfig[id] || {}).port || p.defaultPort);
           var isArgoLocal = AC.isArgoProto(p, state.protoConfig[id] || {}, state);
           if (isArgoLocal) return;
-          lines.push('echo "' + port + '/tcp" >> "${AC_DIR}/opened_ports.txt"; echo "' + port + '/udp" >> "${AC_DIR}/opened_ports.txt"');
-          lines.push('(ufw allow ' + port + '/tcp && ufw allow ' + port + '/udp) 2>/dev/null || (firewall-cmd --permanent --add-port=' + port + '/tcp --add-port=' + port + '/udp) 2>/dev/null || true');
+          lines.push('open_firewall_port ' + port + '/tcp');
+          lines.push('open_firewall_port ' + port + '/udp');
         });
         if (state.features.sub.enabled) {
           var subP = Number(state.features.sub.port || 25500);
-          lines.push('echo "' + subP + '/tcp" >> "${AC_DIR}/opened_ports.txt"');
-          lines.push('ufw allow ' + subP + '/tcp 2>/dev/null || firewall-cmd --permanent --add-port=' + subP + '/tcp 2>/dev/null || true');
+          lines.push('open_firewall_port ' + subP + '/tcp');
         }
         lines.push('ufw reload 2>/dev/null || firewall-cmd --reload 2>/dev/null || true', '');
       }
 
       lines.push(AC.generators.subServer.generate(state, linksList, clashYaml, sbSubJson));
-      lines.push('', 'log_step "AetherCore 部署完成"', 'cat "${AC_DIR}/nodes.txt"', 'echo ""', 'aether sub 2>/dev/null || true');
+      lines.push('', 'chmod -R go-rwx "${AC_DIR}" /var/log/aethercore 2>/dev/null || true', 'chmod 600 "${AC_DIR}/state.json" "${AC_DIR}/raw_cfg.json" "${AC_DIR}/warp.json" "${AC_DIR}/deploy.sh" 2>/dev/null || true', 'log_step "AetherCore 部署完成"', 'cat "${AC_DIR}/nodes.txt"', 'echo ""', 'aether sub 2>/dev/null || true', 'rm -f "${AC_DIR}/deploy.sh"');
       return lines.join('\n');
     }
   };

@@ -101,11 +101,15 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 
+  var protoSearch = document.getElementById('proto-search');
+  if (protoSearch) protoSearch.addEventListener('input', UI.renderProtoGrids);
+
   document.querySelectorAll('.out-tab').forEach(function(tab) {
     tab.addEventListener('click', function() {
-      document.querySelectorAll('.out-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.out-tab').forEach(function(t) { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
       document.querySelectorAll('.out-panel').forEach(function(p) { p.classList.remove('active'); });
       tab.classList.add('active');
+      tab.setAttribute('aria-selected', 'true');
       var panel = document.getElementById('out-' + tab.dataset.tab);
       if (panel) panel.classList.add('active');
     });
