@@ -49,7 +49,7 @@
         },
         portHop: {
           enabled: false,
-          range: '20000-50000'
+          range: '20000-21000'
         },
         cert: {
           type: 'selfsign',
@@ -79,7 +79,7 @@
       protoConfig: { 'xr-vless-reality': { port: 443 }, 'sb-hysteria2': { port: 8443 } },
       warp: { enabled: false },
       argo: { enabled: false },
-      portHop: { enabled: true, range: '20000-50000' },
+      portHop: { enabled: true, range: '20000-21000' },
       cert: { type: 'selfsign' }
     },
     ai_warp: {
@@ -88,7 +88,7 @@
       protoConfig: { 'xr-vless-reality': { port: 443 }, 'sb-hysteria2': { port: 8443 } },
       warp: { enabled: true, mode: 'selective', apps: ['openai', 'gemini', 'claude', 'netflix', 'disney', 'tiktok'], googleV6Resolve: true, watchdog: true },
       argo: { enabled: false },
-      portHop: { enabled: true, range: '20000-50000' },
+      portHop: { enabled: true, range: '20000-21000' },
       cert: { type: 'selfsign' }
     },
     cdn: {
@@ -198,7 +198,7 @@
     }
 
     s.features.portHop.enabled = chk('f-porthop-en', false);
-    s.features.portHop.range = val('f-porthop-range', '20000-50000') || '20000-50000';
+    s.features.portHop.range = val('f-porthop-range', '20000-21000') || '20000-21000';
 
     s.features.cert.type = rad('cert-type', 'selfsign');
     s.features.cert.email = val('f-cert-email', '');

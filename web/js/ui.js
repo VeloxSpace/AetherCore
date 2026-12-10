@@ -256,12 +256,35 @@ var UI = (function() {
       }
       if (p.supportsPortHop) {
         var hopOn = AetherCore.state.features.portHop.enabled;
-        var hopRange = AetherCore.state.features.portHop.range || '20000-50000';
+        var hopRange = AetherCore.state.features.portHop.range || '20000-21000';
         extraNotes.push(id === 'sb-hysteria2'
           ? (hopOn ? '已联动 UDP 端口跳跃 ' + hopRange + '（服务端 DNAT + 客户端 mport 原生支持）' : '提示：可在第 3 步开启 UDP 端口跳跃（随机或自定义范围，Hysteria2 全客户端支持）')
           : (hopOn ? '已联动服务端 DNAT 跳跃 ' + hopRange + '（提示：客户端链接仅连主端口，部分客户端可能不支持）' : '提示：第 3 步支持为该 UDP 协议开启服务端 DNAT 跳跃（注意：部分客户端可能不支持）'));
       }
       var hopHtml = extraNotes.length > 0 ? '<div class="cfg-note">' + AetherCore.escapeHtml(extraNotes.join('\n')).replace(/\n/g, '<br>') + '</div>' : '';
+
+      // v14: show the effective connection address and SNI read-only —
+      // the Step-1 CDN / domain values change what the client dials,
+      // but the card only showed the listen port and the (usually empty)
+      // per-protocol SNI field. SNI is shown only for protocols that
+      // have an SNI field; non-TLS protocols get the address only.
+      // The host is tagged with its source (CDN preferred IP/domain)
+      // so it can never be mistaken for the VPS IP, and the VPS IP and
+      // the listen port are shown alongside whenever they differ from
+      // the address the client dials.
+      var connHost = AetherCore.clientHostFor(p, cfg, AetherCore.state);
+      var connPort = AetherCore.clientPortFor(p, cfg, AetherCore.state);
+      var connLine = '连接地址：' + (connHost.indexOf('__') === 0 ? '—' : connHost + ':' + connPort);
+      var st = AetherCore.state;
+      if (connHost.indexOf('__') !== 0 && st.cdnIp && connHost === st.cdnIp) {
+        connLine += (/^[\d.]+$/.test(connHost) || connHost.indexOf(':') >= 0) ? '（优选 IP）' : '（优选域名）';
+      }
+      if ((p.fields || []).some(function(f) { return f.id === 'sni'; })) {
+        connLine += ' · SNI：' + AetherCore.clientSniFor(p, cfg, AetherCore.state);
+      }
+      if (st.serverIp && st.serverIp !== connHost) connLine += ' · VPS IP：' + st.serverIp;
+      var listenPort = Number((cfg && cfg.port) || (p && p.defaultPort) || 0);
+      if (listenPort && listenPort !== Number(connPort)) connLine += ' · 监听端口：' + listenPort;
 
       card.innerHTML =
         '<div class="cfg-hd"><div class="cfg-hd-left">' + AetherCore.icon(p.icon || 'layers') + '<span>' + p.name + '</span></div>' +
@@ -271,7 +294,8 @@ var UI = (function() {
         '<span>是否关闭部署节点 <strong>' + p.name + '</strong>？</span>' +
         '<div class="inline-group"><button type="button" class="btn btn-sm btn-danger" data-confirm-remove="' + id + '">确认关闭</button>' +
         '<button type="button" class="btn btn-sm" data-cancel-remove="' + id + '">取消</button></div></div>' +
-        '<div class="cfg-grid">' + fieldsHtml + '</div>' + hopHtml;
+        '<div class="cfg-grid">' + fieldsHtml + '</div>' + hopHtml +
+        '<div class="cfg-note">' + AetherCore.escapeHtml(connLine) + '</div>';
       container.appendChild(card);
     });
 

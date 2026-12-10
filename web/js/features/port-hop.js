@@ -12,7 +12,7 @@
       var s = state || AC.state;
       if (!s || !s.features || !s.features.portHop || !s.features.portHop.enabled) return [];
       var quicProtos = (s.selectedProtocols || []).filter(function(id) { var p = AC.getProto(id); return p && p.supportsPortHop; });
-      var m = /^(\d+)-(\d+)$/.exec((s.features.portHop.range || '20000-50000').trim());
+      var m = /^(\d+)-(\d+)$/.exec((s.features.portHop.range || '20000-21000').trim());
       if (!m || quicProtos.length === 0) return [];
       var start = Number(m[1]), end = Number(m[2]);
       if (end <= start) return [];
@@ -89,7 +89,7 @@
       var hopPorts = allocs.map(function(x) { return x.port; });
       lines.push(
         'setup_port_hop() {',
-        '  log_step "配置 UDP 端口跳跃 DNAT (' + (state.features.portHop.range || '20000-50000') + '，共 ' + allocs.length + ' 段)"',
+        '  log_step "配置 UDP 端口跳跃 DNAT (' + (state.features.portHop.range || '20000-21000') + '，共 ' + allocs.length + ' 段)"',
         '  $PKG_I iptables 2>/dev/null || true',
         '  printf \'%s\\n\' ' + hopPorts.join(' ') + ' > "${AC_DIR}/hop_ports.txt"'
       );

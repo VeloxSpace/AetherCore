@@ -66,12 +66,17 @@
       { id: 'mode', label: '传输模式', type: 'select', options: ['auto', 'stream-one', 'stream-up', 'packet-up'], default: 'auto' },
       { id: 'dest', label: '回落目标', type: 'text', default: 'www.apple.com:443' },
       { id: 'sni', label: '伪装 SNI', type: 'text', default: 'www.apple.com' },
-      { id: 'shortId', label: 'Short ID', type: 'text', gen: 'shortId' }
+      { id: 'shortId', label: 'Short ID', type: 'text', gen: 'shortId' },
+      { id: 'vision', label: '加密档（Vision + ML-KEM）', type: 'select', options: ['', 'vision'], default: '' }
     ],
     buildInbound: function(c, s) {
+      var vision = AC.isXhttpVision(this, c);
+      var mlkem = AC.mlkemFor(this, c, s);
+      var client = { id: c.uuid };
+      if (vision) client.flow = 'xtls-rprx-vision';
       return {
         tag: 'xr-xhttp-reality', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
-        settings: { clients: [{ id: c.uuid }], decryption: s.mlkem768 ? '__XR_VLESS_DEC__' : 'none' },
+        settings: { clients: [client], decryption: mlkem ? '__XR_VLESS_DEC__' : 'none' },
         streamSettings: {
           network: 'xhttp', xhttpSettings: { path: c.path || '/xhttp-r', mode: c.mode || 'auto' }, security: 'reality',
           realitySettings: { show: false, target: c.dest || 'www.apple.com:443', xver: 0, serverNames: [c.sni || 'www.apple.com'], privateKey: '__XR_REALITY_PRIV__', shortIds: [c.shortId] }
@@ -80,15 +85,20 @@
       };
     },
     buildLink: function(c, s) {
+      var vision = AC.isXhttpVision(this, c);
+      var mlkem = AC.mlkemFor(this, c, s);
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
-        '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&security=reality&sni=' + encodeURIComponent(c.sni) +
+        '?encryption=' + (mlkem ? '__XR_VLESS_ENC__' : 'none') + '&security=reality&sni=' + encodeURIComponent(c.sni) +
         '&fp=chrome&pbk=__XR_REALITY_PUB__&sid=' + c.shortId + '&type=xhttp&mode=' + encodeURIComponent(c.mode || 'auto') +
+        (vision ? '&flow=xtls-rprx-vision' : '') +
         '&path=' + encodeURIComponent(c.path || '/xhttp-r') + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-Reality'));
     },
     buildClash: function(c, s) {
+      var vision = AC.isXhttpVision(this, c);
       return {
         name: AC.nodeLabel(s, 'XR-XHTTP-Reality'), type: 'vless', server: AC.directHost(s), port: Number(c.port),
         uuid: c.uuid, tls: true, udp: true, servername: c.sni, 'client-fingerprint': 'chrome',
+        flow: vision ? 'xtls-rprx-vision' : undefined,
         network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp-r', mode: c.mode || 'auto' },
         'reality-opts': { 'public-key': '__XR_REALITY_PUB__', 'short-id': c.shortId }
       };

@@ -94,20 +94,52 @@
         kv[match[1]] = match[3] !== undefined ? match[3] : (match[4] !== undefined ? match[4] : match[5]);
       }
 
+      // v14: intuitive protocol names resolve to internal ids where the
+      // mapping is unambiguous (hy2, tuic, naive, trojan, anytls,
+      // vless-ws, vless-grpc, xhttp-tls/udp/reality). Names shared by
+      // two cores (vless-reality, vmess-ws, ss2022, bare xhttp) stay
+      // unmapped — guessing the core would silently pick the wrong one.
+      // Those are rejected with a copyable example instead.
+      var PROTO_ALIASES = {
+        hy2: 'sb-hysteria2', hysteria2: 'sb-hysteria2',
+        tuic: 'sb-tuic', tuicv5: 'sb-tuic',
+        naive: 'sb-naive', naiveproxy: 'sb-naive',
+        trojan: 'xr-trojan',
+        anytls: 'sb-anytls',
+        anyreality: 'sb-any-reality',
+        socks: 'xr-socks5', socks5: 'xr-socks5',
+        vlessws: 'xr-vless-ws', vlesswstls: 'xr-vless-ws',
+        vlessgrpc: 'xr-vless-grpc', grpc: 'xr-vless-grpc',
+        xhttptls: 'xr-xhttp-tls', vlessxhttptls: 'xr-xhttp-tls',
+        xhttpudp: 'xr-xhttp-udp', vlessxhttpudp: 'xr-xhttp-udp',
+        xhttpreality: 'xr-xhttp-reality', vlessxhttpreality: 'xr-xhttp-reality'
+      };
+      var resolveProtoId = function(token) {
+        if (AC.getProto(token)) return token;
+        var norm = String(token || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        return PROTO_ALIASES[norm] || '';
+      };
+
       var foundProtos = [], pCfg = {};
+      var unknownProtos = [];
       if (kv.AC_PROTOS) {
         kv.AC_PROTOS.split(',').forEach(function(item) {
           var parts = item.trim().split(':');
-          var pid = parts[0];
-          if (AC.getProto(pid)) {
-            foundProtos.push(pid);
-            pCfg[pid] = {};
+          var pid = resolveProtoId(parts[0]);
+          if (pid) {
+            if (foundProtos.indexOf(pid) < 0) foundProtos.push(pid);
+            pCfg[pid] = pCfg[pid] || {};
             if (parts[1] && parseInt(parts[1], 10) > 0) pCfg[pid].port = parseInt(parts[1], 10);
+          } else if (parts[0]) {
+            unknownProtos.push(parts[0]);
           }
         });
       }
 
       if (foundProtos.length === 0 && !kv.AC_WARP && !kv.AC_ARGO) {
+        if (unknownProtos.length > 0) {
+          return { ok: false, error: '未识别的协议：' + unknownProtos.join('、') + '。示例：AC_PROTOS="xr-vless-reality:443,sb-hysteria2:8443"' };
+        }
         return { ok: false, error: '未识别到有效的 AC_CFG 或 AC_PROTOS 环境变量参数' };
       }
 

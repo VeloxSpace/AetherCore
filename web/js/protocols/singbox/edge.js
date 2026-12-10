@@ -8,7 +8,7 @@
 
   AC.registerProto({
     id: 'sb-vmess-ws', name: 'VMess+WS (Sing-box)', core: 'singbox', transport: 'tcp', icon: 'cloud',
-    description: 'Sing-box 原生 VMess-WS，轻量稳定，支持 CDN 或第 3 步绑定 Argo 隧道',
+    description: 'Sing-box 原生 VMess-WS，轻量稳定，直连 TLS；可绑定 Argo 隧道',
     tags: [['cdn', 'WS / CDN'], ['cap', 'Argo 可选']],
     supportsPortHop: false, supportsArgo: true, supportsCDN: true,
     needsCert: false, needsDomain: false, defaultPort: 8880,
@@ -25,16 +25,16 @@
     },
     buildLink: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
-      var allowInsecure = !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign' ? '1' : '';
+      var allowInsecure = !AC.isBehindArgo(this, c, s) && s.features.cert.type === 'selfsign' ? '1' : '';
       return 'vmess://' + AC.base64Encode(JSON.stringify({ v: '2', ps: AC.argoNodeName(this, c, s, 'SB-VMess-WS'), add: AC.clientHostFor(this, c, s), port: String(AC.clientPortFor(this, c, s)), id: c.uuid, aid: '0', scy: 'auto', net: 'ws', type: 'none', host: sni, path: c.path || '/sbvm', tls: 'tls', sni: sni, allowInsecure: allowInsecure, insecure: allowInsecure }));
     },
     buildClash: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
-      return { name: AC.argoNodeName(this, c, s, 'SB-VMess-WS'), type: 'vmess', server: AC.clientHostFor(this, c, s), port: AC.clientPortFor(this, c, s), uuid: c.uuid, alterId: 0, cipher: 'auto', tls: true, servername: sni, 'skip-cert-verify': !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign', network: 'ws', 'ws-opts': { path: c.path || '/sbvm', headers: { Host: sni } } };
+      return { name: AC.argoNodeName(this, c, s, 'SB-VMess-WS'), type: 'vmess', server: AC.clientHostFor(this, c, s), port: AC.clientPortFor(this, c, s), uuid: c.uuid, alterId: 0, cipher: 'auto', tls: true, servername: sni, 'skip-cert-verify': !AC.isBehindArgo(this, c, s) && s.features.cert.type === 'selfsign', network: 'ws', 'ws-opts': { path: c.path || '/sbvm', headers: { Host: sni } } };
     },
     buildSingboxClient: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
-      return { tag: AC.argoNodeName(this, c, s, 'SB-VMess-WS'), type: 'vmess', server: AC.clientHostFor(this, c, s), server_port: AC.clientPortFor(this, c, s), uuid: c.uuid, security: 'auto', alter_id: 0, transport: { type: 'ws', path: c.path || '/sbvm', headers: { Host: sni } }, tls: { enabled: true, server_name: sni, insecure: !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign' } };
+      return { tag: AC.argoNodeName(this, c, s, 'SB-VMess-WS'), type: 'vmess', server: AC.clientHostFor(this, c, s), server_port: AC.clientPortFor(this, c, s), uuid: c.uuid, security: 'auto', alter_id: 0, transport: { type: 'ws', path: c.path || '/sbvm', headers: { Host: sni } }, tls: { enabled: true, server_name: sni, insecure: !AC.isBehindArgo(this, c, s) && s.features.cert.type === 'selfsign' } };
     }
   });
 

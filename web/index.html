@@ -3,11 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- v14: apply the saved theme before first paint, so the first paint,
+     the button label and the skin can never disagree — Theme.init()
+     on DOMContentLoaded alone left a window where they did. -->
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('ac-theme')==='dark'?'dark':'light')}catch(e){}</script>
 <title>AetherCore — 双核节点编排与原生 WARP 分流控制台</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpolygon points='16,5 26,10.5 26,21.5 16,27 6,21.5 6,10.5' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3Cpath d='M16 5v22M6 10.5l10 5.5 10-5.5M6 21.5l10-5.5 10 5.5' fill='none' stroke='%23fff' stroke-width='1.4' stroke-opacity='0.75'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/tokens.css?v=1.5.7">
-<link rel="stylesheet" href="css/layout.css?v=1.5.7">
-<link rel="stylesheet" href="css/components.css?v=1.5.7">
+<link rel="stylesheet" href="css/tokens.css?v=1.5.11">
+<link rel="stylesheet" href="css/layout.css?v=1.5.11">
+<link rel="stylesheet" href="css/components.css?v=1.5.11">
 </head>
 <body>
 
@@ -31,7 +35,7 @@
       <span class="pill-tag">CLI: aether</span>
       <button type="button" class="theme-btn" id="btn-theme-toggle" title="切换浅色 / 曜石黑主题">
         <span id="theme-icon"></span>
-        <span id="theme-label">曜石黑</span>
+        <span id="theme-label">极简白</span>
       </button>
     </div>
   </div>
@@ -78,9 +82,9 @@
       </div>
 
       <div class="import-card">
-        <label style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">反向导入已有命令（支持 <code style="font-family:var(--font-mono);">AC_CFG="..."</code> 或 <code style="font-family:var(--font-mono);">AC_PROTOS="..."</code> 环境变量）</label>
+        <label style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">反向导入已有命令（支持 <code style="font-family:var(--font-mono);">AC_CFG="..."</code> 或 <code style="font-family:var(--font-mono);">AC_PROTOS="..."</code> 环境变量；示例：<code style="font-family:var(--font-mono);">AC_PROTOS="xr-vless-reality:443,sb-hysteria2:8443"</code>，也可写 hy2、tuic、trojan 等常用名）</label>
         <div class="import-row">
-          <input type="text" id="f-import-cmd" class="input" placeholder="粘贴之前生成的 AetherCore 一行命令（AC_CFG=... 或 AC_PROTOS=...）">
+          <input type="text" id="f-import-cmd" class="input" placeholder="粘贴之前生成的 AetherCore 一行命令，例如 AC_PROTOS=&quot;xr-vless-reality:443,sb-hysteria2:8443&quot;">
           <button type="button" class="btn btn-primary" id="btn-import-cmd">还原配置</button>
           <button type="button" class="btn" id="btn-reset-all">重置</button>
         </div>
@@ -103,7 +107,7 @@
           </div>
           <div class="field">
             <label>导出节点名称前缀</label>
-            <input type="text" id="f-node-prefix" class="input" value="Aether">
+            <input type="text" id="f-node-prefix" class="input" value="Aether" placeholder="例如 Aether">
           </div>
         </div>
 
@@ -323,7 +327,7 @@
           <div class="field">
             <label>跳跃端口范围（支持手动填写“起始-结束”或点击随机生成）</label>
             <div class="inline-group">
-              <input type="text" id="f-porthop-range" class="input input-sm" value="20000-50000" placeholder="20000-50000">
+              <input type="text" id="f-porthop-range" class="input input-sm" value="20000-21000" placeholder="20000-21000">
               <button type="button" class="btn btn-sm" id="btn-rand-porthop">随机范围</button>
             </div>
             <div class="hint">服务端将把该 UDP 范围转发至所选 Hysteria2 / TUIC / XHTTP-UDP 主监听端口</div>
@@ -515,6 +519,12 @@
       <div class="rail-row"><span class="rail-k">原生 WARP</span><span class="rail-v" id="rail-warp">未开启</span></div>
       <div class="rail-row"><span class="rail-k">Argo 隧道</span><span class="rail-v" id="rail-argo">未开启</span></div>
       <div class="rail-row"><span class="rail-k">TLS 证书</span><span class="rail-v" id="rail-cert">P-384 自签</span></div>
+      <div class="rail-row"><span class="rail-k">VPS IP</span><span class="rail-v" id="rail-ip">—</span></div>
+      <div class="rail-row"><span class="rail-k">绑定域名</span><span class="rail-v" id="rail-domain">—</span></div>
+      <div class="rail-row"><span class="rail-k">CDN 优选</span><span class="rail-v" id="rail-cdn">—</span></div>
+      <div class="rail-row"><span class="rail-k">节点前缀</span><span class="rail-v" id="rail-prefix">Aether</span></div>
+      <div class="rail-row"><span class="rail-k">内核版本</span><span class="rail-v" id="rail-versions">—</span></div>
+      <div class="rail-row"><span class="rail-k">系统调优</span><span class="rail-v" id="rail-switches">—</span></div>
       <div class="rail-list" id="rail-protos"></div>
       <button type="button" class="btn btn-primary btn-block" id="btn-rail-gen">立即生成部署配置</button>
     </div>
@@ -553,33 +563,33 @@
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<script src="js/icons.js?v=1.5.7"></script>
-<script src="js/state.js?v=1.5.7"></script>
-<script src="js/utils.js?v=1.5.7"></script>
-<script src="js/validator.js?v=1.5.7"></script>
-<script src="js/protocols/registry.js?v=1.5.7"></script>
-<script src="js/protocols/xray/reality.js?v=1.5.7"></script>
-<script src="js/protocols/xray/cdn.js?v=1.5.7"></script>
-<script src="js/protocols/xray/classic.js?v=1.5.7"></script>
-<script src="js/protocols/singbox/quic.js?v=1.5.7"></script>
-<script src="js/protocols/singbox/reality-tls.js?v=1.5.7"></script>
-<script src="js/protocols/singbox/edge.js?v=1.5.7"></script>
-<script src="js/features/kernel.js?v=1.5.7"></script>
-<script src="js/features/cert.js?v=1.5.7"></script>
-<script src="js/features/warp.js?v=1.5.7"></script>
-<script src="js/features/argo.js?v=1.5.7"></script>
-<script src="js/features/port-hop.js?v=1.5.7"></script>
-<script src="js/generators/cmdline.js?v=1.5.7"></script>
-<script src="js/generators/node-links.js?v=1.5.7"></script>
-<script src="js/generators/clash.js?v=1.5.7"></script>
-<script src="js/generators/singbox-sub.js?v=1.5.7"></script>
-<script src="js/generators/aggregate.js?v=1.5.7"></script>
-<script src="js/generators/sub-server.js?v=1.5.7"></script>
-<script src="js/generators/bash.js?v=1.5.7"></script>
-<script src="js/theme.js?v=1.5.7"></script>
-<script src="js/rail.js?v=1.5.7"></script>
-<script src="js/ui.js?v=1.5.7"></script>
-<script src="js/wizard.js?v=1.5.7"></script>
-<script src="js/app.js?v=1.5.7"></script>
+<script src="js/icons.js?v=1.5.11"></script>
+<script src="js/state.js?v=1.5.11"></script>
+<script src="js/utils.js?v=1.5.11"></script>
+<script src="js/validator.js?v=1.5.11"></script>
+<script src="js/protocols/registry.js?v=1.5.11"></script>
+<script src="js/protocols/xray/reality.js?v=1.5.11"></script>
+<script src="js/protocols/xray/cdn.js?v=1.5.11"></script>
+<script src="js/protocols/xray/classic.js?v=1.5.11"></script>
+<script src="js/protocols/singbox/quic.js?v=1.5.11"></script>
+<script src="js/protocols/singbox/reality-tls.js?v=1.5.11"></script>
+<script src="js/protocols/singbox/edge.js?v=1.5.11"></script>
+<script src="js/features/kernel.js?v=1.5.11"></script>
+<script src="js/features/cert.js?v=1.5.11"></script>
+<script src="js/features/warp.js?v=1.5.11"></script>
+<script src="js/features/argo.js?v=1.5.11"></script>
+<script src="js/features/port-hop.js?v=1.5.11"></script>
+<script src="js/generators/cmdline.js?v=1.5.11"></script>
+<script src="js/generators/node-links.js?v=1.5.11"></script>
+<script src="js/generators/clash.js?v=1.5.11"></script>
+<script src="js/generators/singbox-sub.js?v=1.5.11"></script>
+<script src="js/generators/aggregate.js?v=1.5.11"></script>
+<script src="js/generators/sub-server.js?v=1.5.11"></script>
+<script src="js/generators/bash.js?v=1.5.11"></script>
+<script src="js/theme.js?v=1.5.11"></script>
+<script src="js/rail.js?v=1.5.11"></script>
+<script src="js/ui.js?v=1.5.11"></script>
+<script src="js/wizard.js?v=1.5.11"></script>
+<script src="js/app.js?v=1.5.11"></script>
 </body>
 </html>

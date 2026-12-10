@@ -16,7 +16,11 @@ var Theme = (function() {
     var ico = document.getElementById('theme-icon');
     var lbl = document.getElementById('theme-label');
     if (ico) ico.innerHTML = AetherCore.icon(theme === 'dark' ? 'sun' : 'moon');
-    if (lbl) lbl.textContent = theme === 'dark' ? '极简白' : '曜石黑';
+    // v14: the label names the CURRENT theme, not the target — the old
+    // target label read as the current one, so a light page showed
+    // "曜石黑" and looked out of sync on load. The icon still shows the
+    // switch target (moon = go dark, sun = go light).
+    if (lbl) lbl.textContent = theme === 'dark' ? '曜石黑' : '极简白';
   }
 
   function toggle() {
@@ -30,6 +34,10 @@ var Theme = (function() {
   function init() {
     var saved = 'light';
     try { saved = localStorage.getItem('ac-theme') || 'light'; } catch (e) {}
+    // Only an exact 'dark' counts; any other stored value falls back
+    // to light, so a stale or hand-edited value cannot leave the
+    // attribute, the label and the skin disagreeing.
+    if (saved !== 'dark') saved = 'light';
     document.documentElement.setAttribute('data-theme', saved);
     syncButton();
     hydrateIcons();

@@ -37,20 +37,30 @@
     var portConflicts = [];
     var s = state || AC.state;
 
+    // v14: Step-1 field errors are listed separately so Wizard.go can
+    // hard-block 1 -> 2 on exactly these (their fix lives on Step 1,
+    // so the gate cannot deadlock); every other error only blocks
+    // Step 5 / generation, and entering Step 4 stays warning-only (v13).
+    var step1Errors = [];
+    var step1Err = function(msg) { errors.push(msg); step1Errors.push(msg); };
+
     if (s.serverIp && !isValidIp(s.serverIp)) {
-      errors.push('VPS 公网 IP 格式无效（仅填写纯 IPv4/IPv6，勿带端口或空格）。');
+      step1Err('VPS 公网 IP 格式无效（仅填写纯 IPv4/IPv6，勿带端口或空格）。');
     }
     if (s.domain && !isValidHost(s.domain)) {
-      errors.push('绑定域名格式无效（示例：node.example.com，请勿带 https://、路径或端口）。');
+      step1Err('绑定域名格式无效（示例：node.example.com，请勿带 https://、路径或端口）。');
     }
-    if (!['auto', 'v4', 'v6'].includes(s.ipMode || 'auto')) errors.push('IP 导出模式无效。');
-    if (!/^(?:latest|v?\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?)$/.test(s.xrayVersion || 'latest')) errors.push('Xray 版本格式无效。');
-    if (!/^(?:latest|v?\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?)$/.test(s.singboxVersion || 'latest')) errors.push('Sing-box 版本格式无效。');
-    if (!/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(s.repoSlug || 'VeloxSpace/AetherCore')) errors.push('GitHub 仓库格式无效。');
+    if (s.cdnIp && !isValidIp(s.cdnIp) && !isValidHost(s.cdnIp)) {
+      step1Err('CDN 优选 IP 或域名格式无效（仅填写纯 IPv4/IPv6 或域名，勿带端口或空格）。');
+    }
+    if (!['auto', 'v4', 'v6'].includes(s.ipMode || 'auto')) step1Err('IP 导出模式无效。');
+    if (!/^(?:latest|v?\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?)$/.test(s.xrayVersion || 'latest')) step1Err('Xray 版本格式无效。');
+    if (!/^(?:latest|v?\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?)$/.test(s.singboxVersion || 'latest')) step1Err('Sing-box 版本格式无效。');
+    if (!/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(s.repoSlug || 'VeloxSpace/AetherCore')) step1Err('GitHub 仓库格式无效。');
 
     if (!s.selectedProtocols || s.selectedProtocols.length === 0) {
       errors.push('请至少选择一个代理协议。');
-      return { errors: errors, warnings: warnings, portConflicts: portConflicts };
+      return { errors: errors, warnings: warnings, portConflicts: portConflicts, step1Errors: step1Errors };
     }
 
     if (s.features.sub.enabled) {
@@ -187,7 +197,7 @@
     if (s.features.portHop.enabled) {
       var m = /^(\d+)-(\d+)$/.exec((s.features.portHop.range || '').trim());
       if (!m || Number(m[1]) >= Number(m[2]) || Number(m[1]) < 1 || Number(m[2]) > 65535) {
-        errors.push('端口跳跃范围应为 "起始-结束"（1–65535，如 20000-50000）。');
+        errors.push('端口跳跃范围应为 "起始-结束"（1–65535，如 20000-21000）。');
       } else {
         var phStart = Number(m[1]), phEnd = Number(m[2]);
         udpPorts.forEach(function(u) {
@@ -216,6 +226,6 @@
       }
     }
 
-    return { errors: errors, warnings: warnings, portConflicts: portConflicts };
+    return { errors: errors, warnings: warnings, portConflicts: portConflicts, step1Errors: step1Errors };
   };
 })(typeof window !== 'undefined' ? window : global);

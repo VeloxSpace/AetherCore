@@ -61,9 +61,19 @@
     return Number((cfg && cfg.port) || proto.defaultPort) === Number(s.features.argo.port);
   };
 
-  AC.isBehindArgoOrCdn = function(proto, cfg, state) {
-    if (AC.isArgoProto(proto, cfg, state)) return true;
-    return Boolean(proto.supportsCDN && state.cdnIp);
+  // v15: a node is "behind" something only when it is the Argo target.
+  // The CDN preferred IP used to reroute every supportsCDN protocol to
+  // cdnIp:443 (see clientHostFor/clientPortFor below) — live, that made
+  // all five CDN protocols dial 162.159.82.8:443 even though Step 4 shows
+  // a different listen port for each, and all four TLS ones failed
+  // (V2rayN -1, Clash Timeout) because the edge has no cert for the
+  // configured SNI. Pan's rule, 2026-12-11: the preferred IP lands on
+  // the Argo node only; every other TLS node stays direct, and the
+  // certificate decides how it is reached. So this is Argo-only now;
+  // a direct node under a self-signed cert gets its pcs / allowInsecure
+  // / skip-cert-verify back instead of having them suppressed.
+  AC.isBehindArgo = function(proto, cfg, state) {
+    return AC.isArgoProto(proto, cfg, state);
   };
 
   AC.clientHostFor = function(proto, cfg, state) {
@@ -72,7 +82,6 @@
       if (state.features.argo.type === 'fixed' && state.features.argo.domain) return state.features.argo.domain;
       return '__ARGO_DOMAIN__';
     }
-    if (proto.supportsCDN && state.cdnIp) return state.cdnIp;
     return AC.directHost(state);
   };
 
@@ -86,8 +95,45 @@
 
   AC.clientPortFor = function(proto, cfg, state) {
     if (AC.isArgoProto(proto, cfg, state)) return 443;
-    if (proto.supportsCDN && state.cdnIp) return 443;
     return Number(cfg.port || proto.defaultPort);
+  };
+
+  // v17: per-node XHTTP Vision + ML-KEM档. The three XHTTP forms
+  // (xr-xhttp-tls / -udp / -reality) each carry a `vision` field
+  // ('vision' = on, '' = off). The档 is always Vision AND ML-KEM
+  // together, never Vision alone: Xray only allows
+  // flow=xtls-rprx-vision on raw TCP + TLS/REALITY, or — with VLESS
+  // Encryption enabled — on any transport (xtls.github.io VLESS
+  // docs: "XTLS is available only in TCP+TLS/REALITY" or "VLESS
+  // Encryption: no underlying transport restrictions"). XHTTP is
+  // not raw TCP, so Vision alone on any of the three forms is
+  // rejected by Xray ("XTLS only supports TLS and REALITY directly
+  // for now"); Vision + ML-KEM is legal on all three, including
+  // UDP/H3 (non-TCP: Xray only penetrates the encryption layer,
+  // no kernel splice — the flow still applies).
+  AC.XHTTP_VISION_IDS = ['xr-xhttp-tls', 'xr-xhttp-udp', 'xr-xhttp-reality'];
+  AC.isXhttpVision = function(proto, cfg) {
+    return !!proto && AC.XHTTP_VISION_IDS.indexOf(proto.id) >= 0 && !!cfg && cfg.vision === 'vision';
+  };
+  // ML-KEM effective for one node: the global Step-1 switch, or this
+  // node's own Vision档 (selecting the档 auto-enables ML-KEM for
+  // that node — the user never has to go back to Step 1).
+  AC.mlkemFor = function(proto, cfg, state) {
+    var s = state || AC.state;
+    return !!(s.mlkem768 || AC.isXhttpVision(proto, cfg));
+  };
+  // ML-KEM keys must be generated at deploy time whenever any
+  // selected node needs them — global switch on, or any XHTTP node
+  // with the档 on. Keys stay one pair per deployment (a single
+  // `xray vlessenc` run); per-node independence is the selection,
+  // not the key pair — every Vision node shares the same decryption
+  // / encryption strings, exactly as the global switch does today.
+  AC.needsMlkem = function(state) {
+    var s = state || AC.state;
+    if (s.mlkem768) return true;
+    return (s.selectedProtocols || []).some(function(id) {
+      return AC.isXhttpVision(AC.getProto(id), (s.protoConfig || {})[id] || {});
+    });
   };
 
   AC.xrayTlsStream = function(network, transportObj, useTls, sni) {

@@ -43,6 +43,16 @@ var Rail = (function() {
     setT('rail-warp', s.features.warp.enabled ? ((WARP_LABELS[s.features.warp.mode] || '已开启') + (s.features.warp.mode === 'selective' ? ' (' + (s.features.warp.apps || []).length + ' 项)' : '')) : '未开启');
     setT('rail-argo', s.features.argo.enabled ? (s.features.argo.type === 'fixed' ? '固定隧道' : '临时隧道') : '未开启');
     setT('rail-cert', s.features.cert.type === 'sslip' ? 'sslip.io 真证书' : (s.features.cert.type === 'acme' ? 'Let\'s Encrypt' : (s.features.cert.type === 'manual' ? '手动证书' : 'P-384 自签')));
+    // v14: the rail only reflected protocol topology — the Step-1 values
+    // (IP, domain, CDN, prefix, versions, switches) were invisible here
+    // even though they decide what gets deployed. One compact row each;
+    // unset shows '—', never an invented value.
+    setT('rail-ip', s.serverIp || '—');
+    setT('rail-domain', s.domain || '—');
+    setT('rail-cdn', s.cdnIp || '—');
+    setT('rail-prefix', s.nodePrefix || 'Aether');
+    setT('rail-versions', 'Xray ' + (s.xrayVersion || 'latest') + ' · SB ' + (s.singboxVersion || 'latest'));
+    setT('rail-switches', 'BBR ' + (s.bbr ? '开' : '关') + ' · SWAP ' + (s.swapGuard ? '开' : '关') + ' · ML-KEM ' + (s.mlkem768 ? '开' : '关') + ' · 防火墙 ' + (s.firewall ? '开' : '关'));
 
     var list = document.getElementById('rail-protos');
     if (list) {

@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', function() {
   if (randHopBtn) {
     randHopBtn.addEventListener('click', function() {
       var start = 15000 + Math.floor(Math.random() * 3000) * 10;
-      var range = start + '-' + Math.min(start + 9999, 60000);
+      var range = start + '-' + Math.min(start + 999, 60000);
       var inp = document.getElementById('f-porthop-range');
       if (inp) inp.value = range;
       AetherCore.readState();

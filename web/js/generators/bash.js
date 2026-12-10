@@ -190,7 +190,12 @@
           '[ -n "$XR_REALITY_PRIV" ] && [ -n "$XR_REALITY_PUB" ] || log_error "Xray Reality 密钥生成失败"'
         ]);
       }
-      if (xrayCfg && state.mlkem768) {
+      // v17: keys are generated whenever any node needs ML-KEM — the
+      // global Step-1 switch, or any XHTTP node with its Vision档 on
+      // (AC.needsMlkem). A Vision档 node with no keys would render
+      // decryption "none" against a flow=vision link, which Xray
+      // rejects; generating here keeps inbound and link in sync.
+      if (xrayCfg && AC.needsMlkem(state)) {
         lines = lines.concat([
           'XR_PQ_OUT=$(xray vlessenc 2>/dev/null || true)',
           'XR_VLESS_DEC=$(echo "$XR_PQ_OUT" | awk -F\'"\' \'/decryption/{v=$4} END{print v}\')',

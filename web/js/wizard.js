@@ -16,6 +16,18 @@ var Wizard = (function() {
       AetherCore.toast('请至少选择一个协议', true);
       return;
     }
+    // v14: leaving Step 1 for Step 2 hard-blocks on Step-1 field errors
+    // only (invalid VPS IP / domain / CDN value / repo slug / kernel
+    // version). Their fix lives on Step 1, so this gate cannot deadlock
+    // the way the old Step-4 gate did. Every other error still only
+    // blocks Step 5 / generation; entering Step 4 stays warning-only.
+    if (fromStep === 1 && step === 2) {
+      var diag1 = AetherCore.validate(AetherCore.state);
+      if (diag1.step1Errors.length > 0) {
+        AetherCore.toast('请先修正第 1 步：' + diag1.step1Errors[0] + (diag1.step1Errors.length > 1 ? '（共 ' + diag1.step1Errors.length + ' 项）' : ''), true);
+        return;
+      }
+    }
     // v13: only entering Step 5 hard-blocks on validation. Entering
     // Step 4 never blocks any more — v12 only exempted protocol-port
     // conflicts, but every other error has the same deadlock shape: the
