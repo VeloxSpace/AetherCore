@@ -8,6 +8,32 @@
   AC.features = AC.features || {};
 
   AC.features.portHop = {
+    allocRanges: function(state) {
+      var s = state || AC.state;
+      if (!s || !s.features || !s.features.portHop || !s.features.portHop.enabled) return [];
+      var quicProtos = (s.selectedProtocols || []).filter(function(id) { var p = AC.getProto(id); return p && p.supportsPortHop; });
+      var m = /^(\d+)-(\d+)$/.exec((s.features.portHop.range || '20000-50000').trim());
+      if (!m || quicProtos.length === 0) return [];
+      var start = Number(m[1]), end = Number(m[2]);
+      if (end <= start) return [];
+      var n = quicProtos.length;
+      var total = end - start + 1;
+      var step = Math.floor(total / n);
+      return quicProtos.map(function(id, idx) {
+        var p = AC.getProto(id);
+        var port = Number(((s.protoConfig && s.protoConfig[id]) || {}).port || p.defaultPort);
+        var rStart = n === 1 ? start : start + idx * step;
+        var rEnd = (n === 1 || idx === n - 1) ? end : (rStart + step - 1);
+        return { id: id, port: port, start: rStart, end: rEnd, range: rStart + '-' + rEnd };
+      });
+    },
+
+    rangeFor: function(state, protoId) {
+      var list = AC.features.portHop.allocRanges(state);
+      var hit = list.find(function(x) { return x.id === protoId; });
+      return hit ? hit.range : ((state && state.features && state.features.portHop && state.features.portHop.range) || '');
+    },
+
     generate: function(state) {
       var lines = [
         'cleanup_port_hop() {',
@@ -50,28 +76,31 @@
         'cleanup_port_hop'
       ];
 
-      var quicProtos = state.selectedProtocols.filter(function(id) { var p = AC.getProto(id); return p && p.supportsPortHop; });
-      var m = /^(\d+)-(\d+)$/.exec((state.features.portHop.range || '20000-50000').trim());
-      if (!state.features.portHop.enabled || !m || quicProtos.length === 0) {
+      var allocs = AC.features.portHop.allocRanges(state);
+      if (allocs.length === 0) {
         lines.push('command -v netfilter-persistent &>/dev/null && netfilter-persistent save >/dev/null 2>&1 || true', '');
         return lines.join('\n');
       }
 
-      var start = m[1], end = m[2];
-      var ports = quicProtos.map(function(id) {
+      var allPorts = (state.selectedProtocols || []).map(function(id) {
         var p = AC.getProto(id);
-        return Number((state.protoConfig[id] || {}).port || p.defaultPort);
-      });
+        return p ? Number((state.protoConfig[id] || {}).port || p.defaultPort) : 0;
+      }).filter(Boolean);
+      var hopPorts = allocs.map(function(x) { return x.port; });
       lines.push(
         'setup_port_hop() {',
-        '  log_step "配置 UDP 端口跳跃 DNAT (' + start + ':' + end + ')"',
-        '  local ph_range="' + start + ':' + end + '"',
+        '  log_step "配置 UDP 端口跳跃 DNAT (' + (state.features.portHop.range || '20000-50000') + '，共 ' + allocs.length + ' 段)"',
         '  $PKG_I iptables 2>/dev/null || true',
-        '  printf \'%s\\n\' ' + ports.join(' ') + ' > "${AC_DIR}/hop_ports.txt"'
+        '  printf \'%s\\n\' ' + hopPorts.join(' ') + ' > "${AC_DIR}/hop_ports.txt"'
       );
-      ports.forEach(function(port) {
-        lines.push('  iptables -t nat -I PREROUTING -p udp --dport "$ph_range" -m comment --comment aethercore-hop -j DNAT --to-destination :' + port + ' 2>/dev/null || iptables -t nat -I PREROUTING -p udp --dport "$ph_range" -j DNAT --to-destination :' + port + ' 2>/dev/null || log_warn "UDP DNAT 规则写入受限 (端口 ' + port + ')"');
-        lines.push('  command -v ip6tables &>/dev/null && (ip6tables -t nat -I PREROUTING -p udp --dport "$ph_range" -m comment --comment aethercore-hop -j DNAT --to-destination [::]:' + port + ' 2>/dev/null || ip6tables -t nat -I PREROUTING -p udp --dport "$ph_range" -j DNAT --to-destination [::]:' + port + ' 2>/dev/null) || true');
+      allocs.forEach(function(item) {
+        var phRange = item.start + ':' + item.end;
+        lines.push('  iptables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -m comment --comment aethercore-hop -j DNAT --to-destination :' + item.port + ' 2>/dev/null || iptables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -j DNAT --to-destination :' + item.port + ' 2>/dev/null || log_warn "UDP DNAT 规则写入受限 (端口 ' + item.port + ')"');
+        lines.push('  command -v ip6tables &>/dev/null && (ip6tables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -m comment --comment aethercore-hop -j DNAT --to-destination [::]:' + item.port + ' 2>/dev/null || ip6tables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -j DNAT --to-destination [::]:' + item.port + ' 2>/dev/null) || true');
+      });
+      allPorts.forEach(function(ap) {
+        lines.push('  iptables -t nat -I PREROUTING -p udp --dport ' + ap + ' -m comment --comment aethercore-hop -j RETURN 2>/dev/null || true');
+        lines.push('  command -v ip6tables &>/dev/null && ip6tables -t nat -I PREROUTING -p udp --dport ' + ap + ' -m comment --comment aethercore-hop -j RETURN 2>/dev/null || true');
       });
       lines.push('  command -v netfilter-persistent &>/dev/null && netfilter-persistent save >/dev/null 2>&1 || true');
       lines.push('  log_info "UDP DNAT 端口跳跃已生效"', '}', 'setup_port_hop', '');

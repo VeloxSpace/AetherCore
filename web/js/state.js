@@ -126,8 +126,8 @@
   };
 
   AC.getProto = function(id) { return (AC.protocols || []).find(function(p) { return p.id === id; }); };
-  AC.effectiveHost = function(state) { var s = state || AC.state; return s.cdnIp || s.domain || s.serverIp || 'VPS_IP'; };
-  AC.directHost = function(state) { var s = state || AC.state; return s.domain || s.serverIp || 'VPS_IP'; };
+  AC.effectiveHost = function(state) { var s = state || AC.state; return s.cdnIp || s.serverIp || '__VPS_IP__'; };
+  AC.directHost = function(state) { var s = state || AC.state; return s.serverIp || '__VPS_IP__'; };
   AC.certDomain = function(state) {
     var s = state || AC.state;
     if (s.domain) return s.domain;

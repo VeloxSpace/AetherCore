@@ -100,7 +100,7 @@ def switch_warp_mode(mode: str):
         has_ep = bool(scfg.get("endpoints"))
         rules = [{"action": "sniff"}] if has_ep else []
         if has_ep and warp.get("googleV6Resolve", True):
-            rules.append({"domain_suffix": ["gemini.google.com", "gemini.google", "google.com", "googleapis.com", "gstatic.com"], "action": "resolve", "strategy": "ipv6_only"})
+            rules.append({"domain_suffix": ["gemini.google.com", "gemini.google", "aistudio.google.com", "generativelanguage.googleapis.com"], "action": "resolve", "strategy": "prefer_ipv6"})
         rules.append({"inbound": ["warp-probe-in"], "outbound": "warp-out"})
         rules.append({"ip_is_private": True, "action": "reject"} if has_ep else {"ip_is_private": True, "outbound": "block"})
         final = "direct"
@@ -171,14 +171,35 @@ def refresh_argo_sub(new_domain: str):
     repl["__ARGO_DOMAIN__"] = new_domain
     atomic_write_json(vars_path, repl)
 
-    def render(src: str, dst: str) -> str:
-        txt = open(src).read()
+    def sub_text(s: str) -> str:
         for k, v in repl.items():
-            txt = txt.replace(k, v)
+            s = s.replace(k, v)
+        return s
+
+    def render(src: str, dst: str, is_nodes: bool = False) -> str:
+        txt = open(src).read()
+        if is_nodes:
+            out_lines = []
+            for line in txt.splitlines():
+                if line.startswith("vmess://"):
+                    try:
+                        raw = line[8:].strip()
+                        obj = json.loads(base64.b64decode(raw + "=" * ((4 - len(raw) % 4) % 4)).decode())
+                        for fld in ("add", "host", "sni", "ps"):
+                            if isinstance(obj.get(fld), str):
+                                obj[fld] = sub_text(obj[fld])
+                        out_lines.append("vmess://" + base64.b64encode(json.dumps(obj, separators=(",", ":")).encode()).decode())
+                        continue
+                    except Exception:
+                        pass
+                out_lines.append(sub_text(line))
+            txt = "\n".join(out_lines) + ("\n" if txt.endswith("\n") else "")
+        else:
+            txt = sub_text(txt)
         open(dst, "w").write(txt)
         return txt
 
-    nodes_txt = render("/etc/aethercore/sub/nodes.tpl", "/etc/aethercore/nodes.txt")
+    nodes_txt = render("/etc/aethercore/sub/nodes.tpl", "/etc/aethercore/nodes.txt", is_nodes=True)
     render("/etc/aethercore/sub/clash.tpl", "/etc/aethercore/sub/clash.yaml")
     render("/etc/aethercore/sub/singbox.tpl", "/etc/aethercore/sub/singbox.json")
     open("/etc/aethercore/sub/base64.txt", "w").write(base64.b64encode(nodes_txt.encode()).decode())

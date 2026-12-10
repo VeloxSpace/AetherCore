@@ -110,7 +110,8 @@ assert.equal(sbSrv.inbounds.length, 9); // 8 user inbounds + 127.0.0.1:40000 war
 assert.ok(sbSrv.inbounds.some((i) => i.tag === 'warp-probe-in' && i.listen_port === 40000));
 assert.equal(sbSrv.endpoints.length, 1);
 assert.equal(sbSrv.endpoints[0].type, 'wireguard');
-assert.ok(sbSrv.route.rules.some((r) => r.action === 'resolve' && r.strategy === 'ipv6_only'));
+assert.ok(sbSrv.route.rules.some((r) => r.action === 'resolve' && r.strategy === 'prefer_ipv6'));
+assert.ok(!sbSrv.route.rules.some((r) => r.action === 'resolve' && r.domain_suffix && r.domain_suffix.includes('gstatic.com')), 'Must never hijack gstatic.com to ipv6_only');
 assert.ok(sbSrv.route.rules.some((r) => r.outbound === 'warp-out' && r.domain_suffix && r.domain_suffix.includes('netflix.com')));
 assert.equal(sbSrv.inbounds.find((i) => i.tag === 'sb-hysteria2').listen, '::');
 assert.equal(sbSrv.inbounds.find((i) => i.tag === 'sb-hysteria2').listen_port, 8443);
@@ -311,5 +312,32 @@ for (const rel of ['web/index.html', 'README.md', 'CHANGELOG.md', 'SECURITY.md']
 const applyPy = fs.readFileSync(path.join(ROOT, 'server', 'apply_cfg.py'), 'utf8');
 assert.ok(!applyPy.includes('exec bash'), 'apply_cfg.py must not write self-overwriting bash bootstrap');
 assert.ok(applyPy.includes('ensure_node_and_js'), 'apply_cfg.py must install node and js modules before writing deploy.sh');
+
+// Pure VPS IP addressing + sslip SNI separation + Argo Temp/Fixed naming + selfsign/fullchain hardening
+assert.ok(AC.getProto('xr-vless-reality').buildLink({ port: 443, uuid: AC.uuid(), sni: 'www.apple.com', shortId: 'abcd1234', flow: 'xtls-rprx-vision' }, sslipState).includes('@198.51.100.42:443?'), 'Direct Reality address must remain VPS IP under sslip.io');
+const hy2Sslip = AC.getProto('sb-hysteria2').buildLink({ port: 8443, password: 'pw' }, sslipState);
+assert.ok(hy2Sslip.includes('@198.51.100.42:8443?') && hy2Sslip.includes('sni=198-51-100-42.sslip.io'), 'Hysteria2 address must stay VPS IP while SNI uses sslip.io');
+assert.ok(allSh.includes('fullchain.pem'), 'Subscription HTTPS server must prefer fullchain.pem');
+assert.ok(!allSh.includes('"VPS_IP": os.environ.get("CERT_DOM")'), 'sub-server must not overwrite VPS_IP with CERT_DOM');
+assert.ok(allSh.includes('-j RETURN'), 'Port-hop must exempt active UDP primary ports with RETURN');
+
+const selfSignState = AC.defaultState();
+selfSignState.selectedProtocols = ['xr-vless-grpc', 'xr-vless-ws', 'sb-vmess-ws'];
+selfSignState.features.cert.type = 'selfsign';
+selfSignState.features.argo.enabled = true;
+selfSignState.features.argo.type = 'temp';
+selfSignState.features.argo.targetProto = 'sb-vmess-ws';
+selfSignState.features.argo.port = 8880;
+const selfLinks = AC.generators.nodeLinks.generate(selfSignState);
+assert.ok(selfLinks.find((x) => x.id === 'xr-vless-grpc').link.includes('&allowInsecure=1'), 'gRPC must include allowInsecure=1 under selfsign');
+const sbVmJson = JSON.parse(AC.base64Decode(selfLinks.find((x) => x.id === 'sb-vmess-ws').link.slice(8)));
+assert.ok(sbVmJson.ps.endsWith('-Argo-Temp'), 'Temp Argo node name must end with -Argo-Temp');
+
+selfSignState.features.argo.type = 'fixed';
+selfSignState.features.argo.domain = 'argo.example.com';
+selfSignState.features.argo.targetProto = 'xr-vless-ws';
+selfSignState.features.argo.port = 8881;
+const fixedLinks = AC.generators.nodeLinks.generate(selfSignState);
+assert.ok(fixedLinks.find((x) => x.id === 'xr-vless-ws').link.includes('-Argo-Fixed'), 'Fixed Argo node name must include -Argo-Fixed');
 
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

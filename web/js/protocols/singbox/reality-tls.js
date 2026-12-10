@@ -52,16 +52,16 @@
     },
     buildLink: function(c, s) {
       var insec = s.features.cert.type === 'selfsign' ? '&insecure=1' : '';
-      var certDom = AC.certDomain(s);
+      var certDom = AC.certDomain(s) || (s.features.cert.type === 'selfsign' ? 'www.cloudflare.com' : '');
       var sniQ = certDom ? '&sni=' + encodeURIComponent(certDom) : '';
       return 'anytls://' + encodeURIComponent(c.password) + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
         (sniQ || insec ? '?' + ('1=1' + sniQ + insec).replace(/^1=1&?/, '') : '') + '#' + encodeURIComponent(AC.nodeLabel(s, 'AnyTLS'));
     },
     buildClash: function(c, s) {
-      return { name: AC.nodeLabel(s, 'AnyTLS'), type: 'anytls', server: AC.directHost(s), port: Number(c.port), password: c.password, 'skip-cert-verify': s.features.cert.type === 'selfsign', sni: AC.certDomain(s) || AC.directHost(s) };
+      return { name: AC.nodeLabel(s, 'AnyTLS'), type: 'anytls', server: AC.directHost(s), port: Number(c.port), password: c.password, 'skip-cert-verify': s.features.cert.type === 'selfsign', sni: AC.certDomain(s) || 'www.cloudflare.com' };
     },
     buildSingboxClient: function(c, s) {
-      return { tag: AC.nodeLabel(s, 'AnyTLS'), type: 'anytls', server: AC.directHost(s), server_port: Number(c.port), password: c.password, tls: { enabled: true, insecure: s.features.cert.type === 'selfsign', server_name: AC.certDomain(s) || AC.directHost(s) } };
+      return { tag: AC.nodeLabel(s, 'AnyTLS'), type: 'anytls', server: AC.directHost(s), server_port: Number(c.port), password: c.password, tls: { enabled: true, insecure: s.features.cert.type === 'selfsign', server_name: AC.certDomain(s) || 'www.cloudflare.com' } };
     }
   });
 

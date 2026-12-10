@@ -18,7 +18,7 @@
         }
         return false;
       });
-      if (!needsCert && state.features.cert.type === 'selfsign') return '# 跳过证书生成\n';
+      if (!needsCert && state.features.cert.type === 'selfsign') return 'rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem"\n# 跳过证书生成\n';
 
       var cert = state.features.cert;
       var domain = state.domain || 'www.cloudflare.com';
@@ -40,7 +40,7 @@
           lines.push('  "$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$acme_domain" --keylength ec-384 --force || "$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$acme_domain" --keylength 2048 --force');
         } else if (cert.type === 'acme' && cert.provider === 'ali') {
           lines.push('  export Ali_Key="' + (cert.aliKey || '') + '" Ali_Secret="' + (cert.aliSecret || '') + '"');
-          lines.push('  "$HOME/.acme.sh/acme.sh" --issue --dns dns_ali -d "$acme_domain" --keylength ec-384 --force');
+          lines.push('  "$HOME/.acme.sh/acme.sh" --issue --dns dns_ali -d "$acme_domain" --keylength ec-384 --force || "$HOME/.acme.sh/acme.sh" --issue --dns dns_ali -d "$acme_domain" --keylength 2048 --force');
         } else {
           lines.push('  if ss -tlnp 2>/dev/null | grep ":80 " >/dev/null; then log_error "80 端口被占用，HTTP-01 申请无法进行"; fi');
           lines.push('  (ufw allow 80/tcp || firewall-cmd --add-port=80/tcp) >/dev/null 2>&1 || true');
@@ -50,17 +50,22 @@
           lines.push('  [ "$acme_rc" -eq 0 ] || log_error "ACME HTTP-01 证书申请失败"');
         }
         lines.push('  ("$HOME/.acme.sh/acme.sh" --install-cert -d "$acme_domain" --ecc \\');
-        lines.push('    --cert-file "${AC_DIR}/certs/cert.pem" --key-file "${AC_DIR}/certs/key.pem" \\');
-        lines.push('    --fullchain-file "${AC_DIR}/certs/fullchain.pem" \\');
+        lines.push('    --cert-file "${AC_DIR}/certs/leaf.pem" --key-file "${AC_DIR}/certs/key.pem" \\');
+        lines.push('    --fullchain-file "${AC_DIR}/certs/cert.pem" \\');
         lines.push('    --reloadcmd "systemctl restart ac-xray ac-singbox ac-sub 2>/dev/null || true" || \\');
         lines.push('  "$HOME/.acme.sh/acme.sh" --install-cert -d "$acme_domain" \\');
-        lines.push('    --cert-file "${AC_DIR}/certs/cert.pem" --key-file "${AC_DIR}/certs/key.pem" \\');
-        lines.push('    --fullchain-file "${AC_DIR}/certs/fullchain.pem" \\');
+        lines.push('    --cert-file "${AC_DIR}/certs/leaf.pem" --key-file "${AC_DIR}/certs/key.pem" \\');
+        lines.push('    --fullchain-file "${AC_DIR}/certs/cert.pem" \\');
         lines.push('    --reloadcmd "systemctl restart ac-xray ac-singbox ac-sub 2>/dev/null || true")');
+        lines.push('  cp -f "${AC_DIR}/certs/cert.pem" "${AC_DIR}/certs/fullchain.pem"');
       } else if (cert.type === 'manual' && cert.certPath && cert.keyPath) {
         lines.push('  [ -f "' + cert.certPath + '" ] && [ -f "' + cert.keyPath + '" ] || log_error "手动证书路径不存在"');
         lines.push('  cp -f "' + cert.certPath + '" "${AC_DIR}/certs/cert.pem" && cp -f "' + cert.keyPath + '" "${AC_DIR}/certs/key.pem"');
+        lines.push('  cp -f "${AC_DIR}/certs/cert.pem" "${AC_DIR}/certs/fullchain.pem"');
+        if (state.domain) lines.push('  echo "' + state.domain + '" > "${AC_DIR}/cert_domain"');
+        else lines.push('  rm -f "${AC_DIR}/cert_domain"');
       } else {
+        lines.push('  rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem"');
         lines.push('  openssl ecparam -name secp384r1 -genkey -noout -out "${AC_DIR}/certs/key.pem"');
         lines.push('  openssl req -new -x509 -key "${AC_DIR}/certs/key.pem" -out "${AC_DIR}/certs/cert.pem" -days 36500 -subj "/CN=' + domain + '" -addext "subjectAltName=DNS:' + domain + '"');
       }

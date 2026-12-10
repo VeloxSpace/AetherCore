@@ -20,21 +20,21 @@
     buildInbound: function(c, s) {
       var useArgo = AC.isArgoProto(this, c, s);
       var obj = { type: 'vmess', tag: 'sb-vmess-ws', listen: '::', listen_port: Number(c.port), users: [{ uuid: c.uuid, alterId: 0 }], transport: { type: 'ws', path: c.path || '/sbvm' } };
-      if (!useArgo) obj.tls = AC.sbCertTls(AC.certDomain(s) || AC.directHost(s));
+      if (!useArgo) obj.tls = AC.sbCertTls(AC.certDomain(s) || 'www.cloudflare.com');
       return obj;
     },
     buildLink: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
       var allowInsecure = !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign' ? '1' : '';
-      return 'vmess://' + AC.base64Encode(JSON.stringify({ v: '2', ps: AC.nodeLabel(s, 'SB-VMess-WS'), add: AC.clientHostFor(this, c, s), port: String(AC.clientPortFor(this, c, s)), id: c.uuid, aid: '0', scy: 'auto', net: 'ws', type: 'none', host: sni, path: c.path || '/sbvm', tls: 'tls', sni: sni, allowInsecure: allowInsecure }));
+      return 'vmess://' + AC.base64Encode(JSON.stringify({ v: '2', ps: AC.argoNodeName(this, c, s, 'SB-VMess-WS'), add: AC.clientHostFor(this, c, s), port: String(AC.clientPortFor(this, c, s)), id: c.uuid, aid: '0', scy: 'auto', net: 'ws', type: 'none', host: sni, path: c.path || '/sbvm', tls: 'tls', sni: sni, allowInsecure: allowInsecure }));
     },
     buildClash: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
-      return { name: AC.nodeLabel(s, 'SB-VMess-WS'), type: 'vmess', server: AC.clientHostFor(this, c, s), port: AC.clientPortFor(this, c, s), uuid: c.uuid, alterId: 0, cipher: 'auto', tls: true, servername: sni, 'skip-cert-verify': !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign', network: 'ws', 'ws-opts': { path: c.path || '/sbvm', headers: { Host: sni } } };
+      return { name: AC.argoNodeName(this, c, s, 'SB-VMess-WS'), type: 'vmess', server: AC.clientHostFor(this, c, s), port: AC.clientPortFor(this, c, s), uuid: c.uuid, alterId: 0, cipher: 'auto', tls: true, servername: sni, 'skip-cert-verify': !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign', network: 'ws', 'ws-opts': { path: c.path || '/sbvm', headers: { Host: sni } } };
     },
     buildSingboxClient: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
-      return { tag: AC.nodeLabel(s, 'SB-VMess-WS'), type: 'vmess', server: AC.clientHostFor(this, c, s), server_port: AC.clientPortFor(this, c, s), uuid: c.uuid, security: 'auto', alter_id: 0, transport: { type: 'ws', path: c.path || '/sbvm', headers: { Host: sni } }, tls: { enabled: true, server_name: sni, insecure: !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign' } };
+      return { tag: AC.argoNodeName(this, c, s, 'SB-VMess-WS'), type: 'vmess', server: AC.clientHostFor(this, c, s), server_port: AC.clientPortFor(this, c, s), uuid: c.uuid, security: 'auto', alter_id: 0, transport: { type: 'ws', path: c.path || '/sbvm', headers: { Host: sni } }, tls: { enabled: true, server_name: sni, insecure: !AC.isBehindArgoOrCdn(this, c, s) && s.features.cert.type === 'selfsign' } };
     }
   });
 

@@ -73,7 +73,7 @@
   };
 
   AC.formatHostPort = function(host, port) {
-    var h = String(host || 'VPS_IP').trim();
+    var h = String(host || '__VPS_IP__').trim();
     if (h.indexOf(':') >= 0 && h.charAt(0) !== '[') h = '[' + h + ']';
     return h + ':' + port;
   };

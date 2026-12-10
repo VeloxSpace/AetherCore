@@ -83,7 +83,7 @@ case "$cmd" in
   nodes)   cat "${AC_DIR}/nodes.txt" ;;
   sub)     show_sub ;;
   sub-reset)
-    ntok=$(openssl rand -hex 12)
+    ntok=$(openssl rand -hex 16)
     python3 -c "import json;p='/etc/aethercore/state.json';d=json.load(open(p));d['sub']['token']='$ntok';json.dump(d,open(p,'w'),indent=2)"
     systemctl restart ac-sub 2>/dev/null || true
     show_sub ;;

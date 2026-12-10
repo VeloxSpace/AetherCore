@@ -43,7 +43,7 @@
 
     generate: function(state) {
       AC.ensureAllProtoDefaults(state);
-      if (!state.features.sub.token) state.features.sub.token = AC.randomHex(12);
+      if (!state.features.sub.token) state.features.sub.token = AC.randomHex(24);
 
       var xrayCfg = AC.generators.bash.buildXrayServerConfig(state);
       var sbCfg = AC.generators.bash.buildSingboxServerConfig(state);

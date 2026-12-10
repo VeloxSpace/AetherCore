@@ -34,6 +34,13 @@
 
   AC.nodeLabel = function(state, suffix) { return ((state && state.nodePrefix) || 'Aether') + '-' + suffix; };
 
+  AC.argoNodeName = function(proto, cfg, state, baseName) {
+    var s = state || AC.state;
+    if (!AC.isArgoProto(proto, cfg, s)) return AC.nodeLabel(s, baseName);
+    var tag = (s.features && s.features.argo && s.features.argo.type === 'fixed') ? '-Argo-Fixed' : '-Argo-Temp';
+    return AC.nodeLabel(s, baseName + tag);
+  };
+
   AC.getArgoPort = function(state) {
     var s = state || AC.state;
     var tpId = s.features && s.features.argo && s.features.argo.targetProto;
@@ -74,7 +81,7 @@
       if (state.features.argo.type === 'fixed' && state.features.argo.domain) return state.features.argo.domain;
       return '__ARGO_DOMAIN__';
     }
-    return cfg.sni || AC.certDomain(state) || AC.directHost(state);
+    return (cfg && cfg.sni) || AC.certDomain(state) || 'www.cloudflare.com';
   };
 
   AC.clientPortFor = function(proto, cfg, state) {
@@ -92,6 +99,7 @@
       stream.security = 'tls';
       stream.tlsSettings = {
         serverName: sni || undefined,
+        alpn: network === 'xhttp' ? ['h2', 'http/1.1'] : undefined,
         certificates: [{ certificateFile: '/etc/aethercore/certs/cert.pem', keyFile: '/etc/aethercore/certs/key.pem' }]
       };
     } else {

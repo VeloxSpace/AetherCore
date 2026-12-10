@@ -2,6 +2,12 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
+## [1.4.5] - 2026-12-10
+
+- **Real VPS IP Addressing & Base64 VMess Placeholder Rendering**: Stopped overwriting `VPS_IP` with `CERT_DOM` inside `sub-server.js` and `AC.directHost()`, keeping server addresses unified on the real VPS IP while TLS SNI / Host uses the configured ACME / `sslip.io` / self-signed cert domain. Added Base64-aware `vmess://` rewriting in both `sub-server.js` and `apply_cfg.py` so `add`/`host`/`sni`/`ps` are never left as literal `VPS_IP`.
+- **Sing-box Node Connectivity (`prefer_ipv6`) & Port-Hop Collision Fix**: Scoped Sing-box WARP resolve optimization from global `gstatic.com`/`google.com` `ipv6_only` to Gemini domains using `prefer_ipv6` so IPv4-only VPS nodes pass real-delay health checks cleanly; split `port-hop.js` across multiple UDP hop protocols with `-j RETURN` exclusions for active primary ports so `21443` and other inbounds are never hijacked.
+- **Certificate Chain (`fullchain.pem`), Self-Sign Cleanup & Unified Argo Labels**: Installed Let's Encrypt fullchain directly to `cert.pem`/`fullchain.pem` with HTTPS `ac-sub` loading `fullchain.pem`, purged stale `cert_domain` files when switching to `selfsign`, added `alpn: ['h2', 'http/1.1']` + `&allowInsecure=1` where missing (`xr-vless-grpc`, `xr-vmess-ws`, `xr-xhttp-tls`), bumped default `sub.token` entropy to 96-bit, and standardized Argo node names (`-Argo-Temp` / `-Argo-Fixed`).
+
 ## [1.4.4] - 2026-12-10
 
 - **WARP Registration SIGPIPE Fix**: Replaced `tr -dc "a-f0-9" </dev/urandom | head -c 16` and `yes | wgcf register` inside `web/js/features/warp.js` with `python3 -c 'import secrets; print(secrets.token_hex(8))'` and `<<< "y"`, eliminating silent `SIGPIPE` (`exit 141`) script aborts under `set -euo pipefail` during native WARP registration.

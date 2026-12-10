@@ -26,25 +26,28 @@
       };
     },
     buildLink: function(c, s) {
-      var hop = s.features.portHop.enabled ? '&mport=' + s.features.portHop.range : '';
+      var phRange = (AC.features && AC.features.portHop && AC.features.portHop.rangeFor) ? AC.features.portHop.rangeFor(s, 'sb-hysteria2') : s.features.portHop.range;
+      var hop = (s.features.portHop.enabled && phRange) ? '&mport=' + phRange : '';
       var insec = s.features.cert.type === 'selfsign' ? '&insecure=1' : '';
-      var certDom = AC.certDomain(s);
+      var certDom = AC.certDomain(s) || (s.features.cert.type === 'selfsign' ? 'www.cloudflare.com' : '');
       var sni = certDom ? '&sni=' + encodeURIComponent(certDom) : '';
       return 'hysteria2://' + encodeURIComponent(c.password) + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
         '?' + ('1=1' + sni + insec + hop).replace(/^1=1&?/, '') + '#' + encodeURIComponent(AC.nodeLabel(s, 'Hysteria2'));
     },
     buildClash: function(c, s) {
-      var obj = { name: AC.nodeLabel(s, 'Hysteria2'), type: 'hysteria2', server: AC.directHost(s), port: Number(c.port), password: c.password, 'skip-cert-verify': s.features.cert.type === 'selfsign', sni: AC.certDomain(s) || AC.directHost(s) };
-      if (s.features.portHop.enabled) obj.ports = s.features.portHop.range;
+      var phRange = (AC.features && AC.features.portHop && AC.features.portHop.rangeFor) ? AC.features.portHop.rangeFor(s, 'sb-hysteria2') : s.features.portHop.range;
+      var obj = { name: AC.nodeLabel(s, 'Hysteria2'), type: 'hysteria2', server: AC.directHost(s), port: Number(c.port), password: c.password, 'skip-cert-verify': s.features.cert.type === 'selfsign', sni: AC.certDomain(s) || 'www.cloudflare.com' };
+      if (s.features.portHop.enabled && phRange) obj.ports = phRange;
       return obj;
     },
     buildSingboxClient: function(c, s) {
+      var phRange = (AC.features && AC.features.portHop && AC.features.portHop.rangeFor) ? AC.features.portHop.rangeFor(s, 'sb-hysteria2') : s.features.portHop.range;
       var obj = {
         tag: AC.nodeLabel(s, 'Hysteria2'), type: 'hysteria2', server: AC.directHost(s), server_port: Number(c.port),
         password: c.password, up_mbps: Number(c.upMbps) || 200, down_mbps: Number(c.downMbps) || 500,
-        tls: { enabled: true, insecure: s.features.cert.type === 'selfsign', server_name: AC.certDomain(s) || AC.directHost(s) }
+        tls: { enabled: true, insecure: s.features.cert.type === 'selfsign', server_name: AC.certDomain(s) || 'www.cloudflare.com' }
       };
-      if (s.features.portHop.enabled) obj.server_ports = [String(s.features.portHop.range).replace('-', ':')];
+      if (s.features.portHop.enabled && phRange) obj.server_ports = [String(phRange).replace('-', ':')];
       return obj;
     }
   });
@@ -66,16 +69,16 @@
     },
     buildLink: function(c, s) {
       var insec = s.features.cert.type === 'selfsign' ? '&allow_insecure=1' : '';
-      var certDom = AC.certDomain(s);
+      var certDom = AC.certDomain(s) || (s.features.cert.type === 'selfsign' ? 'www.cloudflare.com' : '');
       var sni = certDom ? '&sni=' + encodeURIComponent(certDom) : '';
       return 'tuic://' + c.uuid + ':' + encodeURIComponent(c.password) + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
         '?congestion_control=' + (c.cc || 'bbr') + '&alpn=h3&udp_relay_mode=native' + sni + insec + '#' + encodeURIComponent(AC.nodeLabel(s, 'TUIC'));
     },
     buildClash: function(c, s) {
-      return { name: AC.nodeLabel(s, 'TUIC'), type: 'tuic', server: AC.directHost(s), port: Number(c.port), uuid: c.uuid, password: c.password, 'congestion-controller': c.cc || 'bbr', 'udp-relay-mode': 'native', alpn: ['h3'], sni: AC.certDomain(s) || AC.directHost(s), 'skip-cert-verify': s.features.cert.type === 'selfsign' };
+      return { name: AC.nodeLabel(s, 'TUIC'), type: 'tuic', server: AC.directHost(s), port: Number(c.port), uuid: c.uuid, password: c.password, 'congestion-controller': c.cc || 'bbr', 'udp-relay-mode': 'native', alpn: ['h3'], sni: AC.certDomain(s) || 'www.cloudflare.com', 'skip-cert-verify': s.features.cert.type === 'selfsign' };
     },
     buildSingboxClient: function(c, s) {
-      return { tag: AC.nodeLabel(s, 'TUIC'), type: 'tuic', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, password: c.password, congestion_control: c.cc || 'bbr', udp_relay_mode: 'native', tls: { enabled: true, alpn: ['h3'], insecure: s.features.cert.type === 'selfsign', server_name: AC.certDomain(s) || AC.directHost(s) } };
+      return { tag: AC.nodeLabel(s, 'TUIC'), type: 'tuic', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, password: c.password, congestion_control: c.cc || 'bbr', udp_relay_mode: 'native', tls: { enabled: true, alpn: ['h3'], insecure: s.features.cert.type === 'selfsign', server_name: AC.certDomain(s) || 'www.cloudflare.com' } };
     }
   });
 })(typeof window !== 'undefined' ? window : global);

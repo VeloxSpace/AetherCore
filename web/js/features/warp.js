@@ -96,8 +96,8 @@
       };
 
       var rules = [{ action: 'sniff' }];
-      if (warp.googleV6Resolve && (warp.mode === 'all' || (warp.apps && (warp.apps.indexOf('gemini') >= 0 || warp.apps.indexOf('google') >= 0)))) {
-        rules.push({ domain_suffix: ['gemini.google.com', 'gemini.google', 'google.com', 'googleapis.com', 'gstatic.com'], action: 'resolve', strategy: 'ipv6_only' });
+      if (warp.googleV6Resolve && (warp.mode === 'all' || (warp.apps && warp.apps.indexOf('gemini') >= 0))) {
+        rules.push({ domain_suffix: ['gemini.google.com', 'gemini.google', 'aistudio.google.com', 'generativelanguage.googleapis.com'], action: 'resolve', strategy: 'prefer_ipv6' });
       }
       rules.push({ inbound: ['warp-probe-in'], outbound: 'warp-out' });
       rules.push({ ip_is_private: true, action: 'reject' });
