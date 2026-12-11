@@ -30,7 +30,7 @@
         (c.flow ? '&flow=' + c.flow : '') + '#' + encodeURIComponent(AC.nodeLabel(s, 'SB-Reality'));
     },
     buildClash: function(c, s) {
-      return { name: AC.nodeLabel(s, 'SB-Reality'), type: 'vless', server: AC.directHost(s), port: Number(c.port), uuid: c.uuid, tls: true, servername: c.sni, 'client-fingerprint': 'chrome', network: 'tcp', flow: c.flow || undefined, 'reality-opts': { 'public-key': '__SB_REALITY_PUB__', 'short-id': c.shortId } };
+      return { name: AC.nodeLabel(s, 'SB-Reality'), type: 'vless', server: AC.directHost(s), port: Number(c.port), uuid: c.uuid, tls: true, servername: c.sni, 'client-fingerprint': 'chrome', network: 'tcp', flow: c.flow || undefined, 'reality-opts': { 'public-key': '__SB_REALITY_PUB__', 'short-id': c.shortId, 'support-x25519mlkem768': true } };
     },
     buildSingboxClient: function(c, s) {
       return { tag: AC.nodeLabel(s, 'SB-Reality'), type: 'vless', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, flow: c.flow || undefined, tls: { enabled: true, server_name: c.sni, utls: { enabled: true, fingerprint: 'chrome' }, reality: { enabled: true, public_key: '__SB_REALITY_PUB__', short_id: c.shortId } } };
@@ -87,7 +87,7 @@
         '#' + encodeURIComponent(AC.nodeLabel(s, 'Any-Reality'));
     },
     buildClash: function(c, s) {
-      return { name: AC.nodeLabel(s, 'Any-Reality'), type: 'anytls', server: AC.directHost(s), port: Number(c.port), password: c.password, sni: c.sni, 'client-fingerprint': 'chrome', 'reality-opts': { 'public-key': '__SB_REALITY_PUB__', 'short-id': c.shortId } };
+      return { name: AC.nodeLabel(s, 'Any-Reality'), type: 'anytls', server: AC.directHost(s), port: Number(c.port), password: c.password, sni: c.sni, 'client-fingerprint': 'chrome', 'reality-opts': { 'public-key': '__SB_REALITY_PUB__', 'short-id': c.shortId, 'support-x25519mlkem768': true } };
     },
     buildSingboxClient: function(c, s) {
       return { tag: AC.nodeLabel(s, 'Any-Reality'), type: 'anytls', server: AC.directHost(s), server_port: Number(c.port), password: c.password, tls: { enabled: true, server_name: c.sni, utls: { enabled: true, fingerprint: 'chrome' }, reality: { enabled: true, public_key: '__SB_REALITY_PUB__', short_id: c.shortId } } };

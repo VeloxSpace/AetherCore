@@ -41,7 +41,7 @@
       return {
         name: AC.nodeLabel(s, 'XR-Reality'), type: 'vless', server: AC.directHost(s), port: Number(c.port),
         uuid: c.uuid, tls: true, servername: c.sni, 'client-fingerprint': 'chrome', network: 'tcp',
-        flow: c.flow || undefined, 'reality-opts': { 'public-key': '__XR_REALITY_PUB__', 'short-id': c.shortId }
+        flow: c.flow || undefined, 'reality-opts': { 'public-key': '__XR_REALITY_PUB__', 'short-id': c.shortId, 'support-x25519mlkem768': true }
       };
     },
     buildSingboxClient: function(c, s) {
@@ -100,7 +100,7 @@
         uuid: c.uuid, tls: true, udp: true, servername: c.sni, 'client-fingerprint': 'chrome',
         flow: vision ? 'xtls-rprx-vision' : undefined,
         network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp-r', mode: c.mode || 'auto' },
-        'reality-opts': { 'public-key': '__XR_REALITY_PUB__', 'short-id': c.shortId }
+        'reality-opts': { 'public-key': '__XR_REALITY_PUB__', 'short-id': c.shortId, 'support-x25519mlkem768': true }
       };
     },
     buildSingboxClient: function(c, s) {
