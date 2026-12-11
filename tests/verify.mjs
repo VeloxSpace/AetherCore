@@ -634,7 +634,7 @@ for (const id of ['xr-xhttp-tls', 'xr-xhttp-udp', 'xr-vless-ws', 'xr-vless-grpc'
 // VMess links keep allowInsecure (no verified pcs equivalent was invented),
 // Trojan keeps allowInsecure (it passed the live test on 2026-12-10).
 const v8VmJson = JSON.parse(AC.base64Decode(v8Links.find((x) => x.id === 'xr-vmess-ws').link.slice(8)));
-assert.ok(v8VmJson.allowInsecure === true && v8VmJson.insecure === true && !JSON.stringify(v8VmJson).includes('pcs'), 'VMess link must carry both allowInsecure and insecure as booleans (v2rayN reads insecure, sing-box reads allowInsecure) and must not invent a pcs field');
+assert.ok(v8VmJson.allowInsecure === true && !('insecure' in v8VmJson) && !JSON.stringify(v8VmJson).includes('pcs'), 'VMess link must carry only allowInsecure as boolean (v20 supersedes the v8 dual-write: the extra insecure field is the prime suspect for V2rayN dropping both VMess nodes) and must not invent a pcs field');
 assert.ok(v8Links.find((x) => x.id === 'xr-trojan').link.includes('&allowInsecure=1'), 'Trojan link keeps allowInsecure (passed live, served via sing-box path)');
 // Under a CA certificate there is no pcs and no allowInsecure on VLESS links.
 const v8CaState = AC.defaultState();
@@ -729,7 +729,7 @@ assert.ok(uiSrc.includes('搭载此协议需要先到TLS证书管理选真证书
 // field is invented for VMess — none was verified to exist.
 for (const id of ['xr-vmess-ws', 'sb-vmess-ws']) {
   const vm = JSON.parse(AC.base64Decode(v8Links.find((x) => x.id === id).link.slice(8)));
-  assert.ok(vm.allowInsecure === true && vm.insecure === true, `${id} VMess link must carry both allowInsecure and insecure as booleans under self-signed`);
+  assert.ok(vm.allowInsecure === true && !('insecure' in vm), `${id} VMess link must carry only allowInsecure as boolean under self-signed (v20)`);
   assert.ok(!('pcs' in vm), `${id} VMess link must not invent a pcs field`);
 }
 // (e) No sing-box subscription outbound may use transport type xhttp:
@@ -828,8 +828,8 @@ assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changel
 // calibre was inconsistent. Entering Step 4 now never blocks.
 const v13Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v13Index.includes('?v=1.5.6'), 'No asset may still reference the stale ?v=1.5.6 cache-buster');
-assert.ok(v13Index.includes('js/wizard.js?v=1.5.14'), 'wizard.js must be referenced with the bumped ?v=1.5.14 cache-buster');
-assert.ok(v13Index.includes('js/validator.js?v=1.5.14'), 'validator.js must be referenced with the bumped ?v=1.5.14 cache-buster');
+assert.ok(v13Index.includes('js/wizard.js?v=1.5.15'), 'wizard.js must be referenced with the bumped ?v=1.5.15 cache-buster');
+assert.ok(v13Index.includes('js/validator.js?v=1.5.15'), 'validator.js must be referenced with the bumped ?v=1.5.15 cache-buster');
 const v13AcmeState = AC.defaultState();
 v13AcmeState.serverIp = '203.0.113.10';
 v13AcmeState.selectedProtocols = ['xr-vless-reality'];
@@ -973,12 +973,12 @@ assert.ok(v14UiSrc.includes("connLine += ' · 监听端口：' + listenPort"), '
 // Cache-buster: every script change moves it; nothing may still point
 // at the v13 version.
 assert.ok(!v14Index.includes('?v=1.5.8'), 'No asset may still reference the stale ?v=1.5.8 cache-buster');
-assert.ok(v14Index.includes('js/wizard.js?v=1.5.14'), 'wizard.js must be referenced with the bumped ?v=1.5.14 cache-buster');
-assert.ok(v14Index.includes('js/validator.js?v=1.5.14'), 'validator.js must be referenced with the bumped ?v=1.5.14 cache-buster');
-assert.ok(v14Index.includes('js/theme.js?v=1.5.14'), 'theme.js must be referenced with the bumped ?v=1.5.14 cache-buster');
-assert.ok(v14Index.includes('js/rail.js?v=1.5.14'), 'rail.js must be referenced with the bumped ?v=1.5.14 cache-buster');
-assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.14'), 'cmdline.js must be referenced with the bumped ?v=1.5.14 cache-buster');
-assert.ok(v14Index.includes('js/ui.js?v=1.5.14'), 'ui.js must be referenced with the bumped ?v=1.5.14 cache-buster');
+assert.ok(v14Index.includes('js/wizard.js?v=1.5.15'), 'wizard.js must be referenced with the bumped ?v=1.5.15 cache-buster');
+assert.ok(v14Index.includes('js/validator.js?v=1.5.15'), 'validator.js must be referenced with the bumped ?v=1.5.15 cache-buster');
+assert.ok(v14Index.includes('js/theme.js?v=1.5.15'), 'theme.js must be referenced with the bumped ?v=1.5.15 cache-buster');
+assert.ok(v14Index.includes('js/rail.js?v=1.5.15'), 'rail.js must be referenced with the bumped ?v=1.5.15 cache-buster');
+assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.15'), 'cmdline.js must be referenced with the bumped ?v=1.5.15 cache-buster');
+assert.ok(v14Index.includes('js/ui.js?v=1.5.15'), 'ui.js must be referenced with the bumped ?v=1.5.15 cache-buster');
 const v14Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v14Changelog.slice(v14Changelog.indexOf('## [Unreleased]'), v14Changelog.indexOf('## [1.4.4]')).includes('Step-1 Validation Blocks Next (v14)'), 'Unreleased section must record the v14 Step-1 fix');
 
@@ -1042,7 +1042,7 @@ for (const id of Object.keys(v15Direct)) {
 const v15ArgoLink = v15Links.find((x) => x.id === 'xr-vless-ws').link;
 assert.ok(v15ArgoLink.includes('162.159.82.8:443'), `Argo link must be CDN preferred IP:443, got ${v15ArgoLink.slice(0, 80)}`);
 // Direct self-signed nodes get their trust pin back: VLESS links carry
-// pcs=, VMess links carry allowInsecure/insecure as booleans (the CDN branch
+// pcs=, VMess links carry only allowInsecure as a boolean (v20; the CDN branch
 // used to suppress both, which is part of why the live nodes failed).
 assert.ok(v15Links.find((x) => x.id === 'xr-xhttp-tls').link.includes('pcs=__CERT_SHA256__'), 'Direct self-signed XR-XHTTP-TLS link must carry pcs=');
 assert.ok(v15Links.find((x) => x.id === 'xr-vless-grpc').link.includes('pcs=__CERT_SHA256__'), 'Direct self-signed XR-gRPC link must carry pcs=');
@@ -1051,7 +1051,7 @@ for (const id of ['xr-vmess-ws', 'sb-vmess-ws']) {
   const vm = JSON.parse(AC.base64Decode(v15Links.find((x) => x.id === id).link.slice(8)));
   assert.equal(vm.add, '203.0.113.10', `${id} VMess link must dial the VPS IP`);
   assert.equal(vm.port, String(v15Direct[id]), `${id} VMess link must dial its own port`);
-  assert.ok(vm.allowInsecure === true && vm.insecure === true, `${id} VMess link must carry allowInsecure/insecure as booleans under self-signed`);
+  assert.ok(vm.allowInsecure === true && !('insecure' in vm), `${id} VMess link must carry only allowInsecure as boolean under self-signed (v20)`);
 }
 // (d) Clash and sing-box subscriptions follow the same rule — the fix
 // is central, but all three generators are asserted so a per-generator
@@ -1098,7 +1098,7 @@ for (const id of ['xr-xhttp-tls', 'xr-vless-ws', 'xr-vless-grpc', 'xr-vmess-ws',
 }
 const v15Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v15Index.includes('?v=1.5.9'), 'No asset may still reference the stale ?v=1.5.9 cache-buster');
-assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.14'), 'registry.js must be referenced with the bumped ?v=1.5.14 cache-buster');
+assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.15'), 'registry.js must be referenced with the bumped ?v=1.5.15 cache-buster');
 const v15Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v15Changelog.slice(v15Changelog.indexOf('## [Unreleased]'), v15Changelog.indexOf('## [1.4.4]')).includes('CDN Preferred IP Only Lands on Argo (v15)'), 'Unreleased section must record the v15 CDN/Argo fix');
 
@@ -1130,7 +1130,7 @@ const v16HopSh = AC.features.portHop.generate(v16Hop);
 assert.ok(!v16HopSh.includes('50000'), 'Generated DNAT script must not reference the old 50000 end');
 const v16Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v16Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v16Index.includes('js/state.js?v=1.5.14'), 'state.js must be referenced with the bumped ?v=1.5.14 cache-buster');
+assert.ok(v16Index.includes('js/state.js?v=1.5.15'), 'state.js must be referenced with the bumped ?v=1.5.15 cache-buster');
 const v16Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-Hop Default Range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
 
@@ -1235,7 +1235,7 @@ const v17Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM 加密档 (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
 const v17Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v17Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.14'), 'cdn.js must be referenced with the bumped ?v=1.5.14 cache-buster');
+assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.15'), 'cdn.js must be referenced with the bumped ?v=1.5.15 cache-buster');
 
 // 25. v18: reverse import keeps filled Step-1 fields; the Step-4
 // read-only line is four items on direct nodes and never shows
@@ -1411,14 +1411,15 @@ assert.ok(!v18Hy2Html.includes('SNI：'), 'A protocol with no SNI field must sho
 // (d) Cache-buster moves with the script change; changelog records it.
 const v18Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v18Index.includes('?v=1.5.11'), 'No asset may still reference the stale ?v=1.5.11 cache-buster');
-assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.14'), 'cmdline.js must be referenced with the bumped ?v=1.5.14 cache-buster');
-assert.ok(v18Index.includes('js/ui.js?v=1.5.14'), 'ui.js must be referenced with the bumped ?v=1.5.14 cache-buster');
+assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.15'), 'cmdline.js must be referenced with the bumped ?v=1.5.15 cache-buster');
+assert.ok(v18Index.includes('js/ui.js?v=1.5.15'), 'ui.js must be referenced with the bumped ?v=1.5.15 cache-buster');
 const v18Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('反向导入不再清空已填内容 (v18)'), 'Unreleased section must record the v18 import fix');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('第 4 步只读生效行补齐四项、SNI 不再显示占位符 (v18)'), 'Unreleased section must record the v18 Step-4 fix');
 
 // §25 (v19): Reality keypair self-check + persistence, VMess boolean, XHTTP vcn.
-// (a) VMess-WS links carry allowInsecure/insecure as real booleans under
+// (a) VMess-WS links carry only allowInsecure as a real boolean under
+// self-signed (v20 supersedes the v19 dual-write), and omit both fields
 // self-signed, and omit both fields entirely under a CA certificate.
 const v19VmSelf = AC.defaultState();
 v19VmSelf.serverIp = '203.0.113.10';
@@ -1432,7 +1433,7 @@ const v19VmSelfLinks = AC.generators.nodeLinks.generate(v19VmSelf);
 for (const id of ['xr-vmess-ws', 'sb-vmess-ws']) {
   const vm = JSON.parse(AC.base64Decode(v19VmSelfLinks.find((x) => x.id === id).link.slice(8)));
   assert.strictEqual(vm.allowInsecure, true, `${id} VMess JSON allowInsecure must be boolean true under self-signed, got ${JSON.stringify(vm.allowInsecure)}`);
-  assert.strictEqual(vm.insecure, true, `${id} VMess JSON insecure must be boolean true under self-signed, got ${JSON.stringify(vm.insecure)}`);
+  assert.ok(!('insecure' in vm), `${id} VMess JSON must not carry the extra insecure field (v20)`);
   assert.ok(!('pcs' in vm), `${id} VMess JSON must not invent a pcs field`);
   const clash = AC.getProto(id).buildClash(v19VmSelf.protoConfig[id], v19VmSelf);
   assert.strictEqual(clash['skip-cert-verify'], true, `${id} Clash skip-cert-verify must stay boolean true under self-signed`);
@@ -1507,9 +1508,9 @@ assert.ok(v19Sh.includes('复用已保存的 Sing-box Reality 密钥'), 'Deploy 
 // (d) Cache-buster moves with the script change; changelog records it.
 const v19Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v19Index.includes('?v=1.5.12'), 'No asset may still reference the stale ?v=1.5.12 cache-buster');
-assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.14'), 'bash.js must be referenced with the bumped ?v=1.5.14 cache-buster');
-assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.14'), 'cdn.js must be referenced with the bumped ?v=1.5.14 cache-buster');
-assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.14'), 'edge.js must be referenced with the bumped ?v=1.5.14 cache-buster');
+assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.15'), 'bash.js must be referenced with the bumped ?v=1.5.15 cache-buster');
+assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.15'), 'cdn.js must be referenced with the bumped ?v=1.5.15 cache-buster');
+assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.15'), 'edge.js must be referenced with the bumped ?v=1.5.15 cache-buster');
 const v19Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('Reality 密钥自检+持久化 (v19)'), 'Unreleased section must record the v19 Reality fix');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('VMess allowInsecure 改布尔值 (v19)'), 'Unreleased section must record the v19 VMess fix');
@@ -1524,13 +1525,18 @@ assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changel
 // their own cores, and the link hint is a separate, unverified path).
 const v191Reality = AC.defaultState();
 v191Reality.serverIp = '203.0.113.10';
-v191Reality.selectedProtocols = ['xr-vless-reality', 'xr-xhttp-reality', 'sb-vless-reality', 'sb-any-reality'];
+v191Reality.selectedProtocols = ['xr-vless-reality', 'xr-xhttp-reality', 'sb-vless-reality'];
 v191Reality.protoConfig = {
   'xr-vless-reality': { port: 443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'abcd1234', flow: 'xtls-rprx-vision' },
   'xr-xhttp-reality': { port: 20443, uuid: AC.uuid(), path: '/xhttp-r', mode: 'auto', dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'abcd1234', vision: '' },
   'sb-vless-reality': { port: 1443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'abcd1234', flow: 'xtls-rprx-vision' },
   'sb-any-reality': { port: 11443, password: 'pw-' + AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'abcd1234' }
 };
+// v20: Any-Reality leaves the ML-KEM loop — its server is sing-box AnyTLS,
+// which never required the flag, and Clash timed it out with the flag on.
+const v20AnyClash = AC.getProto('sb-any-reality').buildClash(v191Reality.protoConfig['sb-any-reality'], v191Reality);
+assert.ok(!('support-x25519mlkem768' in v20AnyClash['reality-opts']), 'Any-Reality Clash reality-opts must NOT carry support-x25519mlkem768 (v20: sing-box AnyTLS server does not require ML-KEM)');
+assert.ok(v20AnyClash['reality-opts']['public-key'] && v20AnyClash['reality-opts']['short-id'], 'Any-Reality Clash reality-opts must keep public-key and short-id');
 for (const id of v191Reality.selectedProtocols) {
   const clash = AC.getProto(id).buildClash(v191Reality.protoConfig[id], v191Reality);
   assert.strictEqual(clash['client-fingerprint'], 'chrome', `${id} Clash fingerprint must stay chrome (only chrome carries the ML-KEM share in mihomo's uTLS)`);
@@ -1540,8 +1546,40 @@ for (const id of v191Reality.selectedProtocols) {
   assert.ok(!link.includes('support-x25519mlkem768'), `${id} vless:// link must not carry the mihomo-only ML-KEM hint`);
 }
 const v191Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(!v191Index.includes('?v=1.5.13'), 'No asset may still reference the stale ?v=1.5.13 cache-buster');
-assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.14'), 'reality.js must be referenced with the bumped ?v=1.5.14 cache-buster');
-assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.14'), 'reality-tls.js must be referenced with the bumped ?v=1.5.14 cache-buster');
+assert.ok(!v191Index.includes('?v=1.5.14'), 'No asset may still reference the stale ?v=1.5.14 cache-buster');
+assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.15'), 'reality.js must be referenced with the bumped ?v=1.5.15 cache-buster');
+assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.15'), 'reality-tls.js must be referenced with the bumped ?v=1.5.15 cache-buster');
+
+
+// §27 (v20): VMess scy/cipher/security pinned to aes-128-gcm; link keeps
+// only allowInsecure. Server log proved the cause: Throne's sing-box
+// 1.15.0-alpha.16 sent an unknown security byte for scy:auto and Xray
+// 26.11.9 rejected it (unknown security type: UNKNOWN); aes-128-gcm is
+// the standard value all three outputs accept. Grok's server-side fix is
+// added on top: XR-VMess-WS buildInbound now declares security 'auto',
+// level 0, disableInsecureEncryption false, so both ends state the
+// security explicitly instead of leaving either side to guess.
+const v20VmState = AC.defaultState();
+v20VmState.serverIp = '203.0.113.10';
+v20VmState.features.cert.type = 'selfsign';
+v20VmState.selectedProtocols = ['xr-vmess-ws', 'sb-vmess-ws'];
+v20VmState.protoConfig = {
+  'xr-vmess-ws': { port: 2053, uuid: AC.uuid(), path: '/vmws' },
+  'sb-vmess-ws': { port: 2054, uuid: AC.uuid(), path: '/sbvm' }
+};
+const v20XrIn = AC.getProto('xr-vmess-ws').buildInbound(v20VmState.protoConfig['xr-vmess-ws'], v20VmState);
+assert.strictEqual(v20XrIn.settings.clients[0].security, 'auto', 'XR-VMess-WS inbound client must declare security auto (Grok fix)');
+assert.strictEqual(v20XrIn.settings.clients[0].level, 0, 'XR-VMess-WS inbound client level must be 0');
+assert.strictEqual(v20XrIn.settings.disableInsecureEncryption, false, 'XR-VMess-WS inbound must keep disableInsecureEncryption false');
+for (const id of v20VmState.selectedProtocols) {
+  const vmLink = JSON.parse(AC.base64Decode(AC.getProto(id).buildLink(v20VmState.protoConfig[id], v20VmState).slice(8)));
+  assert.strictEqual(vmLink.scy, 'aes-128-gcm', `${id} vmess:// link scy must be aes-128-gcm, got ${vmLink.scy}`);
+  assert.strictEqual(vmLink.allowInsecure, true, `${id} vmess:// link must keep allowInsecure true under self-signed`);
+  assert.ok(!('insecure' in vmLink), `${id} vmess:// link must not carry the extra insecure field (v20)`);
+  const vmClash = AC.getProto(id).buildClash(v20VmState.protoConfig[id], v20VmState);
+  assert.strictEqual(vmClash.cipher, 'aes-128-gcm', `${id} Clash cipher must be aes-128-gcm, got ${vmClash.cipher}`);
+  const vmSb = AC.getProto(id).buildSingboxClient(v20VmState.protoConfig[id], v20VmState);
+  assert.strictEqual(vmSb.security, 'aes-128-gcm', `${id} sing-box security must be aes-128-gcm, got ${vmSb.security}`);
+}
 
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');
