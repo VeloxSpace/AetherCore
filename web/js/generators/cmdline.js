@@ -48,7 +48,12 @@
       // state when there is no document), then merge into it.
       if (AC.readState) AC.readState();
 
-      var m = /AC_CFG=['"]?([A-Za-z0-9\-_]+=*)['"]?/.exec(raw);
+      // v20.4: history output pastes several AC_CFG lines, oldest first.
+      // Take the LAST one (the newest deployment), not the first.
+      var re = /AC_CFG=['"]?([A-Za-z0-9\-_]+=*)['"]?/g;
+      var m = null, last = null;
+      while ((m = re.exec(raw)) !== null) last = m;
+      m = last;
       if (m) {
         try {
           var data = decodePayload(m[1]);

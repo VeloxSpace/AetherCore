@@ -204,5 +204,80 @@ class RefreshArgoSubTests(unittest.TestCase):
             self.assertEqual(apply_cfg._live_reality_privs(os.path.join(tmp, "missing")), {})
 
 
+class KeepLiveSubTokenTests(unittest.TestCase):
+    LIVE = "a" * 48
+    STALE = "b" * 48
+
+    def _data(self, token):
+        return {
+            "ip": "203.0.113.10", "dom": "node.example.com", "cdn": "",
+            "pfx": "Aether", "xv": "latest", "sv": "latest", "im": "auto",
+            "bbr": 1, "fw": 1, "sw": 1, "pq": 0,
+            "ps": ["xr-vless-reality"], "pc": {},
+            "f": {
+                "warp": {"enabled": False, "mode": "selective", "apps": ["openai"], "customDomains": ""},
+                "argo": {"enabled": False, "type": "temp", "protocol": "http2", "domain": "", "token": ""},
+                "portHop": {"enabled": False, "range": "20000-50000"},
+                "cert": {"type": "selfsign", "provider": "http", "cfToken": "", "aliKey": "", "aliSecret": "", "certPath": "", "keyPath": ""},
+                "sub": {"enabled": True, "port": 25500, "token": token},
+            },
+        }
+
+    def _encode(self, data):
+        return base64.urlsafe_b64encode(json.dumps(data).encode()).decode().rstrip("=")
+
+    def _decode(self, b64url):
+        pad = "=" * ((4 - len(b64url) % 4) % 4)
+        return json.loads(base64.urlsafe_b64decode(b64url + pad).decode())
+
+    def _write_state(self, tmp, token):
+        path = os.path.join(tmp, "state.json")
+        with open(path, "w") as f:
+            json.dump({"sub": {"enabled": True, "port": 25500, "token": token}}, f)
+        return path
+
+    def test_keeps_live_token_over_stale_command_token(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state_path = self._write_state(tmp, self.LIVE)
+            data = self._data(self.STALE)
+            out = apply_cfg._keep_live_sub_token(data, self._encode(data), state_path)
+            self.assertEqual(self._decode(out)["f"]["sub"]["token"], self.LIVE)
+            self.assertEqual(data["f"]["sub"]["token"], self.LIVE)
+
+    def test_keeps_live_token_over_empty_command_token(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state_path = self._write_state(tmp, self.LIVE)
+            data = self._data("")
+            out = apply_cfg._keep_live_sub_token(data, self._encode(data), state_path)
+            self.assertEqual(self._decode(out)["f"]["sub"]["token"], self.LIVE)
+
+    def test_uses_command_token_on_fresh_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = self._data(self.STALE)
+            encoded = self._encode(data)
+            out = apply_cfg._keep_live_sub_token(data, encoded, os.path.join(tmp, "missing.json"))
+            self.assertEqual(out, encoded)
+            self.assertEqual(data["f"]["sub"]["token"], self.STALE)
+
+    def test_ignores_malformed_live_token(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state_path = self._write_state(tmp, "too-short")
+            data = self._data(self.STALE)
+            encoded = self._encode(data)
+            out = apply_cfg._keep_live_sub_token(data, encoded, state_path)
+            self.assertEqual(out, encoded)
+            self.assertEqual(data["f"]["sub"]["token"], self.STALE)
+
+    def test_ignores_corrupt_state_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "state.json")
+            with open(path, "w") as f:
+                f.write("{not json")
+            data = self._data(self.STALE)
+            encoded = self._encode(data)
+            out = apply_cfg._keep_live_sub_token(data, encoded, path)
+            self.assertEqual(out, encoded)
+
+
 if __name__ == "__main__":
     unittest.main()

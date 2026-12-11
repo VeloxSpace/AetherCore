@@ -54,8 +54,8 @@ show_cmd() {
   if [ -f "${AC_DIR}/last_command.txt" ]; then
     cat "${AC_DIR}/last_command.txt"
   else
-    echo "未找到上次部署命令: 本次部署前的版本不会保存, 可用 history 翻找"
-    echo "  grep AC_CFG ~/.bash_history | tail -3"
+    echo "未找到上次部署命令: 本次部署前的版本不会保存, 请在跑部署的那个终端里翻找"
+    echo "  history | grep AC_CFG | grep -v grep | tail -1"
     exit 1
   fi
 }

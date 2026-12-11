@@ -605,10 +605,27 @@ def ensure_node_and_js():
         os.chmod(path, 0o600)
 
 
+def _keep_live_sub_token(data: dict, b64url: str, state_path: str = "/etc/aethercore/state.json") -> str:
+    # Redeploy keeps the live subscription token: a pasted command may
+    # carry a stale or empty token. Fresh installs use the command token.
+    try:
+        with open(state_path, encoding="utf-8") as stream:
+            kept = json.load(stream).get("sub", {}).get("token", "")
+    except Exception:
+        kept = ""
+    if kept and re.fullmatch(r"[A-Za-z0-9._~-]{16,128}", kept):
+        feat = data.get("f")
+        if isinstance(feat, dict) and isinstance(feat.get("sub"), dict):
+            feat["sub"]["token"] = kept
+            return base64.urlsafe_b64encode(json.dumps(data, separators=(",", ":")).encode("utf-8")).decode("ascii").rstrip("=")
+    return b64url
+
+
 def render_from_cfg(b64url: str, out_path: str):
     if not shutil.which("systemctl") or not os.path.isdir("/run/systemd/system"):
         raise SystemExit("[ERR] 当前系统未运行 systemd；AetherCore 当前版本不支持 OpenRC/Alpine")
     data = decode_cfg(b64url)
+    b64url = _keep_live_sub_token(data, b64url)
     os.makedirs("/etc/aethercore", mode=0o700, exist_ok=True)
     os.chmod("/etc/aethercore", 0o700)
     atomic_write_json("/etc/aethercore/raw_cfg.json", data)

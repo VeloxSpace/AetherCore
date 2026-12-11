@@ -156,11 +156,11 @@
         return AC.isArgoProto(p, s.protoConfig[p.id] || {}, s);
       });
       if (allArgoProtos.length === 0) {
-        errors.push('已开启 Argo 隧道，但第 2 步未选择任何支持 Argo 的协议（VMess+WS / VLESS+WS / XHTTP / gRPC）。');
+        errors.push('已开启 Argo 隧道，但第 2 步未选择任何支持 Argo 的协议（VMess+WS / VLESS+WS / XHTTP）。');
       } else if (argoMatches.length === 0) {
         var wsReady = allArgoProtos.some(function(p) { return !p.argoFixedOnly; });
         if (s.features.argo.type === 'temp' && !wsReady) {
-          errors.push('临时隧道 (trycloudflare.com) 仅支持 WebSocket（VMess+WS / VLESS+WS）；当前所选 XHTTP / gRPC 不支持临时 Argo，请改选固定隧道或回第 2 步加选 WS 协议。');
+          errors.push('临时隧道 (trycloudflare.com) 仅支持 WebSocket（VMess+WS / VLESS+WS）；当前所选 XHTTP 不支持临时 Argo，请改选固定隧道或回第 2 步加选 WS 协议。');
         } else {
           errors.push('已开启 Argo 隧道，请在第 3 步 Argo 区域选择 1 个承载节点（单机单隧道）。');
         }
