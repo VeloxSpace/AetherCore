@@ -520,7 +520,8 @@ for (const item of ['Subscription Host/Scheme', 'Panel Aggregate', 'Real VPS IP'
 // killed the script, user had to re-run the one-line command).
 assert.ok(allSh.includes('start_service() {'), 'Deploy script must define the shared start_service helper');
 assert.ok(allSh.includes('systemctl is-active --quiet'), 'start_service must poll systemctl is-active instead of trusting the start job exit code');
-assert.ok(allSh.includes('systemctl enable --now "$svc"'), 'start_service must retry systemctl enable --now');
+assert.ok(allSh.includes('systemctl restart "$svc"'), 'start_service must retry systemctl restart (v20.2: enable --now is a no-op on an already-running service, so a re-run deploy never applied the new config)');
+assert.ok(allSh.includes('systemctl enable "$svc"'), 'start_service must still enable the service for boot');
 assert.ok(!/systemctl daemon-reload && systemctl enable --now ac-(xray|singbox|argo|sub|warp-watchdog)/.test(allSh), 'No service may be started with a bare one-shot enable --now any more');
 for (const svc of ['ac-xray', 'ac-singbox', 'ac-argo', 'ac-sub', 'ac-warp-watchdog']) {
   assert.ok(allSh.includes(`start_service ${svc}`), `Deploy script must start ${svc} via start_service`);
@@ -828,8 +829,8 @@ assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changel
 // calibre was inconsistent. Entering Step 4 now never blocks.
 const v13Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v13Index.includes('?v=1.5.6'), 'No asset may still reference the stale ?v=1.5.6 cache-buster');
-assert.ok(v13Index.includes('js/wizard.js?v=1.5.16'), 'wizard.js must be referenced with the bumped ?v=1.5.16 cache-buster');
-assert.ok(v13Index.includes('js/validator.js?v=1.5.16'), 'validator.js must be referenced with the bumped ?v=1.5.16 cache-buster');
+assert.ok(v13Index.includes('js/wizard.js?v=1.5.17'), 'wizard.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v13Index.includes('js/validator.js?v=1.5.17'), 'validator.js must be referenced with the bumped ?v=1.5.17 cache-buster');
 const v13AcmeState = AC.defaultState();
 v13AcmeState.serverIp = '203.0.113.10';
 v13AcmeState.selectedProtocols = ['xr-vless-reality'];
@@ -973,12 +974,12 @@ assert.ok(v14UiSrc.includes("connLine += ' · 监听端口：' + listenPort"), '
 // Cache-buster: every script change moves it; nothing may still point
 // at the v13 version.
 assert.ok(!v14Index.includes('?v=1.5.8'), 'No asset may still reference the stale ?v=1.5.8 cache-buster');
-assert.ok(v14Index.includes('js/wizard.js?v=1.5.16'), 'wizard.js must be referenced with the bumped ?v=1.5.16 cache-buster');
-assert.ok(v14Index.includes('js/validator.js?v=1.5.16'), 'validator.js must be referenced with the bumped ?v=1.5.16 cache-buster');
-assert.ok(v14Index.includes('js/theme.js?v=1.5.16'), 'theme.js must be referenced with the bumped ?v=1.5.16 cache-buster');
-assert.ok(v14Index.includes('js/rail.js?v=1.5.16'), 'rail.js must be referenced with the bumped ?v=1.5.16 cache-buster');
-assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.16'), 'cmdline.js must be referenced with the bumped ?v=1.5.16 cache-buster');
-assert.ok(v14Index.includes('js/ui.js?v=1.5.16'), 'ui.js must be referenced with the bumped ?v=1.5.16 cache-buster');
+assert.ok(v14Index.includes('js/wizard.js?v=1.5.17'), 'wizard.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v14Index.includes('js/validator.js?v=1.5.17'), 'validator.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v14Index.includes('js/theme.js?v=1.5.17'), 'theme.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v14Index.includes('js/rail.js?v=1.5.17'), 'rail.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.17'), 'cmdline.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v14Index.includes('js/ui.js?v=1.5.17'), 'ui.js must be referenced with the bumped ?v=1.5.17 cache-buster');
 const v14Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v14Changelog.slice(v14Changelog.indexOf('## [Unreleased]'), v14Changelog.indexOf('## [1.4.4]')).includes('Step-1 Validation Blocks Next (v14)'), 'Unreleased section must record the v14 Step-1 fix');
 
@@ -1098,7 +1099,7 @@ for (const id of ['xr-xhttp-tls', 'xr-vless-ws', 'xr-vless-grpc', 'xr-vmess-ws',
 }
 const v15Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v15Index.includes('?v=1.5.9'), 'No asset may still reference the stale ?v=1.5.9 cache-buster');
-assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.16'), 'registry.js must be referenced with the bumped ?v=1.5.16 cache-buster');
+assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.17'), 'registry.js must be referenced with the bumped ?v=1.5.17 cache-buster');
 const v15Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v15Changelog.slice(v15Changelog.indexOf('## [Unreleased]'), v15Changelog.indexOf('## [1.4.4]')).includes('CDN Preferred IP Only Lands on Argo (v15)'), 'Unreleased section must record the v15 CDN/Argo fix');
 
@@ -1130,7 +1131,7 @@ const v16HopSh = AC.features.portHop.generate(v16Hop);
 assert.ok(!v16HopSh.includes('50000'), 'Generated DNAT script must not reference the old 50000 end');
 const v16Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v16Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v16Index.includes('js/state.js?v=1.5.16'), 'state.js must be referenced with the bumped ?v=1.5.16 cache-buster');
+assert.ok(v16Index.includes('js/state.js?v=1.5.17'), 'state.js must be referenced with the bumped ?v=1.5.17 cache-buster');
 const v16Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-Hop Default Range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
 
@@ -1235,7 +1236,7 @@ const v17Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM 加密档 (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
 const v17Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v17Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.16'), 'cdn.js must be referenced with the bumped ?v=1.5.16 cache-buster');
+assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.17'), 'cdn.js must be referenced with the bumped ?v=1.5.17 cache-buster');
 
 // 25. v18: reverse import keeps filled Step-1 fields; the Step-4
 // read-only line is four items on direct nodes and never shows
@@ -1411,8 +1412,8 @@ assert.ok(!v18Hy2Html.includes('SNI：'), 'A protocol with no SNI field must sho
 // (d) Cache-buster moves with the script change; changelog records it.
 const v18Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v18Index.includes('?v=1.5.11'), 'No asset may still reference the stale ?v=1.5.11 cache-buster');
-assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.16'), 'cmdline.js must be referenced with the bumped ?v=1.5.16 cache-buster');
-assert.ok(v18Index.includes('js/ui.js?v=1.5.16'), 'ui.js must be referenced with the bumped ?v=1.5.16 cache-buster');
+assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.17'), 'cmdline.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v18Index.includes('js/ui.js?v=1.5.17'), 'ui.js must be referenced with the bumped ?v=1.5.17 cache-buster');
 const v18Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('反向导入不再清空已填内容 (v18)'), 'Unreleased section must record the v18 import fix');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('第 4 步只读生效行补齐四项、SNI 不再显示占位符 (v18)'), 'Unreleased section must record the v18 Step-4 fix');
@@ -1508,9 +1509,9 @@ assert.ok(v19Sh.includes('复用已保存的 Sing-box Reality 密钥'), 'Deploy 
 // (d) Cache-buster moves with the script change; changelog records it.
 const v19Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v19Index.includes('?v=1.5.12'), 'No asset may still reference the stale ?v=1.5.12 cache-buster');
-assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.16'), 'bash.js must be referenced with the bumped ?v=1.5.16 cache-buster');
-assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.16'), 'cdn.js must be referenced with the bumped ?v=1.5.16 cache-buster');
-assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.16'), 'edge.js must be referenced with the bumped ?v=1.5.16 cache-buster');
+assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.17'), 'bash.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.17'), 'cdn.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.17'), 'edge.js must be referenced with the bumped ?v=1.5.17 cache-buster');
 const v19Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('Reality 密钥自检+持久化 (v19)'), 'Unreleased section must record the v19 Reality fix');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('VMess allowInsecure 改布尔值 (v19)'), 'Unreleased section must record the v19 VMess fix');
@@ -1547,8 +1548,8 @@ for (const id of v191Reality.selectedProtocols) {
 }
 const v191Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v191Index.includes('?v=1.5.15'), 'No asset may still reference the stale ?v=1.5.15 cache-buster');
-assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.16'), 'reality.js must be referenced with the bumped ?v=1.5.16 cache-buster');
-assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.16'), 'reality-tls.js must be referenced with the bumped ?v=1.5.16 cache-buster');
+assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.17'), 'reality.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.17'), 'reality-tls.js must be referenced with the bumped ?v=1.5.17 cache-buster');
 
 
 // §27 (v20): VMess scy/cipher/security pinned to aes-128-gcm; link keeps
@@ -1612,5 +1613,35 @@ for (const id of v201State.selectedProtocols) {
   const clash = AC.getProto(id).buildClash(v201State.protoConfig[id], v201State);
   assert.ok(!('encryption' in clash) || clash.encryption === undefined, `${id} Clash must not carry an encryption field when ML-KEM is off`);
 }
+
+// §29 (v20.2): a re-run deploy must restart services, not just ensure
+// they are enabled. 2026-12-11 real-machine retest (ML-KEM on): the
+// 18:21 redeploy rewrote xray.json (18:21:36) but ac-xray was still the
+// 18:11:56 process from the previous ML-KEM-off install, so the running
+// config had decryption "none" while the new links carried the ML-KEM
+// encryption key — the server rejected every handshake of the 4 VLESS
+// nodes with `invalid request version`. Root cause: start_service used
+// `systemctl enable --now`, which is a no-op on an already-active unit.
+// `systemctl restart` starts a stopped unit and restarts a running one,
+// so it covers both a fresh install and a re-run; `enable` (without
+// --now) keeps the boot persistence. All six start_service callers
+// (ac-xray, ac-singbox, ac-sub, ac-argo x2, ac-warp-watchdog) share the
+// one function, so the fix lands everywhere at once. Manual
+// `systemctl restart ac-xray` was verified live the same evening:
+// Throne 7 visible rows all passed, Clash 15/16 (only Any-Reality
+// Timeout, the known mihomo limitation).
+const v202State = AC.defaultState();
+v202State.serverIp = '203.0.113.10';
+v202State.features.cert.type = 'selfsign';
+v202State.selectedProtocols = ['xr-vless-reality', 'sb-vless-reality'];
+v202State.protoConfig = {
+  'xr-vless-reality': { port: 443, sni: 'www.apple.com', shortId: '0123456789abcdef' },
+  'sb-vless-reality': { port: 10443, sni: 'www.cloudflare.com', shortId: '0123456789abcdef' }
+};
+const v202Sh = AC.generators.bash.generate(v202State);
+assert.ok(v202Sh.includes('systemctl restart "$svc"'), 'start_service must restart the service so a re-run deploy applies the new config');
+assert.ok(!v202Sh.includes('enable --now'), 'start_service must not use enable --now, which is a no-op on an already-running service');
+const v202Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v202Changelog.slice(v202Changelog.indexOf('## [Unreleased]'), v202Changelog.indexOf('## [1.4.4]')).includes('重部署必须重启服务 (v20.2)'), 'Unreleased section must record the v20.2 redeploy-restart fix');
 
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');
