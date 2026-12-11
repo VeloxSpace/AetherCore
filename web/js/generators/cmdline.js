@@ -32,7 +32,7 @@
       if (!/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(repo)) throw new Error('GitHub 仓库格式无效');
       var url = 'https://raw.githubusercontent.com/' + repo + '/main/install.sh';
       var fetchCmd = (state.dlTool === 'wget') ? 'bash <(wget -qO- ' + url + ')' : 'bash <(curl -Ls ' + url + ')';
-      var allowedShortcuts = ['', 'status', 'nodes', 'warp selective', 'upgrade', 'del'];
+      var allowedShortcuts = ['', 'status', 'nodes', 'warp selective', 'upgrade', 'update', 'sub-reset', 'restart', 'del'];
       var sc = allowedShortcuts.indexOf(state.shortcut || '') >= 0 && state.shortcut ? (' ' + state.shortcut) : '';
       var repoEnv = repo !== 'VeloxSpace/AetherCore' ? ('AC_REPO=' + AC.shellQuote(repo) + ' ') : '';
       return repoEnv + "AC_CFG='" + payload + "' " + fetchCmd + sc;

@@ -19,7 +19,7 @@ var Rail = (function() {
     if (box) {
       var html = '';
       if (res.errors.length > 0) {
-        html += '<div class="diag-box error"><strong>配置冲突（需修正）</strong><ul>' +
+        html += '<div class="diag-box error"><strong>配置有误（需修正）</strong><ul>' +
           res.errors.map(function(e) { return '<li>' + AetherCore.escapeHtml(e) + '</li>'; }).join('') + '</ul></div>';
       } else if (res.warnings.length > 0) {
         html += '<div class="diag-box warn"><strong>智能优化建议</strong><ul>' +
@@ -48,11 +48,12 @@ var Rail = (function() {
     // even though they decide what gets deployed. One compact row each;
     // unset shows '—', never an invented value.
     setT('rail-ip', s.serverIp || '—');
+    setT('rail-ipmode', s.ipMode === 'v4' ? '强制 IPv4' : (s.ipMode === 'v6' ? '强制 IPv6' : '自动'));
     setT('rail-domain', s.domain || '—');
     setT('rail-cdn', s.cdnIp || '—');
     setT('rail-prefix', s.nodePrefix || 'Aether');
     setT('rail-versions', 'Xray ' + (s.xrayVersion || 'latest') + ' · SB ' + (s.singboxVersion || 'latest'));
-    setT('rail-switches', 'BBR ' + (s.bbr ? '开' : '关') + ' · SWAP ' + (s.swapGuard ? '开' : '关') + ' · ML-KEM ' + (s.mlkem768 ? '开' : '关') + ' · 防火墙 ' + (s.firewall ? '开' : '关'));
+    setT('rail-switches', 'BBR ' + (s.bbr ? '开' : '关') + ' SWAP ' + (s.swapGuard ? '开' : '关') + ' ML-KEM ' + (s.mlkem768 ? '开' : '关') + ' 防火墙 ' + (s.firewall ? '开' : '关'));
 
     var list = document.getElementById('rail-protos');
     if (list) {

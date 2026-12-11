@@ -45,6 +45,7 @@ var UI = (function() {
     setVal('f-argo-domain', s.features.argo.domain);
     setVal('f-argo-token', s.features.argo.token);
     setVal('f-argo-port', s.features.argo.port);
+    setVal('f-argo-service-url', 'http://127.0.0.1:' + (s.features.argo.port || 8880));
 
     setChk('f-porthop-en', s.features.portHop.enabled);
     toggleSection('porthop-opts', s.features.portHop.enabled);
@@ -86,7 +87,7 @@ var UI = (function() {
 
     if (candidates.length === 0) {
       s.features.argo.targetProto = '';
-      box.innerHTML = '<div class="argo-empty-err">第 2 步尚未勾选任何支持 Argo 的协议（VMess+WS / VLESS+WS / XHTTP / gRPC）。请返回第 2 步勾选，或关闭 Argo 隧道开关。</div>';
+      box.innerHTML = '<div class="argo-empty-err">第 2 步尚未勾选任何支持 Argo 的协议（VMess+WS / VLESS+WS / XHTTP）。请返回第 2 步勾选，或关闭 Argo 隧道开关。</div>';
       if (hintEl) hintEl.textContent = '';
       if (portInp) portInp.readOnly = false;
       return;
@@ -97,7 +98,7 @@ var UI = (function() {
     var eligible = candidates.filter(function(p) { return !(argoType === 'temp' && p.argoFixedOnly); });
     if (eligible.length === 0) {
       s.features.argo.targetProto = '';
-      if (hintEl) hintEl.textContent = '说明：XHTTP 与 gRPC 必须使用 Cloudflare Zero Trust 固定隧道；TryCloudflare 临时隧道只支持 WebSocket（VMess+WS / VLESS+WS）。';
+      if (hintEl) hintEl.textContent = '说明：XHTTP 必须使用 Cloudflare Zero Trust 固定隧道；TryCloudflare 临时隧道只支持 WebSocket（VMess+WS / VLESS+WS）。';
     } else {
       var cur = candidates.find(function(p) { return p.id === s.features.argo.targetProto; });
       var switchedFromFixedOnly = false;
@@ -115,9 +116,11 @@ var UI = (function() {
       var syncedPort = Number((s.protoConfig[cur.id] || {}).port || cur.defaultPort);
       s.features.argo.port = syncedPort;
       if (portInp) { portInp.value = syncedPort; portInp.readOnly = true; }
+      var urlInp = document.getElementById('f-argo-service-url');
+      if (urlInp) urlInp.value = 'http://127.0.0.1:' + syncedPort;
       if (hintEl) {
         hintEl.textContent = argoType === 'temp'
-          ? '临时模式：XHTTP 与 gRPC 已被禁止选作临时隧道；已指定「' + cur.name + ' (:' + syncedPort + ')」自动脱 TLS 走临时隧道，其余节点保留 TLS。'
+          ? '临时模式：XHTTP 已被禁止选作临时隧道；已指定「' + cur.name + ' (:' + syncedPort + ')」自动脱 TLS 走临时隧道，其余节点保留 TLS。'
           : '固定模式：已指定「' + cur.name + ' (:' + syncedPort + ')」自动脱 TLS 走固定隧道；其余勾选节点保留 TLS（可走数字域名 / CDN）。';
       }
     }
@@ -139,7 +142,7 @@ var UI = (function() {
     }).join('');
 
     if (eligible.length === 0) {
-      box.innerHTML += '<div class="argo-empty-err">当前仅勾选了 XHTTP / gRPC（不支持临时隧道），请把上方模式切换为「固定隧道」，或回第 2 步加选 VMess+WS / VLESS+WS！</div>';
+      box.innerHTML += '<div class="argo-empty-err">当前仅勾选了 XHTTP（不支持临时隧道），请把上方模式切换为「固定隧道」，或回第 2 步加选 VMess+WS / VLESS+WS！</div>';
       if (portInp) portInp.readOnly = false;
     }
 

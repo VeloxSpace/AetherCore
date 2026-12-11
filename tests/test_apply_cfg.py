@@ -125,15 +125,14 @@ class RefreshArgoSubTests(unittest.TestCase):
     def _fake_bin(self, tmp):
         bindir = os.path.join(tmp, "bin")
         os.makedirs(bindir)
+        # The fake xray answers `x25519 -i` for either core's private key:
+        # sing-box documents no --private-key flag on `generate
+        # reality-keypair`, so both cores derive through xray now.
         with open(os.path.join(bindir, "xray"), "w") as f:
             f.write('#!/bin/sh\nif [ "$1" = "x25519" ] && [ "$2" = "-i" ]; then\n'
-                    f'  printf \'PrivateKey: %s\\nPassword (PublicKey): {self.XR_PUB}\\n\' "$3"\nfi\n')
-        with open(os.path.join(bindir, "sing-box"), "w") as f:
-            f.write('#!/bin/sh\nif [ "$1" = "generate" ] && [ "$2" = "reality-keypair" ]; then\n'
-                    '  read priv\n'
-                    f'  printf \'PrivateKey: %s\\nPublicKey: {self.SB_PUB}\\n\' "$priv"\nfi\n')
+                    f'  if [ "$3" = "{self.SB_PRIV}" ]; then pub="{self.SB_PUB}"; else pub="{self.XR_PUB}"; fi\n'
+                    '  printf \'PrivateKey: %s\\nPassword (PublicKey): %s\\n\' "$3" "$pub"\nfi\n')
         os.chmod(os.path.join(bindir, "xray"), 0o755)
-        os.chmod(os.path.join(bindir, "sing-box"), 0o755)
         return bindir
 
     def test_refresh_rederives_pubs_from_live_configs(self):

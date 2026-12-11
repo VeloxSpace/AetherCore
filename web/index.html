@@ -9,9 +9,9 @@
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('ac-theme')==='dark'?'dark':'light')}catch(e){}</script>
 <title>AetherCore — 双核节点编排与原生 WARP 分流控制台</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpolygon points='16,5 26,10.5 26,21.5 16,27 6,21.5 6,10.5' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3Cpath d='M16 5v22M6 10.5l10 5.5 10-5.5M6 21.5l10-5.5 10 5.5' fill='none' stroke='%23fff' stroke-width='1.4' stroke-opacity='0.75'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/tokens.css?v=1.5.17">
-<link rel="stylesheet" href="css/layout.css?v=1.5.17">
-<link rel="stylesheet" href="css/components.css?v=1.5.17">
+<link rel="stylesheet" href="css/tokens.css?v=1.5.18">
+<link rel="stylesheet" href="css/layout.css?v=1.5.18">
+<link rel="stylesheet" href="css/components.css?v=1.5.18">
 </head>
 <body>
 
@@ -72,7 +72,7 @@
           <div class="preset-desc">Reality + Hysteria2 + 内核原生 WireGuard WARP，零守护进程仅分流 AI 与流媒体</div>
         </button>
         <button type="button" class="preset-card" data-preset="cdn">
-          <div class="preset-head" data-icon="cloud">有域名 · Cloudflare CDN 优选</div>
+          <div class="preset-head" data-icon="cloud">有域名 · Argo 优选 IP</div>
           <div class="preset-desc">VLESS+XHTTP+TLS + VMess+WS + 优选 IP + acme.sh 自动续签</div>
         </button>
         <button type="button" class="preset-card" data-preset="argo">
@@ -102,7 +102,7 @@
             <input type="text" id="f-domain" class="input" placeholder="example.com">
           </div>
           <div class="field">
-            <label>CDN 优选 IP 或域名（CDN / Argo 节点客户端连接入口）</label>
+            <label>Argo 优选 IP 或域名（Argo 节点客户端连接入口）</label>
             <input type="text" id="f-cdn-ip" class="input" placeholder="例如 104.16.0.0 或优选域名">
           </div>
           <div class="field">
@@ -288,7 +288,7 @@
             <label>1. 隧道模式（先定隧道类型，再选承载节点）</label>
             <div class="radio-row">
               <label class="radio-opt"><input type="radio" name="argo-type" value="temp" checked> 临时隧道（TryCloudflare 免域名 · 仅支持 WS）</label>
-              <label class="radio-opt"><input type="radio" name="argo-type" value="fixed"> 固定隧道（自有域名 + Token · 支持 WS / XHTTP / gRPC）</label>
+              <label class="radio-opt"><input type="radio" name="argo-type" value="fixed"> 固定隧道（自有域名 + Token · 支持 WS / XHTTP）</label>
             </div>
           </div>
           <div class="field">
@@ -306,6 +306,13 @@
           <div id="argo-fixed-opts" class="grid-2 hidden" style="margin-bottom:12px;">
             <div class="field"><label>固定隧道域名</label><input type="text" id="f-argo-domain" class="input" placeholder="argo.example.com"></div>
             <div class="field"><label>Argo Tunnel Token</label><input type="text" id="f-argo-token" class="input" placeholder="eyJhIjoi..."></div>
+            <div class="field" style="grid-column:1/-1;"><label>Cloudflare 里填的 Service URL（照抄到 Zero Trust 隧道配置里）</label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="text" id="f-argo-service-url" class="input" readonly value="http://127.0.0.1:8880" style="flex:1;">
+                <button type="button" class="btn btn-sm" id="btn-copy-argo-url">复制</button>
+              </div>
+              <div class="hint">承载节点服务端已自动脱 TLS，本地是明文监听，所以这里固定是 http，不是 https；端口自动同步上方所选承载节点端口。</div>
+            </div>
           </div>
           <div class="field">
             <label>实际本地反代端口（自动同步上方所选承载节点端口）</label>
@@ -436,6 +443,9 @@
             <button type="button" class="sc-btn" data-sc="nodes">nodes</button>
             <button type="button" class="sc-btn" data-sc="warp selective">warp</button>
             <button type="button" class="sc-btn" data-sc="upgrade">upgrade</button>
+            <button type="button" class="sc-btn" data-sc="update">update</button>
+            <button type="button" class="sc-btn" data-sc="sub-reset">sub-reset</button>
+            <button type="button" class="sc-btn" data-sc="restart">restart</button>
             <button type="button" class="sc-btn" data-sc="del">del</button>
           </div>
         </div>
@@ -504,6 +514,7 @@
           <div><code style="font-family:var(--font-mono);">aether update</code> — 一键更新程序与内核</div>
           <div><code style="font-family:var(--font-mono);">aether upgrade</code> — 无损校验升级双核</div>
           <div><code style="font-family:var(--font-mono);">aether restart</code> — 重启全部服务</div>
+          <div><code style="font-family:var(--font-mono);">aether cmd</code> — 查看上次部署命令，粘贴回向导反向导入</div>
           <div><code style="font-family:var(--font-mono);">aether del</code> — 彻底卸载清理</div>
         </div>
       </div>
@@ -520,8 +531,9 @@
       <div class="rail-row"><span class="rail-k">Argo 隧道</span><span class="rail-v" id="rail-argo">未开启</span></div>
       <div class="rail-row"><span class="rail-k">TLS 证书</span><span class="rail-v" id="rail-cert">P-384 自签</span></div>
       <div class="rail-row"><span class="rail-k">VPS IP</span><span class="rail-v" id="rail-ip">—</span></div>
+      <div class="rail-row"><span class="rail-k">IP 优先</span><span class="rail-v" id="rail-ipmode">自动</span></div>
       <div class="rail-row"><span class="rail-k">绑定域名</span><span class="rail-v" id="rail-domain">—</span></div>
-      <div class="rail-row"><span class="rail-k">CDN 优选</span><span class="rail-v" id="rail-cdn">—</span></div>
+      <div class="rail-row"><span class="rail-k">优选 IP</span><span class="rail-v" id="rail-cdn">—</span></div>
       <div class="rail-row"><span class="rail-k">节点前缀</span><span class="rail-v" id="rail-prefix">Aether</span></div>
       <div class="rail-row"><span class="rail-k">内核版本</span><span class="rail-v" id="rail-versions">—</span></div>
       <div class="rail-row"><span class="rail-k">系统调优</span><span class="rail-v" id="rail-switches">—</span></div>
@@ -563,33 +575,33 @@
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<script src="js/icons.js?v=1.5.17"></script>
-<script src="js/state.js?v=1.5.17"></script>
-<script src="js/utils.js?v=1.5.17"></script>
-<script src="js/validator.js?v=1.5.17"></script>
-<script src="js/protocols/registry.js?v=1.5.17"></script>
-<script src="js/protocols/xray/reality.js?v=1.5.17"></script>
-<script src="js/protocols/xray/cdn.js?v=1.5.17"></script>
-<script src="js/protocols/xray/classic.js?v=1.5.17"></script>
-<script src="js/protocols/singbox/quic.js?v=1.5.17"></script>
-<script src="js/protocols/singbox/reality-tls.js?v=1.5.17"></script>
-<script src="js/protocols/singbox/edge.js?v=1.5.17"></script>
-<script src="js/features/kernel.js?v=1.5.17"></script>
-<script src="js/features/cert.js?v=1.5.17"></script>
-<script src="js/features/warp.js?v=1.5.17"></script>
-<script src="js/features/argo.js?v=1.5.17"></script>
-<script src="js/features/port-hop.js?v=1.5.17"></script>
-<script src="js/generators/cmdline.js?v=1.5.17"></script>
-<script src="js/generators/node-links.js?v=1.5.17"></script>
-<script src="js/generators/clash.js?v=1.5.17"></script>
-<script src="js/generators/singbox-sub.js?v=1.5.17"></script>
-<script src="js/generators/aggregate.js?v=1.5.17"></script>
-<script src="js/generators/sub-server.js?v=1.5.17"></script>
-<script src="js/generators/bash.js?v=1.5.17"></script>
-<script src="js/theme.js?v=1.5.17"></script>
-<script src="js/rail.js?v=1.5.17"></script>
-<script src="js/ui.js?v=1.5.17"></script>
-<script src="js/wizard.js?v=1.5.17"></script>
-<script src="js/app.js?v=1.5.17"></script>
+<script src="js/icons.js?v=1.5.18"></script>
+<script src="js/state.js?v=1.5.18"></script>
+<script src="js/utils.js?v=1.5.18"></script>
+<script src="js/validator.js?v=1.5.18"></script>
+<script src="js/protocols/registry.js?v=1.5.18"></script>
+<script src="js/protocols/xray/reality.js?v=1.5.18"></script>
+<script src="js/protocols/xray/cdn.js?v=1.5.18"></script>
+<script src="js/protocols/xray/classic.js?v=1.5.18"></script>
+<script src="js/protocols/singbox/quic.js?v=1.5.18"></script>
+<script src="js/protocols/singbox/reality-tls.js?v=1.5.18"></script>
+<script src="js/protocols/singbox/edge.js?v=1.5.18"></script>
+<script src="js/features/kernel.js?v=1.5.18"></script>
+<script src="js/features/cert.js?v=1.5.18"></script>
+<script src="js/features/warp.js?v=1.5.18"></script>
+<script src="js/features/argo.js?v=1.5.18"></script>
+<script src="js/features/port-hop.js?v=1.5.18"></script>
+<script src="js/generators/cmdline.js?v=1.5.18"></script>
+<script src="js/generators/node-links.js?v=1.5.18"></script>
+<script src="js/generators/clash.js?v=1.5.18"></script>
+<script src="js/generators/singbox-sub.js?v=1.5.18"></script>
+<script src="js/generators/aggregate.js?v=1.5.18"></script>
+<script src="js/generators/sub-server.js?v=1.5.18"></script>
+<script src="js/generators/bash.js?v=1.5.18"></script>
+<script src="js/theme.js?v=1.5.18"></script>
+<script src="js/rail.js?v=1.5.18"></script>
+<script src="js/ui.js?v=1.5.18"></script>
+<script src="js/wizard.js?v=1.5.18"></script>
+<script src="js/app.js?v=1.5.18"></script>
 </body>
 </html>

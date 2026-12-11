@@ -128,6 +128,8 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   });
   document.getElementById('btn-copy-cmdline').addEventListener('click', function() { AetherCore.copyText(document.getElementById('out-cmdline-box').textContent, '一行命令'); });
+  document.getElementById('btn-copy-argo-url').addEventListener('click', function() { AetherCore.copyText(document.getElementById('f-argo-service-url').value, 'Service URL'); });
+  document.getElementById('f-argo-port').addEventListener('input', function() { var u = document.getElementById('f-argo-service-url'); if (u) u.value = 'http://127.0.0.1:' + (this.value || ''); });
   document.getElementById('btn-copy-script').addEventListener('click', function() { AetherCore.copyText(document.getElementById('out-script-content').value, '安装脚本'); });
   document.getElementById('btn-dl-script').addEventListener('click', function() { AetherCore.downloadFile('aethercore-setup.sh', document.getElementById('out-script-content').value); });
   document.getElementById('btn-copy-all-nodes').addEventListener('click', function() { AetherCore.copyText(AetherCore.generators.nodeLinks.generate(AetherCore.state).map(function(x) { return x.link; }).join('\n'), '全部节点链接'); });

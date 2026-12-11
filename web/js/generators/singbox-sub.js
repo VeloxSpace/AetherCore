@@ -29,8 +29,7 @@
             { tag: 'local', type: 'https', server: '223.5.5.5', path: '/dns-query' }
           ],
           rules: [{ rule_set: 'geosite-cn', server: 'local' }],
-          final: 'remote',
-          independent_cache: true
+          final: 'remote'
         },
         inbounds: [
           { type: 'mixed', tag: 'mixed-in', listen: '127.0.0.1', listen_port: 2080 },
@@ -52,6 +51,9 @@
             { tag: 'geoip-cn', type: 'remote', format: 'binary', url: 'https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs', download_detour: primary }
           ],
           auto_detect_interface: true,
+          // sing-box 1.14 dropped the implicit resolver: domain-addressed
+          // outbounds (Naive) fail init without an explicit resolver.
+          default_domain_resolver: 'local',
           final: 'proxy'
         }
       };

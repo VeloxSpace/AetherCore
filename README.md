@@ -39,6 +39,7 @@ aether warp selective  # 热切换原生 WARP 分流策略
 aether update          # 一键更新：程序（生成器+服务端+CLI）+ 内核 Xray / Sing-box，保留证书/节点/Token/Argo/WARP
 aether upgrade         # 只升级内核 Xray / Sing-box 二进制（不碰程序与配置）
 aether restart         # 重启全部服务
+aether cmd             # 查看上次部署命令（粘贴回向导反向导入）
 aether del             # 彻底卸载清理
 ```
 

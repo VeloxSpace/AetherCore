@@ -59,6 +59,12 @@ if [ -z "${AC_CFG:-}" ]; then
   exit 0
 fi
 
+# 本次部署命令存一份: 几个月后想改配置, aether cmd 调出来粘贴回向导反向导入
+repo_prefix=""
+[ "$REPO_SLUG" != "VeloxSpace/AetherCore" ] && repo_prefix="AC_REPO='${REPO_SLUG}' "
+printf '%s\n' "${repo_prefix}AC_CFG='${AC_CFG}' bash <(curl -Ls ${RAW_BASE}/install.sh)" > "${AC_DIR}/last_command.txt"
+chmod 600 "${AC_DIR}/last_command.txt"
+
 python3 "${AC_HOME}/server/apply_cfg.py" --cfg-env --out "${AC_DIR}/deploy.sh"
 chmod 700 "${AC_DIR}/deploy.sh"
 exec bash "${AC_DIR}/deploy.sh"

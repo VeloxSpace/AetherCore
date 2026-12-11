@@ -422,14 +422,12 @@ def _x25519_pubkey(priv: str, binary: str, args: list, use_stdin: bool = False) 
 def _derive_reality_pub(priv: str, core: str) -> str:
     if not re.fullmatch(r"[A-Za-z0-9_-]{43}", priv or ""):
         return ""
-    if core == "xray":
-        if shutil.which("xray"):
-            return _x25519_pubkey(priv, "xray", ["x25519", "-i", priv])
-        return ""
-    if shutil.which("sing-box"):
-        pub = _x25519_pubkey(priv, "sing-box", ["generate", "reality-keypair", "--private-key", "-"], use_stdin=True)
-        if pub:
-            return pub
+    # sing-box documents no --private-key flag on `generate
+    # reality-keypair` (checked Dec 2026 against sing-box docs and
+    # third-party guides): the only documented way to recompute a public
+    # key from a kept private key is `xray x25519 -i`. Same X25519 math
+    # either way, so both cores derive through xray; when xray is absent
+    # the caller keeps the stale value and warns, as before.
     if shutil.which("xray"):
         return _x25519_pubkey(priv, "xray", ["x25519", "-i", priv])
     return ""

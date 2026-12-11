@@ -314,7 +314,8 @@ const xhttpTcpPlain = AC.getProto('xr-xhttp-tls').buildInbound({ port: 8444, uui
 assert.equal(xhttpTcpPlain.streamSettings.security, 'none', 'XHTTP-TCP none mode must disable TLS');
 const grpcArgoState = AC.defaultState();
 grpcArgoState.features.argo.enabled = true; grpcArgoState.features.argo.port = 2083;
-assert.equal(AC.getProto('xr-vless-grpc').buildInbound({ port: 2083, uuid: AC.uuid(), serviceName: 'acgrpc' }, grpcArgoState).streamSettings.security, 'none', 'gRPC on Argo port must strip TLS');
+assert.equal(AC.getProto('xr-vless-grpc').supportsArgo, false, 'gRPC must not be offered as an Argo carrier (tunnel gRPC is a known hard problem: 502 over h2c)');
+assert.equal(AC.getProto('xr-vless-grpc').buildInbound({ port: 2083, uuid: AC.uuid(), serviceName: 'acgrpc' }, grpcArgoState).streamSettings.security, 'tls', 'gRPC inbound keeps TLS even when the Argo port matches, because it is never an Argo target');
 
 const sslipState = AC.defaultState();
 sslipState.serverIp = '198.51.100.42';
@@ -343,13 +344,13 @@ multiArgoPick.features.argo.enabled = true;
 multiArgoPick.features.argo.type = 'fixed';
 multiArgoPick.features.argo.domain = 'argo.example.com';
 multiArgoPick.features.argo.token = 'eyJhIjoiMTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0In0=';
-multiArgoPick.features.argo.targetProto = 'xr-vless-grpc';
+multiArgoPick.features.argo.targetProto = 'xr-vmess-ws';
 const multiPickDiag = AC.validate(multiArgoPick);
 assert.equal(multiPickDiag.errors.length, 0);
 const multiXr = AC.generators.bash.buildXrayServerConfig(multiArgoPick);
-assert.equal(multiXr.inbounds.find((i) => i.tag === 'xr-vless-grpc').streamSettings.security, 'none', 'Chosen Argo target strips TLS');
+assert.equal(multiXr.inbounds.find((i) => i.tag === 'xr-vmess-ws').streamSettings.security, 'none', 'Chosen Argo target strips TLS');
+assert.equal(multiXr.inbounds.find((i) => i.tag === 'xr-vless-grpc').streamSettings.security, 'tls', 'gRPC keeps TLS: it is not an Argo target any more');
 assert.equal(multiXr.inbounds.find((i) => i.tag === 'xr-xhttp-tls').streamSettings.security, 'tls', 'Unselected XHTTP keeps TLS');
-assert.equal(multiXr.inbounds.find((i) => i.tag === 'xr-vmess-ws').streamSettings.security, 'tls', 'Unselected VMess-WS keeps TLS');
 
 // Muse checks: invalid UUID must be rejected; AC_PROTOS with AC_ARGO must restore targetProto & argo.port
 const badUuidState = AC.defaultState();
@@ -471,7 +472,7 @@ assert.ok(!v2Links.some((x) => x.id === 'sb-naive'), 'No Naive link may be gener
 assert.ok(!v2Sb.outbounds.some((o) => o.type === 'naive'), 'No Naive sing-box outbound may be generated under self-signed');
 assert.ok(AC.validate(v2State).errors.some((e) => e.includes('NaiveProxy')), 'Validator must reject Naive under self-signed');
 // Subscription server returns generic errors and never logs token-bearing request paths.
-assert.ok(v2Sh.includes('import http.server, json, os, ssl, sys, urllib.parse'), 'sub_server.py must import sys at the top, before the handler class');
+assert.ok(v2Sh.includes('import http.server, json, os, ssl, sys, threading, time, urllib.parse'), 'sub_server.py must import sys at the top, before the handler class');
 assert.ok(v2Sh.includes('def log_message(self, fmt, *a): pass'), 'sub server must suppress token-bearing request path logs');
 assert.ok(v2Sh.includes('subscription server error'), 'sub server must return a readable 500 on handler errors');
 assert.ok(v2Sh.includes('falling back to HTTP'), 'sub server must warn when a CA cert fails to load and it falls back to HTTP (self-signed serves HTTP by design)');
@@ -489,7 +490,7 @@ assert.ok(!v3Footer.includes('<span>@Velox95</span>'), 'Footer Telegram link mus
 assert.ok(v3Footer.includes('Copyright &copy; 2026 VeloxSpace'), 'Footer copyright text must stay');
 assert.ok(v3Footer.includes('GPL-3.0'), 'Footer GPL-3.0 text must stay');
 assert.ok(v3Footer.includes('href="https://github.com/VeloxSpace/AetherCore"'), 'Footer GitHub link must stay');
-// .ptag-cap is used only by the five Argo tags (cdn.js x4, edge.js x1): it must
+// .ptag-cap is used only by the four Argo tags (cdn.js x3, edge.js x1): it must
 // be amber-highlighted in both themes, with the same size/padding as before.
 const v3Css = fs.readFileSync(path.join(ROOT, 'web', 'css', 'components.css'), 'utf8');
 const capRule = /\.ptag-cap \{[^}]*\}/.exec(v3Css);
@@ -499,7 +500,7 @@ assert.ok(!capRule[0].includes('transparent') && !capRule[0].includes('var(--tex
 assert.ok(/html\[data-theme="dark"\] \.ptag-cap \{[^}]*var\(--amber/.test(v3Css), '.ptag-cap must have a dark-theme override that stays amber-highlighted');
 assert.ok(!/\.ptag-cap \{[^}]*font-size/.test(v3Css) && !/\.ptag-cap \{[^}]*padding/.test(v3Css), '.ptag-cap must not change size/padding (no layout change)');
 const v3CapTags = [...AC.protocols].filter((p) => (p.tags || []).some((t) => t[0] === 'cap'));
-assert.equal(v3CapTags.length, 5, 'Exactly the 5 Argo protocols must carry the cap tag');
+assert.equal(v3CapTags.length, 4, 'Exactly the 4 Argo protocols must carry the cap tag');
 
 // 12. v4: CHANGELOG uses [Unreleased] instead of one version per small fix.
 // No GitHub Release has ever been published, so 1.4.5–1.4.7 were never
@@ -829,8 +830,8 @@ assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changel
 // calibre was inconsistent. Entering Step 4 now never blocks.
 const v13Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v13Index.includes('?v=1.5.6'), 'No asset may still reference the stale ?v=1.5.6 cache-buster');
-assert.ok(v13Index.includes('js/wizard.js?v=1.5.17'), 'wizard.js must be referenced with the bumped ?v=1.5.17 cache-buster');
-assert.ok(v13Index.includes('js/validator.js?v=1.5.17'), 'validator.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v13Index.includes('js/wizard.js?v=1.5.18'), 'wizard.js must be referenced with the bumped ?v=1.5.18 cache-buster');
+assert.ok(v13Index.includes('js/validator.js?v=1.5.18'), 'validator.js must be referenced with the bumped ?v=1.5.18 cache-buster');
 const v13AcmeState = AC.defaultState();
 v13AcmeState.serverIp = '203.0.113.10';
 v13AcmeState.selectedProtocols = ['xr-vless-reality'];
@@ -853,18 +854,18 @@ assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changel
 // dir behind — all three must now be cleaned, while unmarked
 // third-party kernels stay protected by the owns-* guards.
 const v13Card = v13Index.slice(v13Index.indexOf('部署后常用运维命令'), v13Index.indexOf('</section>', v13Index.indexOf('部署后常用运维命令')));
-const v13CardOrder = ['aether status', 'aether nodes', 'aether sub', 'aether sub-reset', 'aether warp selective', 'aether update', 'aether upgrade', 'aether restart', 'aether del'];
+const v13CardOrder = ['aether status', 'aether nodes', 'aether sub', 'aether sub-reset', 'aether warp selective', 'aether update', 'aether upgrade', 'aether restart', 'aether cmd', 'aether del'];
 let v13Prev = -1;
 for (const cmd of v13CardOrder) {
   const pos = v13Card.indexOf(cmd);
   assert.ok(pos > v13Prev, `UI ops card must list ${cmd} in README order`);
   v13Prev = pos;
 }
-assert.ok(!v13Card.includes('aether argo'), 'UI ops card lists the 9 README commands only (argo stays CLI-only)');
+assert.ok(!v13Card.includes('aether argo'), 'UI ops card lists the 10 README commands only (argo stays CLI-only)');
 const v13Readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
 const v13ReadmeBlock = v13Readme.slice(v13Readme.indexOf('```bash'), v13Readme.indexOf('```', v13Readme.indexOf('```bash') + 7));
 const v13ReadmeCmds = v13ReadmeBlock.split('\n').filter((l) => l.startsWith('aether '));
-assert.equal(v13ReadmeCmds.length, 9, 'README ops block must list exactly 9 commands');
+assert.equal(v13ReadmeCmds.length, 10, 'README ops block must list exactly 10 commands');
 assert.ok(!v13ReadmeBlock.split('\n').some((l) => l.startsWith(' ')), 'No README ops line may carry a leading space');
 const v13HashCols = v13ReadmeCmds.map((l) => l.indexOf('#'));
 assert.ok(v13HashCols.every((c) => c === v13HashCols[0]), 'All README ops # comments must align in one column');
@@ -909,11 +910,11 @@ assert.equal(AC.validate(v14Good).step1Errors.length, 0, 'Valid Step-1 values mu
 const v14CdnBad = AC.defaultState();
 v14CdnBad.cdnIp = '!!! not valid !!!';
 const v14CdnBadDiag = AC.validate(v14CdnBad);
-assert.ok(v14CdnBadDiag.errors.some((e) => e.includes('CDN 优选')), 'CDN garbage must be a hard error');
-assert.ok(v14CdnBadDiag.step1Errors.some((e) => e.includes('CDN 优选')), 'CDN garbage must be a Step-1 error (blocks 1 -> 2)');
+assert.ok(v14CdnBadDiag.errors.some((e) => e.includes('优选 IP')), 'CDN garbage must be a hard error');
+assert.ok(v14CdnBadDiag.step1Errors.some((e) => e.includes('优选 IP')), 'CDN garbage must be a Step-1 error (blocks 1 -> 2)');
 for (const okCdn of ['104.16.0.0', '2606:4700:4700::1111', 'cdn.example.com']) {
   const s = AC.defaultState(); s.cdnIp = okCdn;
-  assert.ok(!AC.validate(s).errors.some((e) => e.includes('CDN 优选')), `CDN value ${okCdn} must pass validation`);
+  assert.ok(!AC.validate(s).errors.some((e) => e.includes('优选 IP')), `CDN value ${okCdn} must pass validation`);
 }
 const v14CdnEmpty = AC.defaultState();
 assert.equal(AC.validate(v14CdnEmpty).step1Errors.length, 0, 'Empty CDN must not be an error');
@@ -952,11 +953,11 @@ assert.ok(v14Index.includes('AC_PROTOS="xr-vless-reality:443,sb-hysteria2:8443"'
 // (5) Prefix placeholder: the only Step-1 text box that lacked one.
 assert.ok(/id="f-node-prefix"[^>]*placeholder="例如 Aether"/.test(v14Index), 'Node-prefix box must have a placeholder like the other Step-1 boxes');
 // (6) Rail summary: IP, domain, CDN, prefix, versions, switches.
-for (const id of ['rail-ip', 'rail-domain', 'rail-cdn', 'rail-prefix', 'rail-versions', 'rail-switches']) {
+for (const id of ['rail-ip', 'rail-ipmode', 'rail-domain', 'rail-cdn', 'rail-prefix', 'rail-versions', 'rail-switches']) {
   assert.ok(v14Index.includes('id="' + id + '"'), `Rail must have a ${id} row`);
 }
 const v14RailSrc = fs.readFileSync(path.join(ROOT, 'web/js/rail.js'), 'utf8');
-for (const id of ['rail-ip', 'rail-domain', 'rail-cdn', 'rail-prefix', 'rail-versions', 'rail-switches']) {
+for (const id of ['rail-ip', 'rail-ipmode', 'rail-domain', 'rail-cdn', 'rail-prefix', 'rail-versions', 'rail-switches']) {
   assert.ok(v14RailSrc.includes("setT('" + id + "'"), `Rail.render must set ${id}`);
 }
 assert.ok(v14RailSrc.includes("s.serverIp || '—'"), 'Unset VPS IP must show —, never an invented value');
@@ -974,12 +975,12 @@ assert.ok(v14UiSrc.includes("connLine += ' · 监听端口：' + listenPort"), '
 // Cache-buster: every script change moves it; nothing may still point
 // at the v13 version.
 assert.ok(!v14Index.includes('?v=1.5.8'), 'No asset may still reference the stale ?v=1.5.8 cache-buster');
-assert.ok(v14Index.includes('js/wizard.js?v=1.5.17'), 'wizard.js must be referenced with the bumped ?v=1.5.17 cache-buster');
-assert.ok(v14Index.includes('js/validator.js?v=1.5.17'), 'validator.js must be referenced with the bumped ?v=1.5.17 cache-buster');
-assert.ok(v14Index.includes('js/theme.js?v=1.5.17'), 'theme.js must be referenced with the bumped ?v=1.5.17 cache-buster');
-assert.ok(v14Index.includes('js/rail.js?v=1.5.17'), 'rail.js must be referenced with the bumped ?v=1.5.17 cache-buster');
-assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.17'), 'cmdline.js must be referenced with the bumped ?v=1.5.17 cache-buster');
-assert.ok(v14Index.includes('js/ui.js?v=1.5.17'), 'ui.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v14Index.includes('js/wizard.js?v=1.5.18'), 'wizard.js must be referenced with the bumped ?v=1.5.18 cache-buster');
+assert.ok(v14Index.includes('js/validator.js?v=1.5.18'), 'validator.js must be referenced with the bumped ?v=1.5.18 cache-buster');
+assert.ok(v14Index.includes('js/theme.js?v=1.5.18'), 'theme.js must be referenced with the bumped ?v=1.5.18 cache-buster');
+assert.ok(v14Index.includes('js/rail.js?v=1.5.18'), 'rail.js must be referenced with the bumped ?v=1.5.18 cache-buster');
+assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.18'), 'cmdline.js must be referenced with the bumped ?v=1.5.18 cache-buster');
+assert.ok(v14Index.includes('js/ui.js?v=1.5.18'), 'ui.js must be referenced with the bumped ?v=1.5.18 cache-buster');
 const v14Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v14Changelog.slice(v14Changelog.indexOf('## [Unreleased]'), v14Changelog.indexOf('## [1.4.4]')).includes('Step-1 Validation Blocks Next (v14)'), 'Unreleased section must record the v14 Step-1 fix');
 
@@ -1099,7 +1100,7 @@ for (const id of ['xr-xhttp-tls', 'xr-vless-ws', 'xr-vless-grpc', 'xr-vmess-ws',
 }
 const v15Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v15Index.includes('?v=1.5.9'), 'No asset may still reference the stale ?v=1.5.9 cache-buster');
-assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.17'), 'registry.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.18'), 'registry.js must be referenced with the bumped ?v=1.5.18 cache-buster');
 const v15Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v15Changelog.slice(v15Changelog.indexOf('## [Unreleased]'), v15Changelog.indexOf('## [1.4.4]')).includes('CDN Preferred IP Only Lands on Argo (v15)'), 'Unreleased section must record the v15 CDN/Argo fix');
 
@@ -1131,7 +1132,7 @@ const v16HopSh = AC.features.portHop.generate(v16Hop);
 assert.ok(!v16HopSh.includes('50000'), 'Generated DNAT script must not reference the old 50000 end');
 const v16Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v16Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v16Index.includes('js/state.js?v=1.5.17'), 'state.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v16Index.includes('js/state.js?v=1.5.18'), 'state.js must be referenced with the bumped ?v=1.5.18 cache-buster');
 const v16Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-Hop Default Range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
 
@@ -1236,7 +1237,7 @@ const v17Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM 加密档 (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
 const v17Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v17Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.17'), 'cdn.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.18'), 'cdn.js must be referenced with the bumped ?v=1.5.18 cache-buster');
 
 // 25. v18: reverse import keeps filled Step-1 fields; the Step-4
 // read-only line is four items on direct nodes and never shows
@@ -1412,8 +1413,8 @@ assert.ok(!v18Hy2Html.includes('SNI：'), 'A protocol with no SNI field must sho
 // (d) Cache-buster moves with the script change; changelog records it.
 const v18Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v18Index.includes('?v=1.5.11'), 'No asset may still reference the stale ?v=1.5.11 cache-buster');
-assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.17'), 'cmdline.js must be referenced with the bumped ?v=1.5.17 cache-buster');
-assert.ok(v18Index.includes('js/ui.js?v=1.5.17'), 'ui.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.18'), 'cmdline.js must be referenced with the bumped ?v=1.5.18 cache-buster');
+assert.ok(v18Index.includes('js/ui.js?v=1.5.18'), 'ui.js must be referenced with the bumped ?v=1.5.18 cache-buster');
 const v18Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('反向导入不再清空已填内容 (v18)'), 'Unreleased section must record the v18 import fix');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('第 4 步只读生效行补齐四项、SNI 不再显示占位符 (v18)'), 'Unreleased section must record the v18 Step-4 fix');
@@ -1501,17 +1502,16 @@ assert.ok(v19Sh.includes('xr_reality.key'), 'Deploy script must persist the Xray
 assert.ok(v19Sh.includes('sb_reality.key'), 'Deploy script must persist the Sing-box Reality keypair');
 assert.ok(v19Sh.includes('xray x25519 -i "$XR_REALITY_PRIV"'), 'Deploy script must re-derive the Xray public key from the private key');
 assert.ok(v19Sh.includes('[ "$XR_DERIVED_PUB" = "$XR_REALITY_PUB" ]'), 'Deploy script must fail the deploy on an Xray Reality keypair mismatch');
-assert.ok(v19Sh.includes('sing-box generate reality-keypair --private-key -'), 'Deploy script must re-derive the Sing-box public key from the private key');
+assert.ok(v19Sh.includes('xray x25519 -i "$SB_REALITY_PRIV"'), 'Deploy script must re-derive the Sing-box public key from the private key (xray x25519 -i — the only documented derive path since v20.3, the sing-box --private-key flag does not exist)');
 assert.ok(v19Sh.includes('[ "$SB_DERIVED_PUB" = "$SB_REALITY_PUB" ]'), 'Deploy script must fail the deploy on a Sing-box Reality keypair mismatch');
-assert.ok(v19Sh.includes('xray x25519 -i "$SB_REALITY_PRIV"'), 'Deploy script must fall back to xray x25519 -i for the Sing-box derive when the sing-box flag yields nothing');
 assert.ok(v19Sh.includes('复用已保存的 Xray Reality 密钥'), 'Deploy script must reuse a saved Xray Reality keypair on redeploy');
 assert.ok(v19Sh.includes('复用已保存的 Sing-box Reality 密钥'), 'Deploy script must reuse a saved Sing-box Reality keypair on redeploy');
 // (d) Cache-buster moves with the script change; changelog records it.
 const v19Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v19Index.includes('?v=1.5.12'), 'No asset may still reference the stale ?v=1.5.12 cache-buster');
-assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.17'), 'bash.js must be referenced with the bumped ?v=1.5.17 cache-buster');
-assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.17'), 'cdn.js must be referenced with the bumped ?v=1.5.17 cache-buster');
-assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.17'), 'edge.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.18'), 'bash.js must be referenced with the bumped ?v=1.5.18 cache-buster');
+assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.18'), 'cdn.js must be referenced with the bumped ?v=1.5.18 cache-buster');
+assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.18'), 'edge.js must be referenced with the bumped ?v=1.5.18 cache-buster');
 const v19Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('Reality 密钥自检+持久化 (v19)'), 'Unreleased section must record the v19 Reality fix');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('VMess allowInsecure 改布尔值 (v19)'), 'Unreleased section must record the v19 VMess fix');
@@ -1533,11 +1533,11 @@ v191Reality.protoConfig = {
   'sb-vless-reality': { port: 1443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'abcd1234', flow: 'xtls-rprx-vision' },
   'sb-any-reality': { port: 11443, password: 'pw-' + AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'abcd1234' }
 };
-// v20: Any-Reality leaves the ML-KEM loop — its server is sing-box AnyTLS,
-// which never required the flag, and Clash timed it out with the flag on.
-const v20AnyClash = AC.getProto('sb-any-reality').buildClash(v191Reality.protoConfig['sb-any-reality'], v191Reality);
-assert.ok(!('support-x25519mlkem768' in v20AnyClash['reality-opts']), 'Any-Reality Clash reality-opts must NOT carry support-x25519mlkem768 (v20: sing-box AnyTLS server does not require ML-KEM)');
-assert.ok(v20AnyClash['reality-opts']['public-key'] && v20AnyClash['reality-opts']['short-id'], 'Any-Reality Clash reality-opts must keep public-key and short-id');
+// v20.3: Any-Reality has no buildClash any more — mihomo's anytls outbound
+// has no reality-opts field, so the generated entry always timed out in
+// Clash. The Clash generator skips protos without buildClash (same as Naive).
+assert.equal(typeof AC.getProto('sb-any-reality').buildClash, 'undefined', 'Any-Reality must not have a Clash builder (mihomo ignores reality-opts)');
+assert.ok(typeof AC.getProto('sb-any-reality').buildLink === 'function', 'Any-Reality must keep its single-node link (Throne/V2rayN use it)');
 for (const id of v191Reality.selectedProtocols) {
   const clash = AC.getProto(id).buildClash(v191Reality.protoConfig[id], v191Reality);
   assert.strictEqual(clash['client-fingerprint'], 'chrome', `${id} Clash fingerprint must stay chrome (only chrome carries the ML-KEM share in mihomo's uTLS)`);
@@ -1548,8 +1548,8 @@ for (const id of v191Reality.selectedProtocols) {
 }
 const v191Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v191Index.includes('?v=1.5.15'), 'No asset may still reference the stale ?v=1.5.15 cache-buster');
-assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.17'), 'reality.js must be referenced with the bumped ?v=1.5.17 cache-buster');
-assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.17'), 'reality-tls.js must be referenced with the bumped ?v=1.5.17 cache-buster');
+assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.18'), 'reality.js must be referenced with the bumped ?v=1.5.18 cache-buster');
+assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.18'), 'reality-tls.js must be referenced with the bumped ?v=1.5.18 cache-buster');
 
 
 // §27 (v20): VMess scy/cipher/security pinned to aes-128-gcm; link keeps
@@ -1643,5 +1643,279 @@ assert.ok(v202Sh.includes('systemctl restart "$svc"'), 'start_service must resta
 assert.ok(!v202Sh.includes('enable --now'), 'start_service must not use enable --now, which is a no-op on an already-running service');
 const v202Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v202Changelog.slice(v202Changelog.indexOf('## [Unreleased]'), v202Changelog.indexOf('## [1.4.4]')).includes('重部署必须重启服务 (v20.2)'), 'Unreleased section must record the v20.2 redeploy-restart fix');
+
+// §30 (v20.3): fixed Argo must show the exact Cloudflare Service URL to copy.
+// 2026-12-11 live fixed-Argo setup: the wizard only showed the local reverse-proxy
+// port (8880), so it was unclear whether the Zero Trust Service URL should be http
+// or https. The carrier strips TLS server-side and listens plaintext, so the only
+// correct value is http://127.0.0.1:<port>; https makes cloudflared TLS-handshake a
+// plaintext listener and fail.
+const v203Html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
+assert.ok(v203Html.includes('id="f-argo-service-url"'), 'fixed Argo section must have the Service URL field');
+assert.ok(v203Html.includes('http://127.0.0.1:8880'), 'Service URL must default to http://127.0.0.1:<carrier port>, never https');
+assert.ok(v203Html.includes('id="btn-copy-argo-url"'), 'Service URL must have a copy button');
+assert.ok(v203Html.includes('?v=1.5.18'), 'cache stamp must be 1.5.18 after the v20.3 change');
+const v203Ui = fs.readFileSync(path.join(ROOT, 'web/js/ui.js'), 'utf8');
+assert.ok(v203Ui.includes("setVal('f-argo-service-url', 'http://127.0.0.1:'"), 'form fill must sync the Service URL with the Argo port');
+assert.ok(v203Ui.includes("urlInp.value = 'http://127.0.0.1:' + syncedPort"), 'carrier switch must sync the Service URL with the new port');
+const v203App = fs.readFileSync(path.join(ROOT, 'web/js/app.js'), 'utf8');
+assert.ok(v203App.includes('btn-copy-argo-url'), 'copy button must be wired to copyText');
+const v203Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v203Changelog.slice(v203Changelog.indexOf('## [Unreleased]'), v203Changelog.indexOf('## [1.4.4]')).includes('固定隧道 Service URL 直接给出来复制 (v20.3)'), 'Unreleased section must record the v20.3 Service URL fix');
+
+// §31 (v20.3): subscription self-check must retry, not warn on every deploy.
+// 2026-12-11 live deploys: the check fired ~1 ms after ac-sub reported active,
+// before its port started listening, so it warned `connection refused` on every
+// deploy while the subscription itself worked fine in all three clients.
+const v203SubState = AC.defaultState();
+v203SubState.serverIp = '203.0.113.10';
+v203SubState.features.cert.type = 'selfsign';
+v203SubState.selectedProtocols = ['xr-vless-reality'];
+v203SubState.protoConfig = { 'xr-vless-reality': { port: 443, sni: 'www.apple.com', shortId: '0123456789abcdef' } };
+const v203SubSh = AC.generators.bash.generate(v203SubState);
+assert.ok(v203SubSh.includes('for _i in 1 2 3 4 5 6; do'), 'subscription self-check must retry the curl instead of firing once');
+assert.ok(v203SubSh.includes('SUB_OK=1'), 'self-check must record success across retries');
+assert.ok(!v203SubSh.includes('curl -fsSk "${SUB_SCHEME}://127.0.0.1:${SUB_PORT}/${SUB_TOKEN}/base64" -o /dev/null && log_info'), 'self-check must not be the old single curl that always loses the startup race');
+const v203SubChangelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v203SubChangelog.slice(v203SubChangelog.indexOf('## [Unreleased]'), v203SubChangelog.indexOf('## [1.4.4]')).includes('订阅自检改重试 (v20.3)'), 'Unreleased section must record the v20.3 subscription self-check retry');
+
+// §32 (v20.3): cert reuse must compare the STORED domain, not the one just written.
+// 2026-12-11 live own-domain test: setup_certs wrote the new acme_domain into
+// cert_domain and then compared cert_domain against acme_domain, so that half of
+// the reuse check could never fail on a domain switch. -checkhost still guards
+// the domain (an sslip cert cannot pass it for a new domain), but the comparison
+// must read the stored value before overwriting it.
+const v203CertState = AC.defaultState();
+v203CertState.serverIp = '192.3.247.22';
+v203CertState.domain = 'zx.wenxiang04.dpdns.org';
+v203CertState.features.cert.type = 'acme';
+v203CertState.features.cert.provider = 'http';
+v203CertState.selectedProtocols = ['xr-vless-reality'];
+v203CertState.protoConfig = { 'xr-vless-reality': { port: 443, sni: 'www.apple.com', shortId: '0123456789abcdef' } };
+const v203CertSh = AC.generators.bash.generate(v203CertState);
+assert.ok(v203CertSh.includes('local stored_domain="$(cat "${AC_DIR}/cert_domain"'), 'setup_certs must read the stored domain before overwriting it');
+assert.ok(v203CertSh.includes('[ "$stored_domain" = "$acme_domain" ]'), 'reuse check must compare the stored domain against the requested domain');
+assert.ok(v203CertSh.indexOf('stored_domain="$(cat') < v203CertSh.indexOf('echo "$acme_domain" > "${AC_DIR}/cert_domain"'), 'stored domain must be read before the new domain is written');
+assert.ok(!v203CertSh.includes('[ "$(cat "${AC_DIR}/cert_domain" 2>/dev/null)" = "$acme_domain" ]'), 'reuse check must not compare cert_domain against itself after overwriting it');
+const v203CertChangelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v203CertChangelog.slice(v203CertChangelog.indexOf('## [Unreleased]'), v203CertChangelog.indexOf('## [1.4.4]')).includes('证书复用先读旧域名 (v20.3)'), 'Unreleased section must record the v20.3 cert reuse fix');
+
+// §33 (v20.3): -checkhost must not be used as a bare condition.
+// 2026-12-11 live own-domain test: the verified acme command ran, wrote
+// cert_domain=zx.wenxiang04.dpdns.org, but the sslip cert stayed on disk and
+// the deploy printed "Reusing existing valid certificate" and completed.
+// Root cause: `openssl x509 -checkhost` prints the verdict but exits 0
+// whether the hostname matches or not (verified on OpenSSL 3.0.13), so as an
+// `&&` condition it can never fail the reuse check — the domain guard was
+// dead in two ways (vacuous comparison + -checkhost exit code). The check
+// must grep -checkhost's output for the positive verdict instead.
+assert.ok(v203CertSh.includes('-checkhost "$acme_domain" 2>/dev/null | grep -q "does match certificate"'), 'acme reuse check must grep -checkhost output for the positive verdict');
+assert.ok(!v203CertSh.includes('-checkhost "$acme_domain" 2>/dev/null &&'), 'acme reuse check must not use bare -checkhost as a condition');
+const v203SelfState = AC.defaultState();
+v203SelfState.serverIp = '192.3.247.22';
+v203SelfState.features.cert.type = 'selfsign';
+v203SelfState.selectedProtocols = ['sb-hysteria2'];
+const v203SelfSh = AC.generators.bash.generate(v203SelfState);
+assert.ok(v203SelfSh.includes('-checkhost \'www.cloudflare.com\' 2>/dev/null | grep -q "does match certificate"'), 'self-signed reuse check must grep -checkhost output for the positive verdict');
+assert.ok(!v203SelfSh.includes('-checkhost \'www.cloudflare.com\' 2>/dev/null &&'), 'self-signed reuse check must not use bare -checkhost as a condition');
+const v203CheckhostChangelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v203CheckhostChangelog.slice(v203CheckhostChangelog.indexOf('## [Unreleased]'), v203CheckhostChangelog.indexOf('## [1.4.4]')).includes('证书复用 -checkhost 改 grep 判据 (v20.3)'), 'Unreleased section must record the v20.3 -checkhost fix');
+
+// §34 (v20.3): Gemini + Google/Play WARP domain lists must be filled from vx.
+// 2026-12-11: Pan's vx lists for these two groups were built up by long
+// testing — Gemini 19 domains, Google/Play 26 suffixes + keywords. AetherCore
+// had only 10 Gemini and 11 Google domains, so Play Store downloads could
+// stall halfway (missing gvt*/ggpht/firebase endpoints). The lists are now
+// merged: Gemini 20 (vx 19 + aistudio.google.com, which only AetherCore had),
+// Google/Play 30 suffixes + keywords gvt, 1e100. vx's Google IP CIDR ranges
+// are not carried over: AetherCore WARP rules are domain-based.
+const v203WarpRules = AC.features.warp.collectRules({ mode: 'selective', apps: ['gemini', 'google'], customDomains: '' });
+for (const d of ['geller-pa.googleapis.com', 'proactivebackend-pa.googleapis.com', 'robinfrontend-pa.googleapis.com', 'webchannel-robinfrontend-pa.googleapis.com', 'alkalicore-pa.clients6.google.com', 'firebaseinstallations.googleapis.com', 'accounts.google.com', 'oauth2.googleapis.com', 'googleusercontent.com', 'gstatic.com']) {
+  assert.ok(v203WarpRules.domains.includes(d), `Gemini WARP list must include ${d} (from vx)`);
+}
+assert.ok(v203WarpRules.domains.includes('aistudio.google.com'), 'Gemini WARP list must keep aistudio.google.com (AetherCore-only)');
+for (const d of ['ggpht.cn', 'gvt0.com', 'gvt1.com', 'gvt9.com', 'appspot.com', 'firebaseio.com', 'firebaseapp.com', 'web.app', 'app-measurement.com', 'crashlytics.com', 'widevine.com', '1e100.net']) {
+  assert.ok(v203WarpRules.domains.includes(d), `Google/Play WARP list must include ${d} (from vx)`);
+}
+assert.ok(v203WarpRules.keywords.includes('gvt'), 'Google/Play WARP keywords must include gvt (from vx)');
+assert.ok(v203WarpRules.keywords.includes('1e100'), 'Google/Play WARP keywords must include 1e100 (from vx)');
+assert.equal(AC.features.warp.APP_RULES.gemini.domains.length, 20, 'Gemini WARP list must be 20 domains after the vx merge');
+assert.equal(AC.features.warp.APP_RULES.google.domains.length, 30, 'Google/Play WARP list must be 30 domains after the vx merge');
+// The merged lists must reach the generated server configs, not just collectRules.
+const v203WarpState = AC.defaultState();
+v203WarpState.serverIp = '192.3.247.22';
+v203WarpState.selectedProtocols = ['xr-vless-reality', 'sb-hysteria2'];
+v203WarpState.features.warp.enabled = true;
+v203WarpState.features.warp.mode = 'selective';
+v203WarpState.features.warp.apps = ['gemini', 'google'];
+const v203WarpXr = AC.generators.bash.buildXrayServerConfig(v203WarpState);
+assert.ok(v203WarpXr.routing.rules.some((r) => r.outboundTag === 'warp' && r.domain && r.domain.includes('domain:gvt1.com')), 'Xray WARP rule must include the vx Google/Play domains');
+const v203WarpSb = AC.generators.bash.buildSingboxServerConfig(v203WarpState);
+assert.ok(v203WarpSb.route.rules.some((r) => r.outbound === 'warp-out' && r.domain_suffix && r.domain_suffix.includes('geller-pa.googleapis.com')), 'sing-box WARP rule must include the vx Gemini domains');
+const v203WarpChangelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v203WarpChangelog.slice(v203WarpChangelog.indexOf('## [Unreleased]'), v203WarpChangelog.indexOf('## [1.4.4]')).includes('Gemini 与 Google/Play 分流域名按 vx 补满 (v20.3)'), 'Unreleased section must record the v20.3 WARP domain merge');
+
+// §35 (v20.3): the last deploy command must be saved on the server and
+// retrievable with `aether cmd`, so a config change months later does not
+// depend on shell history or a note the user kept. 2026-12-12 00:01 Taipei:
+// Pan asked how he could possibly remember the command he ran months ago —
+// the wizard keeps no state (only ac-theme in localStorage), so reopening it
+// is blank. install.sh writes the full one-line command (AC_CFG + fetch) to
+// /etc/aethercore/last_command.txt (600, same as the other secrets there) on
+// every deploy; `aether cmd` prints it; `aether del` wipes /etc/aethercore so
+// the saved command goes with it, which is correct — there is nothing to
+// restore after a full wipe. The saved command is a working redeploy line:
+// the AC_CFG is what the wizard's reverse import reads, and the curl fetch
+// matches the default dlTool.
+const v203InstallSh = fs.readFileSync(path.join(ROOT, 'install.sh'), 'utf8');
+assert.ok(v203InstallSh.includes("last_command.txt"), 'install.sh must save the deploy command to last_command.txt');
+assert.ok(v203InstallSh.includes("AC_CFG='${AC_CFG}'"), 'install.sh must save the AC_CFG in the stored command');
+assert.ok(v203InstallSh.includes('chmod 600 "${AC_DIR}/last_command.txt"'), 'last_command.txt must be 600 (it carries the subscription token inside AC_CFG)');
+const v203AetherCli = fs.readFileSync(path.join(ROOT, 'server/aether-cli.sh'), 'utf8');
+assert.ok(v203AetherCli.includes('show_cmd()'), 'aether CLI must define show_cmd');
+assert.ok(v203AetherCli.includes('cmd)     show_cmd ;;'), 'aether CLI must route `cmd` to show_cmd');
+assert.ok(v203AetherCli.includes('aether cmd'), 'aether CLI help must list aether cmd');
+const v203IndexHtml = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
+assert.ok(v203IndexHtml.includes('aether cmd'), 'Step 5 ops list must include aether cmd');
+const v203Readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+assert.ok(v203Readme.includes('aether cmd'), 'README ops list must include aether cmd');
+const v203CmdChangelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+assert.ok(v203CmdChangelog.slice(v203CmdChangelog.indexOf('## [Unreleased]'), v203CmdChangelog.indexOf('## [1.4.4]')).includes('部署命令存服务器上，`aether cmd` 随时调出来 (v20.3)'), 'Unreleased section must record the v20.3 aether cmd item');
+
+// §36 (v20.3): Step-5 shortcut buttons must cover update / sub-reset /
+// restart — the three ops the CLI already implements but the wizard could
+// not generate a one-liner for, because cmdline.js whitelisted only six
+// shortcuts and the row only had six chips. 2026-12-12 00:24 Taipei: Pan
+// said "尾巴你来搞定" for the open tails list.
+for (const sc of ['update', 'sub-reset', 'restart']) {
+  assert.ok(v203IndexHtml.includes('data-sc="' + sc + '"'), `Shortcut row must have a ${sc} chip`);
+  const scState = AC.defaultState(); scState.shortcut = sc;
+  assert.ok(AC.generators.cmdline.generate(scState).endsWith(' ' + sc), `Shortcut ${sc} must be emitted in the one-liner`);
+}
+const v203CmdlineSrc = fs.readFileSync(path.join(ROOT, 'web/js/generators/cmdline.js'), 'utf8');
+assert.ok(v203CmdlineSrc.includes("'update', 'sub-reset', 'restart'"), 'allowedShortcuts must include update, sub-reset, restart');
+// §37 (v20.3): the CDN preset name must stop promising CDN routing, and
+// the rail must show the IP-priority choice without wrapping. The preset
+// was "有域名 · Cloudflare CDN 优选" although the preferred IP only lands
+// on the Argo node since v15 — and the preset does not even enable Argo.
+// The rail "系统调优" value (BBR 开 · SWAP 开 · ML-KEM 关 · 防火墙 开)
+// wrapped to two lines in the 310px rail, so the separators are dropped.
+const v203StateSrc = fs.readFileSync(path.join(ROOT, 'web/js/state.js'), 'utf8');
+assert.ok(v203StateSrc.includes("name: '有域名 · Argo 优选 IP'"), 'CDN preset must be renamed Argo 优选 IP');
+assert.ok(v203IndexHtml.includes('有域名 · Argo 优选 IP'), 'Preset head must show the renamed preset');
+assert.ok(v203IndexHtml.includes('Argo 优选 IP 或域名（Argo 节点客户端连接入口）'), 'Step-1 field label must say the preferred IP feeds the Argo node');
+assert.ok(v203IndexHtml.includes('<span class="rail-k">优选 IP</span>'), 'Rail label must be 优选 IP, not CDN 优选');
+for (const src of [v203StateSrc, v203IndexHtml, fs.readFileSync(path.join(ROOT, 'web/js/validator.js'), 'utf8')]) {
+  assert.ok(!src.includes('CDN 优选') && !src.includes('Cloudflare CDN'), 'No web source may still promise CDN routing by name');
+}
+assert.ok(v203IndexHtml.includes('id="rail-ipmode"'), 'Rail must have an IP-priority row');
+assert.ok(v14RailSrc.includes("setT('rail-ipmode'"), 'Rail.render must set rail-ipmode');
+assert.ok(v14RailSrc.includes("s.ipMode === 'v4' ? '强制 IPv4'"), 'Rail IP-priority must show the three ipMode values');
+assert.ok(!v14RailSrc.includes("' · SWAP '"), 'Rail switches value must not use · separators (it wrapped in the 310px rail)');
+// §38 (v20.3): the sidebar error box title and the subscription token.
+// "配置冲突" was wrong for most errors (no protocol selected, bad UUID,
+// missing domain are not conflicts); it is now "配置有误". The
+// subscription server rate-limits per client IP (60/min, 429) so a leaked
+// token URL cannot be hammered or guessed at full speed, checked before
+// the token so guessing is throttled too. The stale "96-bit token"
+// comment is fixed to 192-bit, and the initial and reset tokens are both
+// 48 hex chars — the earlier "length differs" tail did not hold.
+assert.ok(v14RailSrc.includes('配置有误（需修正）'), 'Sidebar error box must be titled 配置有误');
+assert.ok(!v14RailSrc.includes('配置冲突（需修正）'), 'Sidebar error box must no longer say 配置冲突');
+const v203SubSrvSrc = fs.readFileSync(path.join(ROOT, 'web/js/generators/sub-server.js'), 'utf8');
+assert.ok(v203SubSrvSrc.includes('_rate_ok'), 'Sub server must rate-limit per client IP');
+assert.ok(v203SubSrvSrc.includes('429'), 'Sub server must answer 429 past the rate limit');
+assert.ok(v203SubSrvSrc.includes('60 per minute'), 'Sub server must document the 60/min rate limit');
+assert.ok(v203SubSrvSrc.includes('192-bit random token'), 'Sub server comment must say 192-bit, not 96-bit');
+assert.ok(!v203SubSrvSrc.includes('96-bit'), 'Sub server must not still claim a 96-bit token');
+assert.equal(AC.randomHex(48).length, 48, 'Initial subscription token must be 48 hex chars');
+assert.ok(v203AetherCli.includes('openssl rand -hex 24'), 'sub-reset must generate a 48-hex-char token too');
+const v203TailsChangelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+const v203Unreleased = v203TailsChangelog.slice(v203TailsChangelog.indexOf('## [Unreleased]'), v203TailsChangelog.indexOf('## [1.4.4]'));
+for (const item of ['第 5 步快捷按钮补齐 update / sub-reset / restart (v20.3)', 'CDN 预设改名 Argo 优选 IP (v20.3)', '汇总栏加 IP 优先一行；系统调优行不再换行 (v20.3)', '侧栏红框改名“配置有误”；订阅服务按 IP 限速 (v20.3)', 'sing-box Reality 公钥派生去掉不存在的 --private-key 尝试 (v20.3)']) {
+  assert.ok(v203Unreleased.includes(item), `Unreleased section must record the v20.3 tails item: ${item}`);
+}
+// §39 (v20.3): sing-box Reality public keys must be derived with
+// `xray x25519 -i`, never with a sing-box --private-key flag that does
+// not exist. Checked 2026-12-12 against sing-box docs and third-party
+// guides: `generate reality-keypair` only generates a fresh pair; the
+// documented recompute path is `xray x25519 -i`. The old sing-box
+// attempt always failed silently and the xray fallback did the work.
+const v203BashSrc = fs.readFileSync(path.join(ROOT, 'web/js/generators/bash.js'), 'utf8');
+assert.ok(!v203BashSrc.includes('reality-keypair --private-key'), 'Deploy script must not try the nonexistent sing-box --private-key flag');
+assert.ok(v203BashSrc.includes('xray x25519 -i "$SB_REALITY_PRIV"'), 'Deploy script must derive the sing-box Reality public key with xray x25519 -i');
+const v203ApplyCfg = fs.readFileSync(path.join(ROOT, 'server/apply_cfg.py'), 'utf8');
+assert.ok(!v203ApplyCfg.includes('"--private-key", "-"'), 'apply_cfg.py must not invoke the nonexistent sing-box --private-key flag');
+assert.ok(v203ApplyCfg.includes('["x25519", "-i", priv]'), 'apply_cfg.py must derive Reality public keys with xray x25519 -i');
+// §40 (v20.3): the generated sing-box client subscription must carry an
+// explicit default_domain_resolver, or sing-box 1.14 refuses to init any
+// domain-addressed outbound ("missing domain resolver for domain server
+// address", seen 2026-12-12 on sing-box desktop 1.14.9 importing a config
+// whose Naive outbound serves the cert domain). Reproduced locally with
+// the real 1.14.9 binary: the full config fails without this line and
+// passes with it. 'local' is the direct DoH resolver (no detour), so
+// resolving an outbound's server never depends on another outbound.
+// independent_cache is dropped: deprecated in 1.14, removed in 1.16.
+const v203SbSubSrc = fs.readFileSync(path.join(ROOT, 'web/js/generators/singbox-sub.js'), 'utf8');
+assert.ok(v203SbSubSrc.includes("default_domain_resolver: 'local'"), 'sing-box subscription generator must set route.default_domain_resolver to local');
+assert.ok(!v203SbSubSrc.includes('independent_cache'), 'sing-box subscription generator must not emit the deprecated independent_cache field');
+const v203SbSubState = AC.defaultState();
+v203SbSubState.serverIp = '203.0.113.10'; v203SbSubState.domain = 'node.example.com';
+v203SbSubState.features.cert.type = 'acme';
+v203SbSubState.selectedProtocols = ['xr-vless-reality', 'sb-naive'];
+v203SbSubState.protoConfig = {
+  'xr-vless-reality': { port: 443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'abcd1234' },
+  'sb-naive': { port: 12443, username: 'aether', password: 'testpassword1' }
+};
+const v203SbSubJson = JSON.parse(AC.generators.singboxSub.generate(v203SbSubState));
+assert.strictEqual(v203SbSubJson.route.default_domain_resolver, 'local', 'Generated sing-box subscription must set route.default_domain_resolver to local');
+assert.ok(!('independent_cache' in v203SbSubJson.dns), 'Generated sing-box subscription must not contain dns.independent_cache');
+assert.ok(v203SbSubJson.outbounds.some(function(o) { return o.type === 'naive' && o.server === 'node.example.com'; }), 'Generated sing-box subscription must still include the domain-addressed Naive outbound this fix is for');
+assert.ok(v203Unreleased.includes('sing-box 订阅加 default_domain_resolver，修 1.14 桌面导入失败 (v20.3)'), 'Unreleased section must record the v20.3 sing-box default_domain_resolver item');
+
+// §41 (v20.3): gRPC is no longer offered as an Argo carrier. 2026-12-12 01:25
+// Taipei live test: XR-gRPC as fixed Argo bearer failed on all three clients
+// (Throne `v2ray-grpc: unexpected status: 502 Bad Gateway`, Clash Timeout,
+// V2rayN -1 skip) while the CF gRPC toggle was ON, the tunnel was Healthy and
+// the port (2083) was right. Research (CF docs, cloudflared #1641, Xray guide,
+// NetBird) confirmed it is a known hard problem: cloudflared speaks HTTP/1.1
+// to the origin by default, gRPC needs HTTP/2, http2Origin is silently ignored
+// on an http:// service, and the docs say public-hostname Tunnel gRPC is not
+// currently supported. Decision: drop gRPC as a bearer, keep it as a direct
+// TLS node; four Argo carriers remain (SB-VMess-WS, XR-VMess-WS, XR-VLESS-WS,
+// XR-XHTTP-TLS). The wizard must not offer it, and no UI text may list it
+// as an Argo option any more.
+const v203GrpcGone = AC.getProto('xr-vless-grpc');
+assert.equal(v203GrpcGone.supportsArgo, false, 'gRPC must not be an Argo carrier');
+assert.ok(!v203GrpcGone.description.includes('Argo'), 'gRPC card must not mention Argo any more');
+assert.ok(!JSON.stringify(v203GrpcGone.tags).includes('Argo'), 'gRPC tags must not mention Argo any more');
+const v203Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
+assert.ok(v203Index.includes('固定隧道（自有域名 + Token · 支持 WS / XHTTP）'), 'fixed tunnel label must list only WS / XHTTP');
+assert.ok(!v203Index.includes('支持 WS / XHTTP / gRPC'), 'fixed tunnel label must not list gRPC any more');
+assert.ok(!v203Ui.includes('XHTTP / gRPC') && !v203Ui.includes('XHTTP 与 gRPC'), 'Argo hints must not list gRPC as a carrier any more');
+assert.ok(v203Unreleased.includes('gRPC 不再作为 Argo 承载 (v20.3)'), 'Unreleased section must record the v20.3 gRPC removal item');
+
+// §42 (v20.3): Any-Reality leaves the Clash subscription but stays in the
+// single-node links. 2026-12-12 02:08 Taipei live test: both remaining Argo
+// bearers passed (XR-VLESS-WS-Argo-Fixed Clash 216, XR-VMess-WS-Argo-Fixed
+// Clash 256 / Throne 224), and Any-Reality timed out in Clash both rounds
+// while passing in Throne at 296ms. Root cause is upstream mihomo: its
+// anytls outbound has no reality-opts field, so the public-key/short-id
+// the generator wrote were ignored and the plain AnyTLS handshake against
+// the Reality server timed out. Decision: drop it from the Clash YAML
+// only (delete buildClash, like Naive); the anytls:// link stays, so
+// Throne/V2rayN/sing-box keep using it, and three Reality nodes remain
+// that work in every client (XR-Reality, XR-XHTTP-Reality, SB-Reality).
+const v203AnyState = AC.defaultState();
+v203AnyState.serverIp = '203.0.113.10';
+v203AnyState.selectedProtocols = ['sb-any-reality', 'xr-vless-reality', 'sb-anytls'];
+const v203AnyClashYaml = AC.generators.clash.generate(v203AnyState);
+assert.ok(!v203AnyClashYaml.includes('Any-Reality'), 'Clash YAML must not list Any-Reality any more');
+assert.ok(v203AnyClashYaml.includes('Aether-XR-Reality'), 'Clash YAML must still list the other Reality nodes');
+const v203AnyLinks = AC.generators.nodeLinks.generate(v203AnyState);
+const v203AnyLink = v203AnyLinks.find((n) => n.id === 'sb-any-reality');
+assert.ok(v203AnyLink && v203AnyLink.link.includes('anytls://') && v203AnyLink.link.includes('security=reality'), 'single-node links must still carry the Any-Reality link');
+assert.ok(typeof AC.getProto('sb-any-reality').buildSingboxClient === 'function', 'Any-Reality must stay in the sing-box subscription');
+assert.ok(v203Unreleased.includes('Any-Reality 不再进 Clash 订阅 (v20.3)'), 'Unreleased section must record the v20.3 Any-Reality removal item');
 
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

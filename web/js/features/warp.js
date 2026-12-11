@@ -9,7 +9,7 @@
 
   var APP_RULES = {
     openai:  { label: 'ChatGPT / OpenAI', domains: ['openai.com', 'chatgpt.com', 'oaistatic.com', 'oaiusercontent.com', 'ai.com', 'auth0.com'], kw: ['openai', 'chatgpt'] },
-    gemini:  { label: 'Gemini', domains: ['gemini.google.com', 'gemini.google', 'gemini.gstatic.com', 'bard.google.com', 'deepmind.com', 'deepmind.google', 'generativeai.google', 'generativelanguage.googleapis.com', 'aistudio.google.com', 'alkalimakersuite-pa.clients6.google.com'], kw: [] },
+    gemini:  { label: 'Gemini', domains: ['gemini.google.com', 'gemini.google', 'gemini.gstatic.com', 'bard.google.com', 'deepmind.com', 'deepmind.google', 'generativeai.google', 'generativelanguage.googleapis.com', 'aistudio.google.com', 'alkalimakersuite-pa.clients6.google.com', 'geller-pa.googleapis.com', 'proactivebackend-pa.googleapis.com', 'robinfrontend-pa.googleapis.com', 'webchannel-robinfrontend-pa.googleapis.com', 'alkalicore-pa.clients6.google.com', 'firebaseinstallations.googleapis.com', 'accounts.google.com', 'oauth2.googleapis.com', 'googleusercontent.com', 'gstatic.com'], kw: [] },
     claude:  { label: 'Claude', domains: ['anthropic.com', 'claude.ai'], kw: ['claude'] },
     netflix: { label: 'Netflix', domains: ['netflix.com', 'netflix.net', 'nflxvideo.net', 'nflximg.net', 'nflxext.com', 'nflxso.net'], kw: ['netflix'] },
     disney:  { label: 'Disney+', domains: ['disneyplus.com', 'disney.com', 'dssott.com', 'bamgrid.com'], kw: ['disneyplus'] },
@@ -18,7 +18,7 @@
     meta:    { label: 'Meta / IG', domains: ['instagram.com', 'cdninstagram.com', 'facebook.com', 'fb.com', 'fb.me', 'fbcdn.net', 'threads.net', 'meta.com', 'meta.ai'], kw: ['instagram', 'facebook'] },
     xreddit: { label: 'X / Reddit', domains: ['twitter.com', 'x.com', 'twimg.com', 'reddit.com', 'redditmedia.com'], kw: ['twitter', 'reddit'] },
     prime:   { label: 'Prime / Spotify', domains: ['primevideo.com', 'amazonvideo.com', 'spotify.com', 'scdn.co', 'spotifycdn.com'], kw: ['primevideo', 'spotify'] },
-    google:  { label: 'Google / Play', domains: ['google.com', 'googleapis.com', 'gstatic.com', 'googleusercontent.com', 'android.com', 'goog', 'g.co', 'goo.gl', 'ggpht.com', 'xn--ngstr-lra8j.com', 'recaptcha.net'], kw: ['google', 'gmail', 'gstatic', 'googleapis'] }
+    google:  { label: 'Google / Play', domains: ['google.com', 'googleapis.com', 'gstatic.com', 'googleusercontent.com', 'android.com', 'goog', 'g.co', 'goo.gl', 'ggpht.com', 'xn--ngstr-lra8j.com', 'recaptcha.net', 'ggpht.cn', 'gvt0.com', 'gvt1.com', 'gvt2.com', 'gvt3.com', 'gvt4.com', 'gvt5.com', 'gvt6.com', 'gvt7.com', 'gvt8.com', 'gvt9.com', 'appspot.com', 'firebaseio.com', 'firebaseapp.com', 'web.app', 'app-measurement.com', 'crashlytics.com', 'widevine.com', '1e100.net'], kw: ['google', 'gmail', 'gstatic', 'googleapis', 'gvt', '1e100'] }
   };
 
   AC.features.warp = {

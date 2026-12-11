@@ -50,6 +50,16 @@ show_sub() {
   fi
 }
 
+show_cmd() {
+  if [ -f "${AC_DIR}/last_command.txt" ]; then
+    cat "${AC_DIR}/last_command.txt"
+  else
+    echo "未找到上次部署命令: 本次部署前的版本不会保存, 可用 history 翻找"
+    echo "  grep AC_CFG ~/.bash_history | tail -3"
+    exit 1
+  fi
+}
+
 
 # aether update: ONE command, program + cores (the vx one-click update
 # model). First upgrades the PROGRAM (CLI + server + JS generators)
@@ -213,6 +223,7 @@ case "$cmd" in
   status)  show_status ;;
   nodes)   cat "${AC_DIR}/nodes.txt" ;;
   sub)     show_sub ;;
+  cmd)     show_cmd ;;
   sub-reset)
     ntok=$(openssl rand -hex 24)
     NTOK="$ntok" python3 - <<'PYRESET'
@@ -322,5 +333,6 @@ PYRESET
     echo "  aether update          一键更新：程序（生成器+服务端+CLI）+ 内核，保留证书/节点/Token/Argo/WARP"
     echo "  aether upgrade [core]  只升级内核 Xray / Sing-box 二进制（不碰程序与配置）"
     echo "  aether restart         重启全部服务"
+    echo "  aether cmd             查看上次部署命令（粘贴回向导反向导入）"
     echo "  aether del             彻底卸载" ;;
 esac

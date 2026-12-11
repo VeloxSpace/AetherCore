@@ -51,7 +51,7 @@
       step1Err('绑定域名格式无效（示例：node.example.com，请勿带 https://、路径或端口）。');
     }
     if (s.cdnIp && !isValidIp(s.cdnIp) && !isValidHost(s.cdnIp)) {
-      step1Err('CDN 优选 IP 或域名格式无效（仅填写纯 IPv4/IPv6 或域名，勿带端口或空格）。');
+      step1Err('优选 IP 或域名格式无效（仅填写纯 IPv4/IPv6 或域名，勿带端口或空格）。');
     }
     if (!['auto', 'v4', 'v6'].includes(s.ipMode || 'auto')) step1Err('IP 导出模式无效。');
     if (!/^(?:latest|v?\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?)$/.test(s.xrayVersion || 'latest')) step1Err('Xray 版本格式无效。');

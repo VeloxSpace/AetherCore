@@ -23,6 +23,7 @@
       var cert = state.features.cert;
       var domain = state.domain || 'www.cloudflare.com';
       var lines = ['setup_certs() {', '  mkdir -p "${AC_DIR}/certs"', '  log_step "配置 TLS 证书"'];
+      lines.push('  local stored_domain="$(cat "${AC_DIR}/cert_domain" 2>/dev/null || true)"');
 
       if (cert.type === 'sslip' || (cert.type === 'acme' && (state.domain || cert.type === 'sslip'))) {
         if (cert.type === 'sslip') {
@@ -34,7 +35,7 @@
           lines.push('  echo "$acme_domain" > "${AC_DIR}/cert_domain"');
         }
         lines.push('  local acme_email=' + AC.shellQuote(cert.email || 'ac@aethercore.dev') + ';')
-        lines.push('  if [ -f "${AC_DIR}/certs/fullchain.pem" ] && [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && [ "$(cat "${AC_DIR}/cert_domain" 2>/dev/null)" = "$acme_domain" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkhost "$acme_domain" 2>/dev/null && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
+        lines.push('  if [ -f "${AC_DIR}/certs/fullchain.pem" ] && [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && [ "$stored_domain" = "$acme_domain" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkhost "$acme_domain" 2>/dev/null | grep -q "does match certificate" && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
         lines.push('    log_info "Reusing existing valid certificate for $acme_domain (ACME skipped)"');
         lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');
         lines.push('    return 0');
@@ -73,7 +74,7 @@
       } else {
         lines.push('  rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem"');
         var ipSan = ' && { if [[ "$VPS_IP" == *:* || "$VPS_IP" =~ ^[0-9]+(\\.[0-9]+){3}$ ]]; then openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkip "$VPS_IP" 2>/dev/null; fi; }';
-        lines.push('  if [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkhost ' + AC.shellQuote(domain) + ' 2>/dev/null' + ipSan + ' && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
+        lines.push('  if [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkhost ' + AC.shellQuote(domain) + ' 2>/dev/null | grep -q "does match certificate"' + ipSan + ' && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
         lines.push('    log_info "Reusing existing valid self-signed certificate"');
         lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');
         lines.push('    log_info "TLS 证书就绪: ${AC_DIR}/certs/cert.pem"');

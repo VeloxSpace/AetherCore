@@ -92,7 +92,7 @@
       cert: { type: 'selfsign' }
     },
     cdn: {
-      name: '有域名 · Cloudflare CDN 优选',
+      name: '有域名 · Argo 优选 IP',
       selectedProtocols: ['xr-xhttp-tls', 'xr-vmess-ws'],
       protoConfig: { 'xr-xhttp-tls': { port: 443 }, 'xr-vmess-ws': { port: 2053 } },
       warp: { enabled: false },

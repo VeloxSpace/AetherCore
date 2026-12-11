@@ -86,9 +86,6 @@
         '?security=reality&sni=' + encodeURIComponent(c.sni) + '&fp=chrome&pbk=__SB_REALITY_PUB__&sid=' + c.shortId +
         '#' + encodeURIComponent(AC.nodeLabel(s, 'Any-Reality'));
     },
-    buildClash: function(c, s) {
-      return { name: AC.nodeLabel(s, 'Any-Reality'), type: 'anytls', server: AC.directHost(s), port: Number(c.port), password: c.password, sni: c.sni, 'client-fingerprint': 'chrome', 'reality-opts': { 'public-key': '__SB_REALITY_PUB__', 'short-id': c.shortId } };
-    },
     buildSingboxClient: function(c, s) {
       return { tag: AC.nodeLabel(s, 'Any-Reality'), type: 'anytls', server: AC.directHost(s), server_port: Number(c.port), password: c.password, tls: { enabled: true, server_name: c.sni, utls: { enabled: true, fingerprint: 'chrome' }, reality: { enabled: true, public_key: '__SB_REALITY_PUB__', short_id: c.shortId } } };
     }
