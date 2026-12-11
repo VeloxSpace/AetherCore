@@ -58,12 +58,13 @@
       // is trusted by pinning its SHA-256 fingerprint (pcs). The
       // fingerprint is filled in at deploy time from cert.pem.
       var pcs = (!AC.isBehindArgo(this, c, s) && s.features.cert.type === 'selfsign') ? '&pcs=__CERT_SHA256__' : '';
+      var vcn = '&vcn=' + encodeURIComponent(sni);
       var label = useArgo ? AC.argoNodeName(this, c, s, 'XR-XHTTP') : AC.nodeLabel(s, 'XR-XHTTP-TLS');
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.clientHostFor(this, c, s), AC.clientPortFor(this, c, s)) +
         '?encryption=' + (mlkem ? '__XR_VLESS_ENC__' : 'none') + '&security=tls&sni=' + encodeURIComponent(sni) + '&host=' + encodeURIComponent(sni) +
         (vision ? '&flow=xtls-rprx-vision' : '') +
         '&alpn=h2&fp=chrome&type=xhttp&mode=' + encodeURIComponent(c.mode || 'auto') + '&path=' + encodeURIComponent(c.path || '/xhttp') +
-        pcs + '#' + encodeURIComponent(label);
+        pcs + vcn + '#' + encodeURIComponent(label);
     },
     buildClash: function(c, s) {
       var useArgo = AC.isArgoProto(this, c, s);
@@ -143,7 +144,7 @@
         '?encryption=' + (mlkem ? '__XR_VLESS_ENC__' : 'none') + '&security=tls&sni=' + encodeURIComponent(sni) +
         (vision ? '&flow=xtls-rprx-vision' : '') +
         '&fp=chrome&alpn=h3&type=xhttp&path=' + encodeURIComponent(c.path || '/xhttp-udp') + '&mode=stream-one&fm=' + fm +
-        pcs + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-UDP'));
+        pcs + '&vcn=' + encodeURIComponent(sni) + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-XHTTP-UDP'));
     },
     buildClash: function(c, s) {
       var sni = c.sni || AC.certDomain(s) || 'www.cloudflare.com';
@@ -264,8 +265,9 @@
     },
     buildLink: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
-      var allowInsecure = (!AC.isBehindArgo(this, c, s) && s.features.cert.type === 'selfsign') ? '1' : '';
-      return 'vmess://' + AC.base64Encode(JSON.stringify({ v: '2', ps: AC.argoNodeName(this, c, s, 'XR-VMess-WS'), add: AC.clientHostFor(this, c, s), port: String(AC.clientPortFor(this, c, s)), id: c.uuid, aid: '0', scy: 'auto', net: 'ws', type: 'none', host: sni, path: c.path || '/vmws', tls: 'tls', sni: sni, allowInsecure: allowInsecure, insecure: allowInsecure }));
+      var obj = { v: '2', ps: AC.argoNodeName(this, c, s, 'XR-VMess-WS'), add: AC.clientHostFor(this, c, s), port: String(AC.clientPortFor(this, c, s)), id: c.uuid, aid: '0', scy: 'auto', net: 'ws', type: 'none', host: sni, path: c.path || '/vmws', tls: 'tls', sni: sni };
+      if (!AC.isBehindArgo(this, c, s) && s.features.cert.type === 'selfsign') { obj.allowInsecure = true; obj.insecure = true; }
+      return 'vmess://' + AC.base64Encode(JSON.stringify(obj));
     },
     buildClash: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);

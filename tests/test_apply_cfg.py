@@ -1,9 +1,12 @@
 import base64
 import json
 import os
+import stat
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server"))
@@ -79,6 +82,127 @@ class ConfigValidationTests(unittest.TestCase):
         data["f"]["cert"]["type"] = "sslip"
         with self.assertRaises(SystemExit):
             apply_cfg.validate_compact_cfg(data)
+
+
+class RefreshArgoSubTests(unittest.TestCase):
+    XR_PRIV = "a" * 43
+    XR_PUB = "b" * 43
+    SB_PRIV = "c" * 43
+    SB_PUB = "d" * 43
+    STALE_XR_PUB = "s" * 43
+    STALE_SB_PUB = "t" * 43
+
+    def _fake_base(self, tmp):
+        base = os.path.join(tmp, "aethercore")
+        os.makedirs(os.path.join(base, "sub"))
+        repl = {
+            "__ARGO_DOMAIN__": "old.trycloudflare.com",
+            "__XR_REALITY_PUB__": self.STALE_XR_PUB,
+            "__SB_REALITY_PUB__": self.STALE_SB_PUB,
+        }
+        with open(os.path.join(base, "sub", "vars.json"), "w") as f:
+            json.dump(repl, f)
+        nodes_tpl = (
+            "vless://11111111-1111-1111-1111-111111111111@203.0.113.10:443"
+            "?encryption=none&security=reality&sni=www.apple.com&fp=chrome"
+            "&pbk=__XR_REALITY_PUB__&sid=abcd1234&type=tcp#XR-Reality\n"
+            "vless://22222222-2222-2222-2222-222222222222@203.0.113.10:1443"
+            "?encryption=none&security=reality&sni=www.apple.com&fp=chrome"
+            "&pbk=__SB_REALITY_PUB__&sid=abcd1234&type=tcp#SB-Reality\n"
+        )
+        with open(os.path.join(base, "sub", "nodes.tpl"), "w") as f:
+            f.write(nodes_tpl)
+        with open(os.path.join(base, "sub", "clash.tpl"), "w") as f:
+            f.write("argo: __ARGO_DOMAIN__\nxr: __XR_REALITY_PUB__\nsb: __SB_REALITY_PUB__\n")
+        with open(os.path.join(base, "sub", "singbox.tpl"), "w") as f:
+            f.write('{"argo": "__ARGO_DOMAIN__", "xr": "__XR_REALITY_PUB__", "sb": "__SB_REALITY_PUB__"}\n')
+        with open(os.path.join(base, "xray.json"), "w") as f:
+            json.dump({"inbounds": [{"streamSettings": {"realitySettings": {"privateKey": self.XR_PRIV}}}]}, f)
+        with open(os.path.join(base, "sing-box.json"), "w") as f:
+            json.dump({"inbounds": [{"tls": {"reality": {"private_key": self.SB_PRIV}}}]}, f)
+        return base
+
+    def _fake_bin(self, tmp):
+        bindir = os.path.join(tmp, "bin")
+        os.makedirs(bindir)
+        with open(os.path.join(bindir, "xray"), "w") as f:
+            f.write('#!/bin/sh\nif [ "$1" = "x25519" ] && [ "$2" = "-i" ]; then\n'
+                    f'  printf \'PrivateKey: %s\\nPassword (PublicKey): {self.XR_PUB}\\n\' "$3"\nfi\n')
+        with open(os.path.join(bindir, "sing-box"), "w") as f:
+            f.write('#!/bin/sh\nif [ "$1" = "generate" ] && [ "$2" = "reality-keypair" ]; then\n'
+                    '  read priv\n'
+                    f'  printf \'PrivateKey: %s\\nPublicKey: {self.SB_PUB}\\n\' "$priv"\nfi\n')
+        os.chmod(os.path.join(bindir, "xray"), 0o755)
+        os.chmod(os.path.join(bindir, "sing-box"), 0o755)
+        return bindir
+
+    def test_refresh_rederives_pubs_from_live_configs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._fake_base(tmp)
+            bindir = self._fake_bin(tmp)
+            env = dict(os.environ, PATH=bindir + os.pathsep + os.environ.get("PATH", ""))
+            with mock.patch.dict(os.environ, {"PATH": env["PATH"]}):
+                apply_cfg.refresh_argo_sub("new.trycloudflare.com", base=base)
+            repl = json.load(open(os.path.join(base, "sub", "vars.json")))
+            self.assertEqual(repl["__ARGO_DOMAIN__"], "new.trycloudflare.com")
+            self.assertEqual(repl["__XR_REALITY_PUB__"], self.XR_PUB)
+            self.assertEqual(repl["__SB_REALITY_PUB__"], self.SB_PUB)
+            nodes = Path(os.path.join(base, "nodes.txt")).read_text()
+            self.assertIn(f"pbk={self.XR_PUB}", nodes)
+            self.assertIn(f"pbk={self.SB_PUB}", nodes)
+            self.assertNotIn(self.STALE_XR_PUB, nodes)
+            self.assertNotIn(self.STALE_SB_PUB, nodes)
+            self.assertNotIn("__XR_REALITY_PUB__", nodes)
+            clash = Path(os.path.join(base, "sub", "clash.yaml")).read_text()
+            self.assertIn("new.trycloudflare.com", clash)
+            self.assertIn(self.XR_PUB, clash)
+            for name, priv, pub in (("xr_reality.key", self.XR_PRIV, self.XR_PUB),
+                                    ("sb_reality.key", self.SB_PRIV, self.SB_PUB)):
+                key_path = os.path.join(base, name)
+                self.assertTrue(os.path.isfile(key_path), f"{name} must be backfilled from the live config")
+                self.assertEqual(stat.S_IMODE(os.stat(key_path).st_mode), 0o600)
+                self.assertEqual(Path(key_path).read_text(), f"{priv}\n{pub}\n")
+
+    def test_refresh_keeps_stale_pubs_when_derive_unavailable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._fake_base(tmp)
+            with mock.patch("shutil.which", return_value=None):
+                apply_cfg.refresh_argo_sub("new.trycloudflare.com", base=base)
+            repl = json.load(open(os.path.join(base, "sub", "vars.json")))
+            self.assertEqual(repl["__XR_REALITY_PUB__"], self.STALE_XR_PUB)
+            self.assertEqual(repl["__SB_REALITY_PUB__"], self.STALE_SB_PUB)
+            self.assertEqual(repl["__ARGO_DOMAIN__"], "new.trycloudflare.com")
+            nodes = Path(os.path.join(base, "nodes.txt")).read_text()
+            self.assertIn(f"pbk={self.STALE_XR_PUB}", nodes)
+            self.assertFalse(os.path.exists(os.path.join(base, "xr_reality.key")))
+            self.assertFalse(os.path.exists(os.path.join(base, "sb_reality.key")))
+
+    def test_x25519_output_parsing_both_label_styles(self):
+        class FakeProc:
+            def __init__(self, stdout, returncode=0):
+                self.stdout = stdout
+                self.returncode = returncode
+
+        new_style = FakeProc(f"PrivateKey: {'a' * 43}\nPassword (PublicKey): {self.XR_PUB}\nHash32: {'e' * 43}\n")
+        with mock.patch.object(apply_cfg.subprocess, "run", return_value=new_style):
+            self.assertEqual(apply_cfg._x25519_pubkey("a" * 43, "xray", ["x25519", "-i", "a" * 43]), self.XR_PUB)
+        old_style = FakeProc(f"Private key: {'a' * 43}\nPublic key: {self.XR_PUB}\n")
+        with mock.patch.object(apply_cfg.subprocess, "run", return_value=old_style):
+            self.assertEqual(apply_cfg._x25519_pubkey("a" * 43, "xray", ["x25519", "-i", "a" * 43]), self.XR_PUB)
+        failed = FakeProc("", returncode=1)
+        with mock.patch.object(apply_cfg.subprocess, "run", return_value=failed):
+            self.assertEqual(apply_cfg._x25519_pubkey("a" * 43, "xray", ["x25519", "-i", "a" * 43]), "")
+
+    def test_derive_rejects_malformed_priv_without_calling_binary(self):
+        with mock.patch.object(apply_cfg.subprocess, "run", side_effect=AssertionError("binary must not be called")):
+            self.assertEqual(apply_cfg._derive_reality_pub("short", "xray"), "")
+            self.assertEqual(apply_cfg._derive_reality_pub("", "singbox"), "")
+
+    def test_live_privs_reads_both_cores(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._fake_base(tmp)
+            self.assertEqual(apply_cfg._live_reality_privs(base), {"xray": self.XR_PRIV, "singbox": self.SB_PRIV})
+            self.assertEqual(apply_cfg._live_reality_privs(os.path.join(tmp, "missing")), {})
 
 
 if __name__ == "__main__":

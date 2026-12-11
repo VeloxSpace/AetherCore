@@ -184,10 +184,24 @@
       lines.push('SB_REALITY_PRIV="" ; SB_REALITY_PUB=""');
       if (needXrReality) {
         lines = lines.concat([
-          'XR_KEY_OUT=$(xray x25519 2>/dev/null || true)',
-          'XR_REALITY_PRIV=$(echo "$XR_KEY_OUT" | awk -F\': *\' \'/Private[Kk]ey|Private key/{print $2}\' || true)',
-          'XR_REALITY_PUB=$(echo "$XR_KEY_OUT" | awk -F\': *\' \'/Public[Kk]ey|Public key|Password/{print $2}\' || true)',
-          '[ -n "$XR_REALITY_PRIV" ] && [ -n "$XR_REALITY_PUB" ] || log_error "Xray Reality 密钥生成失败"'
+          'if [ -f "${AC_DIR}/xr_reality.key" ]; then',
+          '  XR_REALITY_PRIV=$(sed -n \'1p\' "${AC_DIR}/xr_reality.key")',
+          '  XR_REALITY_PUB=$(sed -n \'2p\' "${AC_DIR}/xr_reality.key")',
+          '  printf \'%s\' "$XR_REALITY_PRIV" | grep -Eq \'^[A-Za-z0-9_-]{43}$\' || log_error "已保存的 Xray Reality 密钥损坏，请删除 ${AC_DIR}/xr_reality.key 后重新部署"',
+          '  printf \'%s\' "$XR_REALITY_PUB" | grep -Eq \'^[A-Za-z0-9_-]{43}$\' || log_error "已保存的 Xray Reality 密钥损坏，请删除 ${AC_DIR}/xr_reality.key 后重新部署"',
+          '  XR_DERIVED_PUB=$(xray x25519 -i "$XR_REALITY_PRIV" 2>/dev/null | awk -F\': *\' \'/Public[Kk]ey|Public key|Password/{print $2}\' || true)',
+          '  [ -n "$XR_DERIVED_PUB" ] || log_error "Xray Reality 公钥派生失败"',
+          '  [ "$XR_DERIVED_PUB" = "$XR_REALITY_PUB" ] || log_error "已保存的 Xray Reality 公钥与私钥不匹配，请删除 ${AC_DIR}/xr_reality.key 后重新部署"',
+          '  log_info "复用已保存的 Xray Reality 密钥"',
+          'else',
+          '  XR_KEY_OUT=$(xray x25519 2>/dev/null || true)',
+          '  XR_REALITY_PRIV=$(echo "$XR_KEY_OUT" | awk -F\': *\' \'/Private[Kk]ey|Private key/{print $2}\' || true)',
+          '  XR_REALITY_PUB=$(echo "$XR_KEY_OUT" | awk -F\': *\' \'/Public[Kk]ey|Public key|Password/{print $2}\' || true)',
+          '  [ -n "$XR_REALITY_PRIV" ] && [ -n "$XR_REALITY_PUB" ] || log_error "Xray Reality 密钥生成失败"',
+          '  XR_DERIVED_PUB=$(xray x25519 -i "$XR_REALITY_PRIV" 2>/dev/null | awk -F\': *\' \'/Public[Kk]ey|Public key|Password/{print $2}\' || true)',
+          '  [ "$XR_DERIVED_PUB" = "$XR_REALITY_PUB" ] || log_error "Xray Reality 公钥与私钥不匹配，拒绝部署"',
+          '  printf \'%s\\n%s\\n\' "$XR_REALITY_PRIV" "$XR_REALITY_PUB" > "${AC_DIR}/xr_reality.key" && chmod 600 "${AC_DIR}/xr_reality.key"',
+          'fi'
         ]);
       }
       // v17: keys are generated whenever any node needs ML-KEM — the
@@ -205,10 +219,25 @@
       }
       if (needSbReality) {
         lines = lines.concat([
-          'SB_KEY_OUT=$(sing-box generate reality-keypair 2>/dev/null || true)',
-          'SB_REALITY_PRIV=$(echo "$SB_KEY_OUT" | awk -F\': *\' \'/PrivateKey/{print $2}\' || true)',
-          'SB_REALITY_PUB=$(echo "$SB_KEY_OUT" | awk -F\': *\' \'/PublicKey/{print $2}\' || true)',
-          '[ -n "$SB_REALITY_PRIV" ] && [ -n "$SB_REALITY_PUB" ] || log_error "Sing-box Reality 密钥生成失败"'
+          'if [ -f "${AC_DIR}/sb_reality.key" ]; then',
+          '  SB_REALITY_PRIV=$(sed -n \'1p\' "${AC_DIR}/sb_reality.key")',
+          '  SB_REALITY_PUB=$(sed -n \'2p\' "${AC_DIR}/sb_reality.key")',
+          '  printf \'%s\' "$SB_REALITY_PRIV" | grep -Eq \'^[A-Za-z0-9_-]{43}$\' || log_error "已保存的 Sing-box Reality 密钥损坏，请删除 ${AC_DIR}/sb_reality.key 后重新部署"',
+          '  printf \'%s\' "$SB_REALITY_PUB" | grep -Eq \'^[A-Za-z0-9_-]{43}$\' || log_error "已保存的 Sing-box Reality 密钥损坏，请删除 ${AC_DIR}/sb_reality.key 后重新部署"',
+          '  SB_DERIVED_PUB=$(printf \'%s\' "$SB_REALITY_PRIV" | sing-box generate reality-keypair --private-key - 2>/dev/null | awk -F\': *\' \'/PublicKey/{print $2}\' || true)',
+          '  if [ -z "$SB_DERIVED_PUB" ] && command -v xray >/dev/null 2>&1; then SB_DERIVED_PUB=$(xray x25519 -i "$SB_REALITY_PRIV" 2>/dev/null | awk -F\': *\' \'/Public[Kk]ey|Public key|Password/{print $2}\' || true); fi',
+          '  if [ -n "$SB_DERIVED_PUB" ]; then [ "$SB_DERIVED_PUB" = "$SB_REALITY_PUB" ] || log_error "已保存的 Sing-box Reality 公钥与私钥不匹配，请删除 ${AC_DIR}/sb_reality.key 后重新部署"; else log_warn "Sing-box Reality 公钥无法派生，跳过自检，沿用已保存密钥"; fi',
+          '  log_info "复用已保存的 Sing-box Reality 密钥"',
+          'else',
+          '  SB_KEY_OUT=$(sing-box generate reality-keypair 2>/dev/null || true)',
+          '  SB_REALITY_PRIV=$(echo "$SB_KEY_OUT" | awk -F\': *\' \'/PrivateKey/{print $2}\' || true)',
+          '  SB_REALITY_PUB=$(echo "$SB_KEY_OUT" | awk -F\': *\' \'/PublicKey/{print $2}\' || true)',
+          '  [ -n "$SB_REALITY_PRIV" ] && [ -n "$SB_REALITY_PUB" ] || log_error "Sing-box Reality 密钥生成失败"',
+          '  SB_DERIVED_PUB=$(printf \'%s\' "$SB_REALITY_PRIV" | sing-box generate reality-keypair --private-key - 2>/dev/null | awk -F\': *\' \'/PublicKey/{print $2}\' || true)',
+          '  if [ -z "$SB_DERIVED_PUB" ] && command -v xray >/dev/null 2>&1; then SB_DERIVED_PUB=$(xray x25519 -i "$SB_REALITY_PRIV" 2>/dev/null | awk -F\': *\' \'/Public[Kk]ey|Public key|Password/{print $2}\' || true); fi',
+          '  if [ -n "$SB_DERIVED_PUB" ]; then [ "$SB_DERIVED_PUB" = "$SB_REALITY_PUB" ] || log_error "Sing-box Reality 公钥与私钥不匹配，拒绝部署"; else log_warn "Sing-box Reality 公钥无法派生，跳过自检"; fi',
+          '  printf \'%s\\n%s\\n\' "$SB_REALITY_PRIV" "$SB_REALITY_PUB" > "${AC_DIR}/sb_reality.key" && chmod 600 "${AC_DIR}/sb_reality.key"',
+          'fi'
         ]);
       }
       lines.push('');

@@ -25,8 +25,9 @@
     },
     buildLink: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);
-      var allowInsecure = !AC.isBehindArgo(this, c, s) && s.features.cert.type === 'selfsign' ? '1' : '';
-      return 'vmess://' + AC.base64Encode(JSON.stringify({ v: '2', ps: AC.argoNodeName(this, c, s, 'SB-VMess-WS'), add: AC.clientHostFor(this, c, s), port: String(AC.clientPortFor(this, c, s)), id: c.uuid, aid: '0', scy: 'auto', net: 'ws', type: 'none', host: sni, path: c.path || '/sbvm', tls: 'tls', sni: sni, allowInsecure: allowInsecure, insecure: allowInsecure }));
+      var obj = { v: '2', ps: AC.argoNodeName(this, c, s, 'SB-VMess-WS'), add: AC.clientHostFor(this, c, s), port: String(AC.clientPortFor(this, c, s)), id: c.uuid, aid: '0', scy: 'auto', net: 'ws', type: 'none', host: sni, path: c.path || '/sbvm', tls: 'tls', sni: sni };
+      if (!AC.isBehindArgo(this, c, s) && s.features.cert.type === 'selfsign') { obj.allowInsecure = true; obj.insecure = true; }
+      return 'vmess://' + AC.base64Encode(JSON.stringify(obj));
     },
     buildClash: function(c, s) {
       var sni = AC.clientSniFor(this, c, s);

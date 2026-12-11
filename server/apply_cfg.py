@@ -403,14 +403,91 @@ def toggle_argo(action: str):
         print("[OK] 已停止并清理 ac-argo 服务")
 
 
-def refresh_argo_sub(new_domain: str):
+def _x25519_pubkey(priv: str, binary: str, args: list, use_stdin: bool = False) -> str:
+    try:
+        proc = subprocess.run([binary] + args, input=priv if use_stdin else None,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    if proc.returncode != 0:
+        return ""
+    for line in proc.stdout.splitlines():
+        m = re.search(r"(?:Password \(PublicKey\)|PublicKey|Public key):\s*([A-Za-z0-9_-]{43})", line)
+        if m:
+            return m.group(1)
+    return ""
+
+
+def _derive_reality_pub(priv: str, core: str) -> str:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{43}", priv or ""):
+        return ""
+    if core == "xray":
+        if shutil.which("xray"):
+            return _x25519_pubkey(priv, "xray", ["x25519", "-i", priv])
+        return ""
+    if shutil.which("sing-box"):
+        pub = _x25519_pubkey(priv, "sing-box", ["generate", "reality-keypair", "--private-key", "-"], use_stdin=True)
+        if pub:
+            return pub
+    if shutil.which("xray"):
+        return _x25519_pubkey(priv, "xray", ["x25519", "-i", priv])
+    return ""
+
+
+def _live_reality_privs(base: str = "/etc/aethercore") -> dict:
+    privs = {}
+    xr_path = os.path.join(base, "xray.json")
+    if os.path.isfile(xr_path):
+        try:
+            cfg = json.load(open(xr_path, encoding="utf-8"))
+            for ib in cfg.get("inbounds", []):
+                priv = (ib.get("streamSettings", {}).get("realitySettings", {}) or {}).get("privateKey", "")
+                if priv:
+                    privs["xray"] = priv
+                    break
+        except Exception:
+            pass
+    sb_path = os.path.join(base, "sing-box.json")
+    if os.path.isfile(sb_path):
+        try:
+            cfg = json.load(open(sb_path, encoding="utf-8"))
+            for ib in cfg.get("inbounds", []):
+                priv = ((ib.get("tls", {}) or {}).get("reality", {}) or {}).get("private_key", "")
+                if priv:
+                    privs["singbox"] = priv
+                    break
+        except Exception:
+            pass
+    return privs
+
+
+def refresh_argo_sub(new_domain: str, base: str = "/etc/aethercore"):
     if not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", new_domain) or ".." in new_domain:
         raise SystemExit("[ERR] Argo 域名格式无效")
-    vars_path = "/etc/aethercore/sub/vars.json"
-    if not os.path.exists(vars_path) or not os.path.exists("/etc/aethercore/sub/nodes.tpl"):
+    vars_path = os.path.join(base, "sub", "vars.json")
+    nodes_tpl = os.path.join(base, "sub", "nodes.tpl")
+    if not os.path.exists(vars_path) or not os.path.exists(nodes_tpl):
         return
     repl = json.load(open(vars_path))
     repl["__ARGO_DOMAIN__"] = new_domain
+    for core, key in (("xray", "__XR_REALITY_PUB__"), ("singbox", "__SB_REALITY_PUB__")):
+        priv = _live_reality_privs(base).get(core, "")
+        if not priv:
+            continue
+        pub = _derive_reality_pub(priv, core)
+        if pub:
+            if repl.get(key) != pub:
+                repl[key] = pub
+                print(f"[WARN] 订阅 Reality 公钥与服务端私钥不一致，已按服务端私钥重新派生 ({core})")
+            key_file = os.path.join(base, "xr_reality.key" if core == "xray" else "sb_reality.key")
+            if not os.path.isfile(key_file):
+                try:
+                    _atomic_bytes(key_file, f"{priv}\n{pub}\n".encode("utf-8"), 0o600)
+                except OSError:
+                    pass
+        else:
+            print(f"[WARN] 无法从服务端私钥派生 Reality 公钥 ({core})，订阅沿用 vars.json 旧值")
     atomic_write_json(vars_path, repl)
 
     def sub_text(s: str) -> str:
@@ -445,10 +522,10 @@ def refresh_argo_sub(new_domain: str):
         _atomic_bytes(dst, txt.encode("utf-8"), 0o600)
         return txt
 
-    nodes_txt = render("/etc/aethercore/sub/nodes.tpl", "/etc/aethercore/nodes.txt", is_nodes=True)
-    render("/etc/aethercore/sub/clash.tpl", "/etc/aethercore/sub/clash.yaml")
-    render("/etc/aethercore/sub/singbox.tpl", "/etc/aethercore/sub/singbox.json")
-    _atomic_bytes("/etc/aethercore/sub/base64.txt", base64.b64encode(nodes_txt.encode()), 0o600)
+    nodes_txt = render(os.path.join(base, "sub", "nodes.tpl"), os.path.join(base, "nodes.txt"), is_nodes=True)
+    render(os.path.join(base, "sub", "clash.tpl"), os.path.join(base, "sub", "clash.yaml"))
+    render(os.path.join(base, "sub", "singbox.tpl"), os.path.join(base, "sub", "singbox.json"))
+    _atomic_bytes(os.path.join(base, "sub", "base64.txt"), base64.b64encode(nodes_txt.encode()), 0o600)
     print(f"[OK] Argo 临时域名已自动刷新为 {new_domain} 并同步更新全部订阅")
 
 
