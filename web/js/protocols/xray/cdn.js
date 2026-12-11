@@ -80,6 +80,7 @@
         uuid: c.uuid, tls: !plainTcp, udp: true, servername: plainTcp ? undefined : sni, 'client-fingerprint': 'chrome',
         alpn: plainTcp ? undefined : ['h2'],
         flow: (vision || (plainTcp && mlkem)) ? 'xtls-rprx-vision' : undefined,
+        encryption: mlkem ? '__XR_VLESS_ENC__' : undefined,
         'skip-cert-verify': !plainTcp && !AC.isBehindArgo(this, c, s) && s.features.cert.type === 'selfsign',
         network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp', host: plainTcp ? undefined : sni, mode: c.mode || 'auto' }
       };
@@ -149,10 +150,11 @@
     buildClash: function(c, s) {
       var sni = c.sni || AC.certDomain(s) || 'www.cloudflare.com';
       var vision = AC.isXhttpVision(this, c);
+      var mlkem = AC.mlkemFor(this, c, s);
       return {
         name: AC.nodeLabel(s, 'XR-XHTTP-UDP'), type: 'vless', server: AC.directHost(s), port: Number(c.port),
         uuid: c.uuid, tls: true, udp: true, servername: sni, 'client-fingerprint': 'chrome', alpn: ['h3'],
-        flow: vision ? 'xtls-rprx-vision' : undefined,
+        flow: vision ? 'xtls-rprx-vision' : undefined, encryption: mlkem ? '__XR_VLESS_ENC__' : undefined,
         'skip-cert-verify': s.features.cert.type === 'selfsign',
         network: 'xhttp', 'xhttp-opts': { path: c.path || '/xhttp-udp', host: sni, mode: 'stream-one' }
       };
