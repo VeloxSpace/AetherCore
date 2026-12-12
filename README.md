@@ -83,7 +83,7 @@
 
 ### 2. 本地源码 / ZIP 离线部署
 若需使用本地源码包或在锁定版本环境下部署：
-```bash
+```sh
 # 解压仓库 ZIP 后进入目录执行（自动记录 local 模式并安装随包生成器与 CLI）
 bash install.sh
 
@@ -98,18 +98,19 @@ AC_REF=<commit-sha> AC_CFG='<your_cfg>' bash <(curl -Ls https://raw.githubuserco
 部署完成后，系统会自动安装 `/usr/local/bin/aether` 命令行管理枢纽：
 
 ```bash
-aether status           # 查看全部服务状态、双核版本与原生 WARP 出口探针 IP
-aether nodes            # 打印当前全部可用节点链接
-aether sub              # 查看 Base64 / Clash Meta / Sing-box 订阅链接
-aether sub-reset        # 立即轮换 192-bit 订阅 Token（防订阅地址泄露）
-aether warp <mode>      # 热切换原生 WARP 分流: selective | ipv4_warp | ipv6_warp | all | custom | off
-aether argo [off]       # 查看当前 Argo 域名，或彻底关闭隧道并自动恢复节点 TLS
-aether update           # 一键同步程序组件 (CLI + apply_cfg + JS 生成器) 并升级双核，保留证书与配置
-aether upgrade [core]   # 仅升级内核二进制 (all | xray | singbox)，升级前自动预检配置并支持失败回滚
-aether restart          # 重启 AetherCore 全部托管 systemd 服务
-aether cmd              # 查看上次部署的 AC_CFG 命令（可直接贴回 Web 控制台反向恢复）
-aether del              # 彻底卸载：清理服务、DNAT 跳跃规则、已放行防火墙端口与自有二进制
+aether status          # 查看服务状态、内核版本与 WARP 探针 IP
+aether nodes           # 输出全部节点链接
+aether sub             # 查看动态订阅地址（CA 证书 HTTPS，自签 HTTP）
+aether sub-reset       # 重置订阅 Token
+aether warp selective  # 热切换原生 WARP 分流策略
+aether update          # 一键更新：程序（生成器+服务端+CLI）+ 内核 Xray / Sing-box，保留证书/节点/Token/Argo/WARP
+aether upgrade         # 只升级内核 Xray / Sing-box 二进制（不碰程序与配置）
+aether restart         # 重启全部服务
+aether cmd             # 查看上次部署命令（粘贴回向导反向导入）
+aether del             # 彻底卸载清理
 ```
+
+> 另支持独立 CLI 子命令 `aether argo [off]`：查看当前 Argo 域名，或彻底关闭隧道并自动恢复原节点 TLS。
 
 ---
 
