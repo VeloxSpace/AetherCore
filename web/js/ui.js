@@ -214,6 +214,34 @@ var UI = (function() {
     });
   }
 
+  // The card bottom summary used to be built once at render time, so
+  // editing the port left a stale listen-port line until the step was
+  // re-entered. It is now a pure function of proto + config + state,
+  // so the input/change handler can refresh one card's summary in
+  // place without re-rendering the card (which would drop input
+  // focus). The SNI shown is the effective client SNI from
+  // clientSniFor — the Argo domain for a carrier, the card value
+  // otherwise — never the literal __ARGO_DOMAIN__ placeholder.
+  function connLineFor(p, cfg, st) {
+    var connHost = AetherCore.clientHostFor(p, cfg, st);
+    var connPort = AetherCore.clientPortFor(p, cfg, st);
+    var line = '连接地址：' + (connHost.indexOf('__') === 0 ? '—' : connHost + ':' + connPort);
+    if (connHost.indexOf('__') !== 0 && st.cdnIp && connHost === st.cdnIp) {
+      line += (/^[\d.]+$/.test(connHost) || connHost.indexOf(':') >= 0) ? '（优选 IP）' : '（优选域名）';
+    }
+    if ((p.fields || []).some(function(f) { return f.id === 'sni'; })) {
+      var sniVal = AetherCore.clientSniFor(p, cfg, st);
+      if (sniVal === '__ARGO_DOMAIN__') {
+        sniVal = st.features.argo.type === 'fixed' ? 'Argo 固定隧道域名（未填写）' : 'Argo 隧道域名（部署后分配）';
+      }
+      line += ' · SNI：' + sniVal;
+    }
+    if (st.serverIp) line += ' · VPS IP：' + st.serverIp;
+    var listenPort = Number((cfg && cfg.port) || (p && p.defaultPort) || 0);
+    if (listenPort) line += ' · 监听端口：' + listenPort;
+    return line;
+  }
+
   function renderConfigPanels() {
     var container = document.getElementById('proto-config-list');
     if (!container) return;
@@ -248,14 +276,22 @@ var UI = (function() {
           ctrl = '<div class="inline-group"><input type="text" id="' + elemId + '" class="input" value="' + AetherCore.escapeHtml(val) + '">' +
             '<button type="button" class="btn btn-sm" data-regen="' + id + '" data-field="' + f.id + '" data-gen="' + f.gen + '">换一个</button></div>';
         } else {
-          ctrl = '<input type="' + (f.type || 'text') + '" id="' + elemId + '" class="input" value="' + AetherCore.escapeHtml(val) + '">';
+          // A carrier's client SNI is the Argo domain (clientSniFor):
+          // the card value is ignored, so disable the field instead
+          // of letting the user fill a value that never takes effect.
+          var sniDisabled = (f.id === 'sni' && AetherCore.isArgoProto(p, cfg, AetherCore.state)) ? ' disabled' : '';
+          ctrl = '<input type="' + (f.type || 'text') + '" id="' + elemId + '" class="input" value="' + AetherCore.escapeHtml(val) + '"' + sniDisabled + '>';
         }
         return '<div class="field"><label for="' + elemId + '">' + f.label + '</label>' + ctrl + '</div>';
       }).join('');
 
       var extraNotes = [];
+      if (p.cipher) extraNotes.push('加密方式：' + p.cipher);
       if (AetherCore.isArgoProto(p, cfg, AetherCore.state)) {
         extraNotes.push('当前已绑定至 Argo 隧道承载节点（服务端已自动脱去 TLS，本地监听端口同步给 cloudflared）');
+        if ((p.fields || []).some(function(f) { return f.id === 'sni'; })) {
+          extraNotes.push('SNI 使用 Argo 隧道域名');
+        }
       }
       if (p.supportsPortHop) {
         var hopOn = AetherCore.state.features.portHop.enabled;
@@ -266,37 +302,7 @@ var UI = (function() {
       }
       var hopHtml = extraNotes.length > 0 ? '<div class="cfg-note">' + AetherCore.escapeHtml(extraNotes.join('\n')).replace(/\n/g, '<br>') + '</div>' : '';
 
-      // v18: the direct form showed only the connection address and
-      // SNI — the VPS IP and listen port were appended only when they
-      // differed from what the client dials, which for a direct node
-      // they never do (host IS the VPS IP, listen port IS the client
-      // port), so the direct card came out with two items while the
-      // Argo card had four. Both are now always shown as their own
-      // items when set. The SNI also leaked the literal
-      // __ARGO_DOMAIN__ placeholder for an Argo tunnel with no fixed
-      // domain — a placeholder is never displayed: a temp tunnel
-      // shows "Argo 隧道域名（部署后分配）", a fixed tunnel with no
-      // domain yet shows "Argo 固定隧道域名（未填写）", and a fixed
-      // tunnel with a domain shows that domain. (The placeholder
-      // itself stays in the registry helpers, which the generators
-      // substitute at deploy time.)
-      var connHost = AetherCore.clientHostFor(p, cfg, AetherCore.state);
-      var connPort = AetherCore.clientPortFor(p, cfg, AetherCore.state);
-      var connLine = '连接地址：' + (connHost.indexOf('__') === 0 ? '—' : connHost + ':' + connPort);
-      var st = AetherCore.state;
-      if (connHost.indexOf('__') !== 0 && st.cdnIp && connHost === st.cdnIp) {
-        connLine += (/^[\d.]+$/.test(connHost) || connHost.indexOf(':') >= 0) ? '（优选 IP）' : '（优选域名）';
-      }
-      if ((p.fields || []).some(function(f) { return f.id === 'sni'; })) {
-        var sniVal = AetherCore.clientSniFor(p, cfg, AetherCore.state);
-        if (sniVal === '__ARGO_DOMAIN__') {
-          sniVal = st.features.argo.type === 'fixed' ? 'Argo 固定隧道域名（未填写）' : 'Argo 隧道域名（部署后分配）';
-        }
-        connLine += ' · SNI：' + sniVal;
-      }
-      if (st.serverIp) connLine += ' · VPS IP：' + st.serverIp;
-      var listenPort = Number((cfg && cfg.port) || (p && p.defaultPort) || 0);
-      if (listenPort) connLine += ' · 监听端口：' + listenPort;
+      var connLine = connLineFor(p, cfg, AetherCore.state);
 
       card.innerHTML =
         '<div class="cfg-hd"><div class="cfg-hd-left">' + AetherCore.icon(p.icon || 'layers') + '<span>' + p.name + '</span></div>' +
@@ -363,7 +369,24 @@ var UI = (function() {
     });
 
     container.querySelectorAll('input, select').forEach(function(el) {
-      var syncStep4 = function() { AetherCore.readState(); renderArgoTargets(); Rail.render(); };
+      var syncStep4 = function() {
+        AetherCore.readState();
+        renderArgoTargets();
+        Rail.render();
+        // Refresh this card's bottom summary in place: the port/SNI in
+        // it must track the field just edited, without a full
+        // re-render (which would drop the input focus). The summary
+        // is the last .cfg-note in the card.
+        var card = el.closest ? el.closest('.cfg-card') : null;
+        if (card) {
+          var protoId = el.id.slice(3, el.id.lastIndexOf('-'));
+          var proto = AetherCore.getProto(protoId);
+          var notes = card.querySelectorAll('.cfg-note');
+          if (proto && notes.length > 0) {
+            notes[notes.length - 1].textContent = connLineFor(proto, AetherCore.state.protoConfig[protoId] || {}, AetherCore.state);
+          }
+        }
+      };
       el.addEventListener('change', syncStep4);
       if (el.tagName === 'INPUT') el.addEventListener('input', syncStep4);
     });

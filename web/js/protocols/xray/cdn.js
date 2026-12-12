@@ -249,7 +249,7 @@
     description: '高兼容性 WS 传输协议，直连 TLS；Argo 隧道时可作为承载节点',
     tags: [['cdn', 'WS / CDN'], ['cap', 'Argo 可选']],
     supportsPortHop: false, supportsArgo: true, supportsCDN: true,
-    needsCert: true, needsDomain: false, defaultPort: 2053,
+    needsCert: true, needsDomain: false, defaultPort: 2053, cipher: 'aes-128-gcm',
     fields: [
       { id: 'port', label: '监听端口', type: 'number', default: 2053 },
       { id: 'uuid', label: 'UUID', type: 'text', gen: 'uuid' },

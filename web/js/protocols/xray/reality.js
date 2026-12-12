@@ -18,12 +18,12 @@
       { id: 'dest', label: '回落目标 (dest)', type: 'text', default: 'www.apple.com:443' },
       { id: 'sni', label: '伪装 SNI', type: 'text', default: 'www.apple.com' },
       { id: 'shortId', label: 'Short ID', type: 'text', gen: 'shortId' },
-      { id: 'flow', label: '流控模式', type: 'select', options: ['xtls-rprx-vision', ''], default: 'xtls-rprx-vision' }
+      { id: 'flow', label: '流控模式', type: 'select', options: ['xtls-rprx-vision'], default: 'xtls-rprx-vision' }
     ],
     buildInbound: function(c, s) {
       return {
         tag: 'xr-vless-reality', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
-        settings: { clients: [{ id: c.uuid, flow: c.flow || '' }], decryption: s.mlkem768 ? '__XR_VLESS_DEC__' : 'none' },
+        settings: { clients: [{ id: c.uuid, flow: c.flow || 'xtls-rprx-vision' }], decryption: s.mlkem768 ? '__XR_VLESS_DEC__' : 'none' },
         streamSettings: {
           network: 'tcp', security: 'reality',
           realitySettings: { show: false, target: c.dest || 'www.apple.com:443', xver: 0, serverNames: [c.sni || 'www.apple.com'], privateKey: '__XR_REALITY_PRIV__', shortIds: [c.shortId] }
@@ -35,13 +35,13 @@
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
         '?encryption=' + (s.mlkem768 ? '__XR_VLESS_ENC__' : 'none') + '&security=reality&sni=' + encodeURIComponent(c.sni) +
         '&fp=chrome&pbk=__XR_REALITY_PUB__&sid=' + c.shortId + '&type=tcp' +
-        (c.flow ? '&flow=' + c.flow : '') + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-Reality'));
+        '&flow=' + (c.flow || 'xtls-rprx-vision') + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-Reality'));
     },
     buildClash: function(c, s) {
       return {
         name: AC.nodeLabel(s, 'XR-Reality'), type: 'vless', server: AC.directHost(s), port: Number(c.port),
         uuid: c.uuid, tls: true, servername: c.sni, 'client-fingerprint': 'chrome', network: 'tcp',
-        flow: c.flow || undefined, encryption: s.mlkem768 ? '__XR_VLESS_ENC__' : undefined,
+        flow: c.flow || 'xtls-rprx-vision', encryption: s.mlkem768 ? '__XR_VLESS_ENC__' : undefined,
         'reality-opts': { 'public-key': '__XR_REALITY_PUB__', 'short-id': c.shortId, 'support-x25519mlkem768': true }
       };
     },
@@ -52,7 +52,7 @@
       if (s.mlkem768) return null;
       return {
         tag: AC.nodeLabel(s, 'XR-Reality'), type: 'vless', server: AC.directHost(s), server_port: Number(c.port),
-        uuid: c.uuid, flow: c.flow || undefined,
+        uuid: c.uuid, flow: c.flow || 'xtls-rprx-vision',
         tls: { enabled: true, server_name: c.sni, utls: { enabled: true, fingerprint: 'chrome' }, reality: { enabled: true, public_key: '__XR_REALITY_PUB__', short_id: c.shortId } }
       };
     }

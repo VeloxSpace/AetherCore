@@ -18,22 +18,22 @@
       { id: 'dest', label: '回落目标', type: 'text', default: 'www.apple.com:443' },
       { id: 'sni', label: 'SNI 域名', type: 'text', default: 'www.apple.com' },
       { id: 'shortId', label: 'Short ID', type: 'text', gen: 'shortId' },
-      { id: 'flow', label: '流控', type: 'select', options: ['xtls-rprx-vision', ''], default: 'xtls-rprx-vision' }
+      { id: 'flow', label: '流控', type: 'select', options: ['xtls-rprx-vision'], default: 'xtls-rprx-vision' }
     ],
     buildInbound: function(c) {
-      return { type: 'vless', tag: 'sb-vless-reality', listen: '::', listen_port: Number(c.port), users: [{ uuid: c.uuid, flow: c.flow || undefined }], tls: AC.sbRealityTls(c) };
+      return { type: 'vless', tag: 'sb-vless-reality', listen: '::', listen_port: Number(c.port), users: [{ uuid: c.uuid, flow: c.flow || 'xtls-rprx-vision' }], tls: AC.sbRealityTls(c) };
     },
     buildLink: function(c, s) {
       return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.directHost(s), c.port) +
         '?encryption=none&security=reality&sni=' + encodeURIComponent(c.sni) +
         '&fp=chrome&pbk=__SB_REALITY_PUB__&sid=' + c.shortId + '&type=tcp' +
-        (c.flow ? '&flow=' + c.flow : '') + '#' + encodeURIComponent(AC.nodeLabel(s, 'SB-Reality'));
+        '&flow=' + (c.flow || 'xtls-rprx-vision') + '#' + encodeURIComponent(AC.nodeLabel(s, 'SB-Reality'));
     },
     buildClash: function(c, s) {
-      return { name: AC.nodeLabel(s, 'SB-Reality'), type: 'vless', server: AC.directHost(s), port: Number(c.port), uuid: c.uuid, tls: true, servername: c.sni, 'client-fingerprint': 'chrome', network: 'tcp', flow: c.flow || undefined, 'reality-opts': { 'public-key': '__SB_REALITY_PUB__', 'short-id': c.shortId, 'support-x25519mlkem768': true } };
+      return { name: AC.nodeLabel(s, 'SB-Reality'), type: 'vless', server: AC.directHost(s), port: Number(c.port), uuid: c.uuid, tls: true, servername: c.sni, 'client-fingerprint': 'chrome', network: 'tcp', flow: c.flow || 'xtls-rprx-vision', 'reality-opts': { 'public-key': '__SB_REALITY_PUB__', 'short-id': c.shortId, 'support-x25519mlkem768': true } };
     },
     buildSingboxClient: function(c, s) {
-      return { tag: AC.nodeLabel(s, 'SB-Reality'), type: 'vless', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, flow: c.flow || undefined, tls: { enabled: true, server_name: c.sni, utls: { enabled: true, fingerprint: 'chrome' }, reality: { enabled: true, public_key: '__SB_REALITY_PUB__', short_id: c.shortId } } };
+      return { tag: AC.nodeLabel(s, 'SB-Reality'), type: 'vless', server: AC.directHost(s), server_port: Number(c.port), uuid: c.uuid, flow: c.flow || 'xtls-rprx-vision', tls: { enabled: true, server_name: c.sni, utls: { enabled: true, fingerprint: 'chrome' }, reality: { enabled: true, public_key: '__SB_REALITY_PUB__', short_id: c.shortId } } };
     }
   });
 

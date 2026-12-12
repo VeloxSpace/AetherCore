@@ -157,6 +157,16 @@
       (c.type === 'manual' && !!s.domain && !!c.certPath && !!c.keyPath);
   };
 
+  // A temp tunnel has no fixed domain/token: a stale fixed pair must
+  // never survive a mode switch into state.json (preset switching
+  // already resets the whole argo section; a mode switch must too).
+  // Kept as a named helper so the rule is unit-testable without a DOM.
+  AC.clearArgoFixedIfTemp = function(s) {
+    var a = s && s.features && s.features.argo;
+    if (a && a.type !== 'fixed') { a.domain = ''; a.token = ''; }
+    return s;
+  };
+
   AC.readState = function() {
     if (typeof document === 'undefined') return AC.state;
     var s = AC.state;
@@ -198,6 +208,7 @@
     var rawTok = val('f-argo-token', '');
     var tokM = /eyJ[A-Za-z0-9_-]{30,}/.exec(rawTok);
     s.features.argo.token = tokM ? tokM[0] : rawTok;
+    AC.clearArgoFixedIfTemp(s);
     var tp = s.features.argo.targetProto && AC.getProto(s.features.argo.targetProto);
     if (tp && s.selectedProtocols.indexOf(tp.id) >= 0) {
       var tpPort = Number((s.protoConfig[tp.id] && s.protoConfig[tp.id].port) || tp.defaultPort);

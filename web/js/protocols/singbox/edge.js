@@ -11,7 +11,7 @@
     description: 'Sing-box 原生 VMess-WS，轻量稳定，直连 TLS；可绑定 Argo 隧道',
     tags: [['cdn', 'WS / CDN'], ['cap', 'Argo 可选']],
     supportsPortHop: false, supportsArgo: true, supportsCDN: true,
-    needsCert: true, needsDomain: false, defaultPort: 8880,
+    needsCert: true, needsDomain: false, defaultPort: 8880, cipher: 'auto',
     fields: [
       { id: 'port', label: '监听端口', type: 'number', default: 8880 },
       { id: 'uuid', label: 'UUID', type: 'text', gen: 'uuid' },

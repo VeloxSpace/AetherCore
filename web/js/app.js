@@ -58,6 +58,15 @@ document.addEventListener('DOMContentLoaded', function() {
     r.addEventListener('change', function(e) {
       UI.toggleSection('argo-fixed-opts', e.target.value === 'fixed');
       AetherCore.state.features.argo.type = e.target.value;
+      if (e.target.value !== 'fixed') {
+        // Same as preset switching: a temp tunnel keeps no fixed
+        // domain/token, so clear the fields outright instead of
+        // leaving stale values that readState would pick back up.
+        var dEl = document.getElementById('f-argo-domain');
+        if (dEl) dEl.value = '';
+        var tEl = document.getElementById('f-argo-token');
+        if (tEl) tEl.value = '';
+      }
       UI.renderArgoTargets({ notifyOnSwitch: true });
       AetherCore.readState();
       Rail.render();
