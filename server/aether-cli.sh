@@ -273,7 +273,6 @@ PYRESET
       rm -f "/etc/systemd/system/${s}.service"
     done
     systemctl daemon-reload
-    old_hops=$(cat "${AC_DIR}/hop_ports.txt" 2>/dev/null || true)
     for ipt in iptables ip6tables; do
       command -v "$ipt" &>/dev/null || continue
       fail=0
@@ -281,14 +280,6 @@ PYRESET
         rn=$("$ipt" -t nat -nL PREROUTING --line-numbers 2>/dev/null | grep -E "aethercore-hop" | awk 'NR==1{print $1}' || true)
         [ -n "$rn" ] || break
         "$ipt" -t nat -D PREROUTING "$rn" 2>/dev/null || { fail=$((fail+1)); [ $fail -gt 10 ] && break; }
-      done
-      for op in $old_hops; do
-        fail=0
-        while true; do
-          rn=$("$ipt" -t nat -nL PREROUTING --line-numbers 2>/dev/null | grep -E "to:.*:${op}\b" | awk 'NR==1{print $1}' || true)
-          [ -n "$rn" ] || break
-          "$ipt" -t nat -D PREROUTING "$rn" 2>/dev/null || { fail=$((fail+1)); [ $fail -gt 10 ] && break; }
-        done
       done
     done
     command -v netfilter-persistent &>/dev/null && netfilter-persistent save >/dev/null 2>&1 || true
@@ -308,15 +299,20 @@ PYRESET
     if [ -f /usr/local/share/aethercore/owns-singbox ]; then rm -f /usr/local/bin/sing-box /usr/local/share/aethercore/owns-singbox; fi
     # v13: del used to leave three things behind — the cloudflared binary
     # (installed by the Argo deploy step), the acme.sh install (it holds
-    # the DNS API token and its renewal cron), and the marker dir. Remove
-    # them. Unmarked third-party kernels are still kept on purpose (the
-    # owns-* guards above); only the marker dir itself goes, and only
-    # when empty (rmdir), so nothing unmarked is ever deleted here.
-    rm -f /usr/local/bin/cloudflared
-    if command -v crontab &>/dev/null && crontab -l 2>/dev/null | grep -q 'acme.sh'; then
-      crontab -l 2>/dev/null | grep -v 'acme.sh' | crontab - 2>/dev/null || true
+    # the DNS API token and its renewal cron), and the marker dir.
+    # v20.5: cloudflared and acme.sh are only removed when AetherCore
+    # installed them (owns-cloudflared / owns-acme markers, same pattern
+    # as owns-xray / owns-singbox). A pre-existing cloudflared (e.g.
+    # shared with another tool) or a pre-existing ~/.acme.sh keeps
+    # working after del; only the marker dir itself goes, and only when
+    # empty (rmdir), so nothing unmarked is ever deleted here.
+    if [ -f /usr/local/share/aethercore/owns-cloudflared ]; then rm -f /usr/local/bin/cloudflared /usr/local/share/aethercore/owns-cloudflared; fi
+    if [ -f /usr/local/share/aethercore/owns-acme ]; then
+      if command -v crontab &>/dev/null && crontab -l 2>/dev/null | grep -q 'acme.sh'; then
+        crontab -l 2>/dev/null | grep -v 'acme.sh' | crontab - 2>/dev/null || true
+      fi
+      rm -rf "$HOME/.acme.sh" /usr/local/share/aethercore/owns-acme
     fi
-    rm -rf "$HOME/.acme.sh"
     rmdir /usr/local/share/aethercore 2>/dev/null || true
     echo "[OK] AetherCore 已完整卸载（服务、DNAT 跳跃与放行端口均已清理）" ;;
   *)

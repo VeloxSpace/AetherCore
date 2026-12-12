@@ -115,9 +115,20 @@
     var p = AC.presets[key];
     if (!p) return false;
     var s = AC.state;
+    var d = AC.defaultState().features;
+    // A preset owns its feature sections outright: reset each one to
+    // defaults first, then apply what the preset lists. Otherwise a
+    // stale Argo domain/token or WARP custom rules survive a switch to
+    // a preset that turns the feature off, and can be re-enabled later
+    // by accident. Top-level fields (VPS IP, domain, ...) and sub are
+    // not preset-owned and are left alone.
     s.preset = key;
     s.selectedProtocols = p.selectedProtocols.slice();
     s.protoConfig = Object.assign({}, s.protoConfig, JSON.parse(JSON.stringify(p.protoConfig || {})));
+    s.features.warp = JSON.parse(JSON.stringify(d.warp));
+    s.features.argo = JSON.parse(JSON.stringify(d.argo));
+    s.features.portHop = JSON.parse(JSON.stringify(d.portHop));
+    s.features.cert = JSON.parse(JSON.stringify(d.cert));
     if (p.warp) Object.assign(s.features.warp, JSON.parse(JSON.stringify(p.warp)));
     if (p.argo) Object.assign(s.features.argo, p.argo);
     if (p.portHop) Object.assign(s.features.portHop, p.portHop);

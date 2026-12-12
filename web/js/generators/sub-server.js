@@ -116,7 +116,7 @@
           '    def _handle(self):',
           '        tok = get_token()',
           '        if not _rate_ok(self.client_address[0]):',
-          '            self._send(429, "application/json; charset=utf-8", json.dumps({"error": "too many requests", "hint": "subscription fetches are rate-limited to 60 per minute per IP"}))',
+          '            self._send(429, "application/json; charset=utf-8", json.dumps({"error": "too many requests", "hint": "Too many subscription fetches from this IP (limit 60 per minute). Please wait a moment and try again.", "retry_after_seconds": 60}))',
           '            return',
           '        if not tok:',
           '            self._send(503, "application/json; charset=utf-8", json.dumps({"error": "subscription token not ready", "hint": "token is not in state.json yet; redeploy or run aether sub-reset"}))',
@@ -185,6 +185,16 @@
 
       lines = lines.concat([
         'mkdir -p /opt/aethercore/server',
+        '# Server + CLI refresh: a local install keeps its own files (the',
+        '# generators above already ran from the local copy); only a',
+        '# remote install pulls them from GitHub. A box whose source_mode',
+        '# is local keeps whatever server/CLI is already on disk.',
+        'if [ -n "${AC_LOCAL_SOURCE:-}" ] && [ -f "$(dirname "${AC_LOCAL_SOURCE}")/server/apply_cfg.py" ] && [ -f "$(dirname "${AC_LOCAL_SOURCE}")/server/aether-cli.sh" ]; then',
+        '  cp -f "$(dirname "${AC_LOCAL_SOURCE}")/server/apply_cfg.py" /opt/aethercore/server/apply_cfg.py || log_warn "local apply_cfg.py copy failed"',
+        '  cp -f "$(dirname "${AC_LOCAL_SOURCE}")/server/aether-cli.sh" /usr/local/bin/aether || log_warn "local aether CLI copy failed"',
+        'elif [ "$(cat /etc/aethercore/source_mode 2>/dev/null)" = "local" ] && [ "${AC_FORCE_REMOTE:-}" != "1" ]; then',
+        '  log_info "Local install: keeping the server and CLI already on disk"',
+        'else',
         'AC_REPO_DEFAULT=' + AC.shellQuote(state.repoSlug || 'VeloxSpace/AetherCore'),
         'AC_REF_DEFAULT=main',
         '[[ "${AC_REPO:-$AC_REPO_DEFAULT}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || log_error "AC_REPO 格式无效"',
@@ -192,6 +202,7 @@
         'RAW_SRV="https://raw.githubusercontent.com/${AC_REPO:-$AC_REPO_DEFAULT}/${AC_REF:-$AC_REF_DEFAULT}/server"',
         'curl -fsSL -o /opt/aethercore/server/apply_cfg.py "${RAW_SRV}/apply_cfg.py" || log_warn "apply_cfg.py download failed"',
         'curl -fsSL -o /usr/local/bin/aether "${RAW_SRV}/aether-cli.sh" || log_warn "aether CLI download failed"',
+        'fi',
         'chmod +x /usr/local/bin/aether /opt/aethercore/server/apply_cfg.py 2>/dev/null || true'
       ]);
 

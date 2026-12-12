@@ -29,6 +29,8 @@
         '  if ! command -v cloudflared &>/dev/null; then',
         '    curl -fsSL -o /usr/local/bin/cloudflared "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-${CF_ARCH}" || log_error "cloudflared 下载失败"',
         '    chmod +x /usr/local/bin/cloudflared',
+        '    install -d -m 700 /usr/local/share/aethercore',
+        '    touch /usr/local/share/aethercore/owns-cloudflared && chmod 600 /usr/local/share/aethercore/owns-cloudflared',
         '  fi'
       ];
 

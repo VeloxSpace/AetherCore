@@ -37,22 +37,12 @@
     generate: function(state) {
       var lines = [
         'cleanup_port_hop() {',
-        '  local old_ports=""',
-        '  [ -f "${AC_DIR}/hop_ports.txt" ] && old_ports=$(cat "${AC_DIR}/hop_ports.txt" 2>/dev/null || true)',
         '  if command -v iptables &>/dev/null; then',
         '    local fail=0',
         '    while true; do',
         '      local rn; rn=$(iptables -t nat -nL PREROUTING --line-numbers 2>/dev/null | grep -E "aethercore-hop" | awk \'NR==1{print $1}\' || true)',
         '      [ -n "$rn" ] || break',
         '      iptables -t nat -D PREROUTING "$rn" 2>/dev/null || { fail=$((fail+1)); [ $fail -gt 10 ] && break; }',
-        '    done',
-        '    for op in $old_ports; do',
-        '      fail=0',
-        '      while true; do',
-        '        local rnp; rnp=$(iptables -t nat -nL PREROUTING --line-numbers 2>/dev/null | grep -E "to:.*:${op}\\b" | awk \'NR==1{print $1}\' || true)',
-        '        [ -n "$rnp" ] || break',
-        '        iptables -t nat -D PREROUTING "$rnp" 2>/dev/null || { fail=$((fail+1)); [ $fail -gt 10 ] && break; }',
-        '      done',
         '    done',
         '  fi',
         '  if command -v ip6tables &>/dev/null; then',
@@ -61,14 +51,6 @@
         '      local rn6; rn6=$(ip6tables -t nat -nL PREROUTING --line-numbers 2>/dev/null | grep -E "aethercore-hop" | awk \'NR==1{print $1}\' || true)',
         '      [ -n "$rn6" ] || break',
         '      ip6tables -t nat -D PREROUTING "$rn6" 2>/dev/null || { fail6=$((fail6+1)); [ $fail6 -gt 10 ] && break; }',
-        '    done',
-        '    for op in $old_ports; do',
-        '      fail6=0',
-        '      while true; do',
-        '        local rnp6; rnp6=$(ip6tables -t nat -nL PREROUTING --line-numbers 2>/dev/null | grep -E "to:\\[::\\]:${op}\\b|to:.*:${op}\\b" | awk \'NR==1{print $1}\' || true)',
-        '        [ -n "$rnp6" ] || break',
-        '        ip6tables -t nat -D PREROUTING "$rnp6" 2>/dev/null || { fail6=$((fail6+1)); [ $fail6 -gt 10 ] && break; }',
-        '      done',
         '    done',
         '  fi',
         '  rm -f "${AC_DIR}/hop_ports.txt"',
@@ -86,12 +68,10 @@
         var p = AC.getProto(id);
         return p ? Number((state.protoConfig[id] || {}).port || p.defaultPort) : 0;
       }).filter(Boolean);
-      var hopPorts = allocs.map(function(x) { return x.port; });
       lines.push(
         'setup_port_hop() {',
         '  log_step "配置 UDP 端口跳跃 DNAT (' + (state.features.portHop.range || '20000-21000') + '，共 ' + allocs.length + ' 段)"',
-        '  $PKG_I iptables 2>/dev/null || true',
-        '  printf \'%s\\n\' ' + hopPorts.join(' ') + ' > "${AC_DIR}/hop_ports.txt"'
+        '  $PKG_I iptables 2>/dev/null || true'
       );
       allocs.forEach(function(item) {
         var phRange = item.start + ':' + item.end;

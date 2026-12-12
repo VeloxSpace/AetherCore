@@ -12,11 +12,7 @@
       var needsCert = state.selectedProtocols.some(function(id) {
         var p = AC.getProto(id);
         if (!p) return false;
-        if (p.needsCert) return true;
-        if (id === 'sb-vmess-ws') {
-          return !AC.isArgoProto(p, (state.protoConfig && state.protoConfig[id]) || {}, state);
-        }
-        return false;
+        return !!p.needsCert;
       });
       if (!needsCert && !state.features.sub.enabled && state.features.cert.type === 'selfsign') return 'rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem" "${AC_DIR}/cert_sha256"\n# 跳过证书生成\n';
 
@@ -40,7 +36,10 @@
         lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');
         lines.push('    return 0');
         lines.push('  fi');
-        lines.push('  if [ ! -f "$HOME/.acme.sh/acme.sh" ]; then curl -fsSL https://get.acme.sh | sh -s email=' + AC.shellQuote(cert.email || 'ac@aethercore.dev') + ' --no-profile; fi');
+        lines.push('  if [ ! -f "$HOME/.acme.sh/acme.sh" ]; then');
+        lines.push('    curl -fsSL https://get.acme.sh | sh -s email=' + AC.shellQuote(cert.email || 'ac@aethercore.dev') + ' --no-profile;');
+        lines.push('    [ -f "$HOME/.acme.sh/acme.sh" ] && install -d -m 700 /usr/local/share/aethercore && touch /usr/local/share/aethercore/owns-acme && chmod 600 /usr/local/share/aethercore/owns-acme;');
+        lines.push('  fi');
         lines.push('  "$HOME/.acme.sh/acme.sh" --set-default-ca --server letsencrypt >/dev/null 2>&1 || true');
         if (cert.type === 'acme' && cert.provider === 'cf') {
           lines.push('  export CF_Token=' + AC.shellQuote(cert.cfToken || ''));

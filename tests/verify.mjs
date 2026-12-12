@@ -830,8 +830,8 @@ assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changel
 // calibre was inconsistent. Entering Step 4 now never blocks.
 const v13Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v13Index.includes('?v=1.5.6'), 'No asset may still reference the stale ?v=1.5.6 cache-buster');
-assert.ok(v13Index.includes('js/wizard.js?v=1.5.19'), 'wizard.js must be referenced with the bumped ?v=1.5.19 cache-buster');
-assert.ok(v13Index.includes('js/validator.js?v=1.5.19'), 'validator.js must be referenced with the bumped ?v=1.5.19 cache-buster');
+assert.ok(v13Index.includes('js/wizard.js?v=1.5.21'), 'wizard.js must be referenced with the bumped ?v=1.5.21 cache-buster');
+assert.ok(v13Index.includes('js/validator.js?v=1.5.21'), 'validator.js must be referenced with the bumped ?v=1.5.21 cache-buster');
 const v13AcmeState = AC.defaultState();
 v13AcmeState.serverIp = '203.0.113.10';
 v13AcmeState.selectedProtocols = ['xr-vless-reality'];
@@ -975,12 +975,12 @@ assert.ok(v14UiSrc.includes("connLine += ' · 监听端口：' + listenPort"), '
 // Cache-buster: every script change moves it; nothing may still point
 // at the v13 version.
 assert.ok(!v14Index.includes('?v=1.5.8'), 'No asset may still reference the stale ?v=1.5.8 cache-buster');
-assert.ok(v14Index.includes('js/wizard.js?v=1.5.19'), 'wizard.js must be referenced with the bumped ?v=1.5.19 cache-buster');
-assert.ok(v14Index.includes('js/validator.js?v=1.5.19'), 'validator.js must be referenced with the bumped ?v=1.5.19 cache-buster');
-assert.ok(v14Index.includes('js/theme.js?v=1.5.19'), 'theme.js must be referenced with the bumped ?v=1.5.19 cache-buster');
-assert.ok(v14Index.includes('js/rail.js?v=1.5.19'), 'rail.js must be referenced with the bumped ?v=1.5.19 cache-buster');
-assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.19'), 'cmdline.js must be referenced with the bumped ?v=1.5.19 cache-buster');
-assert.ok(v14Index.includes('js/ui.js?v=1.5.19'), 'ui.js must be referenced with the bumped ?v=1.5.19 cache-buster');
+assert.ok(v14Index.includes('js/wizard.js?v=1.5.21'), 'wizard.js must be referenced with the bumped ?v=1.5.21 cache-buster');
+assert.ok(v14Index.includes('js/validator.js?v=1.5.21'), 'validator.js must be referenced with the bumped ?v=1.5.21 cache-buster');
+assert.ok(v14Index.includes('js/theme.js?v=1.5.21'), 'theme.js must be referenced with the bumped ?v=1.5.21 cache-buster');
+assert.ok(v14Index.includes('js/rail.js?v=1.5.21'), 'rail.js must be referenced with the bumped ?v=1.5.21 cache-buster');
+assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.21'), 'cmdline.js must be referenced with the bumped ?v=1.5.21 cache-buster');
+assert.ok(v14Index.includes('js/ui.js?v=1.5.21'), 'ui.js must be referenced with the bumped ?v=1.5.21 cache-buster');
 const v14Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v14Changelog.slice(v14Changelog.indexOf('## [Unreleased]'), v14Changelog.indexOf('## [1.4.4]')).includes('Step-1 Validation Blocks Next (v14)'), 'Unreleased section must record the v14 Step-1 fix');
 
@@ -1100,7 +1100,7 @@ for (const id of ['xr-xhttp-tls', 'xr-vless-ws', 'xr-vless-grpc', 'xr-vmess-ws',
 }
 const v15Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v15Index.includes('?v=1.5.9'), 'No asset may still reference the stale ?v=1.5.9 cache-buster');
-assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.19'), 'registry.js must be referenced with the bumped ?v=1.5.19 cache-buster');
+assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.21'), 'registry.js must be referenced with the bumped ?v=1.5.21 cache-buster');
 const v15Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v15Changelog.slice(v15Changelog.indexOf('## [Unreleased]'), v15Changelog.indexOf('## [1.4.4]')).includes('CDN Preferred IP Only Lands on Argo (v15)'), 'Unreleased section must record the v15 CDN/Argo fix');
 
@@ -1132,7 +1132,7 @@ const v16HopSh = AC.features.portHop.generate(v16Hop);
 assert.ok(!v16HopSh.includes('50000'), 'Generated DNAT script must not reference the old 50000 end');
 const v16Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v16Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v16Index.includes('js/state.js?v=1.5.19'), 'state.js must be referenced with the bumped ?v=1.5.19 cache-buster');
+assert.ok(v16Index.includes('js/state.js?v=1.5.21'), 'state.js must be referenced with the bumped ?v=1.5.21 cache-buster');
 const v16Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-Hop Default Range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
 
@@ -1237,7 +1237,7 @@ const v17Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM 加密档 (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
 const v17Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v17Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.19'), 'cdn.js must be referenced with the bumped ?v=1.5.19 cache-buster');
+assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.21'), 'cdn.js must be referenced with the bumped ?v=1.5.21 cache-buster');
 
 // 25. v18: reverse import keeps filled Step-1 fields; the Step-4
 // read-only line is four items on direct nodes and never shows
@@ -1413,8 +1413,8 @@ assert.ok(!v18Hy2Html.includes('SNI：'), 'A protocol with no SNI field must sho
 // (d) Cache-buster moves with the script change; changelog records it.
 const v18Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v18Index.includes('?v=1.5.11'), 'No asset may still reference the stale ?v=1.5.11 cache-buster');
-assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.19'), 'cmdline.js must be referenced with the bumped ?v=1.5.19 cache-buster');
-assert.ok(v18Index.includes('js/ui.js?v=1.5.19'), 'ui.js must be referenced with the bumped ?v=1.5.19 cache-buster');
+assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.21'), 'cmdline.js must be referenced with the bumped ?v=1.5.21 cache-buster');
+assert.ok(v18Index.includes('js/ui.js?v=1.5.21'), 'ui.js must be referenced with the bumped ?v=1.5.21 cache-buster');
 const v18Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('反向导入不再清空已填内容 (v18)'), 'Unreleased section must record the v18 import fix');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('第 4 步只读生效行补齐四项、SNI 不再显示占位符 (v18)'), 'Unreleased section must record the v18 Step-4 fix');
@@ -1509,9 +1509,9 @@ assert.ok(v19Sh.includes('复用已保存的 Sing-box Reality 密钥'), 'Deploy 
 // (d) Cache-buster moves with the script change; changelog records it.
 const v19Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v19Index.includes('?v=1.5.12'), 'No asset may still reference the stale ?v=1.5.12 cache-buster');
-assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.19'), 'bash.js must be referenced with the bumped ?v=1.5.19 cache-buster');
-assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.19'), 'cdn.js must be referenced with the bumped ?v=1.5.19 cache-buster');
-assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.19'), 'edge.js must be referenced with the bumped ?v=1.5.19 cache-buster');
+assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.21'), 'bash.js must be referenced with the bumped ?v=1.5.21 cache-buster');
+assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.21'), 'cdn.js must be referenced with the bumped ?v=1.5.21 cache-buster');
+assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.21'), 'edge.js must be referenced with the bumped ?v=1.5.21 cache-buster');
 const v19Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('Reality 密钥自检+持久化 (v19)'), 'Unreleased section must record the v19 Reality fix');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('VMess allowInsecure 改布尔值 (v19)'), 'Unreleased section must record the v19 VMess fix');
@@ -1548,8 +1548,8 @@ for (const id of v191Reality.selectedProtocols) {
 }
 const v191Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v191Index.includes('?v=1.5.15'), 'No asset may still reference the stale ?v=1.5.15 cache-buster');
-assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.19'), 'reality.js must be referenced with the bumped ?v=1.5.19 cache-buster');
-assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.19'), 'reality-tls.js must be referenced with the bumped ?v=1.5.19 cache-buster');
+assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.21'), 'reality.js must be referenced with the bumped ?v=1.5.21 cache-buster');
+assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.21'), 'reality-tls.js must be referenced with the bumped ?v=1.5.21 cache-buster');
 
 
 // §27 (v20): VMess scy/cipher/security pinned to aes-128-gcm; link keeps
@@ -1560,6 +1560,12 @@ assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.19'), 'r
 // added on top: XR-VMess-WS buildInbound now declares security 'auto',
 // level 0, disableInsecureEncryption false, so both ends state the
 // security explicitly instead of leaving either side to guess.
+// v20.5 reverts the client-side pinning back to auto on both VMess nodes
+// (user decision, 2026-12-12): vx's own sing-box VMess has always used
+// scy auto and works, and this is an open-source project, not one
+// private setup. If Xray VMess fails in clients again after the revert,
+// only the Xray side goes back to aes-128-gcm — a runtime-test call,
+// not decided here.
 const v20VmState = AC.defaultState();
 v20VmState.serverIp = '203.0.113.10';
 v20VmState.features.cert.type = 'selfsign';
@@ -1574,13 +1580,13 @@ assert.strictEqual(v20XrIn.settings.clients[0].level, 0, 'XR-VMess-WS inbound cl
 assert.strictEqual(v20XrIn.settings.disableInsecureEncryption, false, 'XR-VMess-WS inbound must keep disableInsecureEncryption false');
 for (const id of v20VmState.selectedProtocols) {
   const vmLink = JSON.parse(AC.base64Decode(AC.getProto(id).buildLink(v20VmState.protoConfig[id], v20VmState).slice(8)));
-  assert.strictEqual(vmLink.scy, 'aes-128-gcm', `${id} vmess:// link scy must be aes-128-gcm, got ${vmLink.scy}`);
+  assert.strictEqual(vmLink.scy, 'auto', `${id} vmess:// link scy must be auto, got ${vmLink.scy}`);
   assert.strictEqual(vmLink.allowInsecure, true, `${id} vmess:// link must keep allowInsecure true under self-signed`);
   assert.ok(!('insecure' in vmLink), `${id} vmess:// link must not carry the extra insecure field (v20)`);
   const vmClash = AC.getProto(id).buildClash(v20VmState.protoConfig[id], v20VmState);
-  assert.strictEqual(vmClash.cipher, 'aes-128-gcm', `${id} Clash cipher must be aes-128-gcm, got ${vmClash.cipher}`);
+  assert.strictEqual(vmClash.cipher, 'auto', `${id} Clash cipher must be auto, got ${vmClash.cipher}`);
   const vmSb = AC.getProto(id).buildSingboxClient(v20VmState.protoConfig[id], v20VmState);
-  assert.strictEqual(vmSb.security, 'aes-128-gcm', `${id} sing-box security must be aes-128-gcm, got ${vmSb.security}`);
+  assert.strictEqual(vmSb.security, 'auto', `${id} sing-box security must be auto, got ${vmSb.security}`);
 }
 
 // §28 (v20.1): Clash VLESS entries must carry the VLESS Encryption key
@@ -1654,7 +1660,7 @@ const v203Html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(v203Html.includes('id="f-argo-service-url"'), 'fixed Argo section must have the Service URL field');
 assert.ok(v203Html.includes('http://127.0.0.1:8880'), 'Service URL must default to http://127.0.0.1:<carrier port>, never https');
 assert.ok(v203Html.includes('id="btn-copy-argo-url"'), 'Service URL must have a copy button');
-assert.ok(v203Html.includes('?v=1.5.19'), 'cache stamp must be 1.5.19 after the v20.3 change');
+assert.ok(v203Html.includes('?v=1.5.21'), 'cache stamp must be 1.5.21 after the v20.3 change');
 const v203Ui = fs.readFileSync(path.join(ROOT, 'web/js/ui.js'), 'utf8');
 assert.ok(v203Ui.includes("setVal('f-argo-service-url', 'http://127.0.0.1:'"), 'form fill must sync the Service URL with the Argo port');
 assert.ok(v203Ui.includes("urlInp.value = 'http://127.0.0.1:' + syncedPort"), 'carrier switch must sync the Service URL with the new port');
@@ -1976,5 +1982,136 @@ assert.ok(v203Unreleased.includes('反向导入取最后一条命令，aether cm
 const v204Cli = fs.readFileSync(path.join(ROOT, 'server/aether-cli.sh'), 'utf8');
 assert.ok(v204Cli.includes('history | grep AC_CFG | grep -v grep | tail -1'), 'aether cmd hint must read the live history, newest line only');
 assert.ok(!v204Cli.includes('grep AC_CFG ~/.bash_history'), 'aether cmd hint must not point at the history file any more');
+
+// §45 (v20.5): SB-VMess-WS self-signed SNI must track the certificate.
+// Grok re-review of v20.4: sb-vmess-ws declared needsCert false yet
+// attached TLS whenever it was not the Argo carrier, and its SNI was
+// purely derived — no per-node SNI box like XR-VMess-WS has — so the
+// server_name in the inbound and the SNI the clients send were resolved
+// by two different expressions in two different files. They happened to
+// agree (both fall back to the cert domain, then www.cloudflare.com,
+// which is also the self-signed cert SAN), but any override on one side
+// could not be expressed on the other. Fix: sb-vmess-ws gets the same
+// SNI field XR-VMess-WS has, the inbound server_name now resolves with
+// the exact same chain the clients use (card SNI, then cert domain,
+// then www.cloudflare.com), and needsCert is true like its Xray sibling
+// — the cert.js special case that used to force cert generation for
+// this one id is gone. One behaviour note: with needsCert true, a
+// deployment whose only TLS node is an Argo-carrier SB-VMess-WS now
+// generates a (unused) self-signed cert instead of skipping cert
+// generation — the same as XR-VMess-WS already did in that position.
+const v205SbProto = AC.getProto('sb-vmess-ws');
+assert.strictEqual(v205SbProto.needsCert, true, 'sb-vmess-ws must declare needsCert true: it serves TLS whenever it is not the Argo carrier');
+assert.ok((v205SbProto.fields || []).some((f) => f.id === 'sni'), 'sb-vmess-ws must offer a per-node SNI field like XR-VMess-WS');
+const v205SbState = AC.defaultState();
+v205SbState.serverIp = '203.0.113.10';
+v205SbState.features.cert.type = 'selfsign';
+v205SbState.selectedProtocols = ['sb-vmess-ws'];
+v205SbState.protoConfig = { 'sb-vmess-ws': { port: 8880, uuid: AC.uuid(), path: '/sbvm', sni: 'vm.example.com' } };
+const v205SbIn = v205SbProto.buildInbound(v205SbState.protoConfig['sb-vmess-ws'], v205SbState);
+assert.strictEqual(v205SbIn.tls.server_name, 'vm.example.com', 'SB-VMess-WS inbound server_name must follow the card SNI when set');
+const v205SbLink = JSON.parse(AC.base64Decode(v205SbProto.buildLink(v205SbState.protoConfig['sb-vmess-ws'], v205SbState).slice(8)));
+assert.strictEqual(v205SbLink.sni, 'vm.example.com', 'SB-VMess-WS link SNI must match the inbound server_name');
+assert.strictEqual(v205SbProto.buildClash(v205SbState.protoConfig['sb-vmess-ws'], v205SbState).servername, 'vm.example.com', 'SB-VMess-WS Clash servername must match the inbound server_name');
+assert.strictEqual(v205SbProto.buildSingboxClient(v205SbState.protoConfig['sb-vmess-ws'], v205SbState).tls.server_name, 'vm.example.com', 'SB-VMess-WS sing-box server_name must match the inbound server_name');
+v205SbState.protoConfig['sb-vmess-ws'].sni = '';
+v205SbState.domain = 'node.example.com';
+const v205SbInDom = v205SbProto.buildInbound(v205SbState.protoConfig['sb-vmess-ws'], v205SbState);
+assert.strictEqual(v205SbInDom.tls.server_name, 'node.example.com', 'SB-VMess-WS inbound server_name must fall back to the cert domain');
+assert.strictEqual(JSON.parse(AC.base64Decode(v205SbProto.buildLink(v205SbState.protoConfig['sb-vmess-ws'], v205SbState).slice(8))).sni, 'node.example.com', 'SB-VMess-WS link SNI must fall back to the cert domain too');
+v205SbState.domain = '';
+const v205SbInBare = v205SbProto.buildInbound(v205SbState.protoConfig['sb-vmess-ws'], v205SbState);
+assert.strictEqual(v205SbInBare.tls.server_name, 'www.cloudflare.com', 'SB-VMess-WS inbound server_name must fall back to www.cloudflare.com with no domain');
+assert.strictEqual(JSON.parse(AC.base64Decode(v205SbProto.buildLink(v205SbState.protoConfig['sb-vmess-ws'], v205SbState).slice(8))).sni, 'www.cloudflare.com', 'SB-VMess-WS link SNI must fall back to www.cloudflare.com too');
+assert.ok(!certSource.includes("id === 'sb-vmess-ws'"), 'cert.js must not carry a sb-vmess-ws special case any more (needsCert covers it)');
+assert.ok(v203Unreleased.includes('VMess 加密改回 auto (v20.5)'), 'Unreleased section must record the v20.5 VMess cipher item');
+assert.ok(v203Unreleased.includes('SB-VMess-WS 自签 SNI 与证书对齐 (v20.5)'), 'Unreleased section must record the v20.5 SB-VMess-WS self-signed item');
+
+// §46 (v20.5): ChatGPT re-review of v20.4 — five fixes + friendlier 429.
+// (1) Port-hop cleanup must only delete rules carrying the aethercore-hop
+// mark: the by-port fallback (grep "to:.*:<port>") deleted any other
+// service's DNAT rule that forwarded to the same target port (e.g. Hy2
+// on 8443) on redeploy, hop-off, or aether del. (2) aether del must only
+// remove cloudflared / acme.sh it installed itself: both are now guarded
+// by owns-cloudflared / owns-acme markers, same pattern as owns-xray /
+// owns-singbox. (3) A local-ZIP deploy must use the ZIP's own server/CLI
+// instead of pulling remote main. (4) Switching presets must reset
+// feature configs to defaults first. (5) install.sh must define
+// log_error before the AC_REF check calls it. (6) The 429 body must say
+// to retry shortly and carry retry_after_seconds. No token expiry, no IP
+// whitelist — the user rejected both on 2026-12-12 (carrier IPs rotate).
+const v205HopSrc = fs.readFileSync(path.join(JS_DIR, 'features/port-hop.js'), 'utf8');
+assert.ok(!v205HopSrc.includes('for op in $old_ports'), 'port-hop.js must not carry the by-port fallback loop');
+const v205HopState = AC.defaultState();
+v205HopState.serverIp = '203.0.113.10';
+v205HopState.selectedProtocols = ['sb-hysteria2'];
+v205HopState.protoConfig = { 'sb-hysteria2': { port: 8443 } };
+v205HopState.features.portHop.enabled = true;
+v205HopState.features.portHop.range = '20000-21000';
+const v205HopSh = AC.features.portHop.generate(v205HopState);
+assert.ok(v205HopSh.includes('aethercore-hop'), 'port-hop cleanup must still delete rules by the aethercore-hop mark');
+assert.ok(!v205HopSh.includes('to:.*:'), 'port-hop cleanup must not delete DNAT rules by target port (another service may share the port)');
+assert.ok(!v205HopSh.includes('old_ports'), 'port-hop cleanup must not read hop_ports.txt any more');
+assert.ok(!v205HopSh.includes('> "${AC_DIR}/hop_ports.txt"'), 'port-hop setup must not write hop_ports.txt any more');
+assert.ok(v205HopSh.includes('rm -f "${AC_DIR}/hop_ports.txt"'), 'port-hop cleanup must still clear a stale hop_ports.txt left by older deploys');
+const v205Cli = fs.readFileSync(path.join(ROOT, 'server/aether-cli.sh'), 'utf8');
+const v205Del = v205Cli.slice(v205Cli.indexOf('del|uninstall)'), v205Cli.indexOf('[OK] AetherCore 已完整卸载'));
+assert.ok(v205Del.includes('aethercore-hop'), 'aether del must still clean marked hop rules');
+assert.ok(!v205Del.includes('to:.*:'), 'aether del must not delete DNAT rules by target port either');
+assert.ok(!v205Del.includes('old_hops'), 'aether del must not read hop_ports.txt any more');
+const v205ArgoSrc = fs.readFileSync(path.join(JS_DIR, 'features/argo.js'), 'utf8');
+assert.ok(v205ArgoSrc.includes('owns-cloudflared'), 'argo deploy must record the owns-cloudflared marker when it downloads cloudflared');
+assert.ok(v205ArgoSrc.indexOf('owns-cloudflared') > v205ArgoSrc.indexOf('cloudflared-linux-${CF_ARCH}'), 'owns-cloudflared must be written by the install step, not unconditionally');
+assert.ok(certSource.includes('owns-acme'), 'cert deploy must record the owns-acme marker when it installs acme.sh');
+assert.ok(certSource.indexOf('owns-acme') > certSource.indexOf('get.acme.sh'), 'owns-acme must be written by the install step');
+assert.ok(v205Del.includes('if [ -f /usr/local/share/aethercore/owns-cloudflared ]'), 'del must guard cloudflared removal behind the owns-cloudflared marker');
+assert.ok(v205Del.includes('if [ -f /usr/local/share/aethercore/owns-acme ]'), 'del must guard acme.sh removal behind the owns-acme marker');
+assert.ok(v205Del.indexOf('rm -f /usr/local/bin/cloudflared') > v205Del.indexOf('owns-cloudflared'), 'cloudflared removal must sit inside the owns-cloudflared guard');
+assert.ok(v205Del.indexOf('rm -rf "$HOME/.acme.sh"') > v205Del.indexOf('owns-acme'), 'acme.sh removal must sit inside the owns-acme guard');
+const v205SubSrvSrc = fs.readFileSync(path.join(JS_DIR, 'generators/sub-server.js'), 'utf8');
+assert.ok(v205SubSrvSrc.includes('AC_LOCAL_SOURCE'), 'deploy script must use the local ZIP server/CLI when AC_LOCAL_SOURCE points at it');
+assert.ok(v205SubSrvSrc.includes('source_mode'), 'deploy script must respect a local source_mode instead of pulling remote main');
+assert.ok(v205SubSrvSrc.includes('RAW_SRV='), 'deploy script must still pull server/CLI from the remote repo in remote mode');
+const v205SubState = AC.defaultState();
+v205SubState.serverIp = '203.0.113.10';
+v205SubState.selectedProtocols = ['xr-vless-reality'];
+v205SubState.protoConfig = { 'xr-vless-reality': { port: 443 } };
+v205SubState.features.sub.enabled = true;
+const v205SubSh = AC.generators.subServer.generate(v205SubState, ['vless://test'], 'clash: test', '{"outbounds":[]}');
+assert.ok(v205SubSh.includes('retry_after_seconds'), '429 body must carry retry_after_seconds');
+assert.ok(v205SubSh.includes('Please wait a moment and try again'), '429 hint must tell the client to retry shortly');
+assert.ok(v205SubSh.includes('AC_LOCAL_SOURCE'), 'generated deploy script must carry the local-source branch');
+assert.ok(v205SubSh.includes('if [ "$(cat /etc/aethercore/source_mode 2>/dev/null)" = "local" ]'), 'generated deploy script must keep a local box off remote main');
+const v205Install = fs.readFileSync(path.join(ROOT, 'install.sh'), 'utf8');
+assert.ok(v205Install.indexOf('log_error()') < v205Install.indexOf('|| log_error "AC_REF'), 'log_error must be defined before the AC_REF check calls it');
+assert.ok(v205Install.includes('source_mode') && v205Install.includes('AC_FORCE_REMOTE'), 'install.sh must keep a local box on its own server/CLI instead of overwriting from remote');
+const v205PresetState = AC.defaultState();
+v205PresetState.serverIp = '203.0.113.10';
+v205PresetState.domain = 'node.example.com';
+v205PresetState.features.argo.enabled = true;
+v205PresetState.features.argo.type = 'fixed';
+v205PresetState.features.argo.domain = 'sp.example.com';
+v205PresetState.features.argo.token = 'eyJtesttoken12345678901234567890';
+v205PresetState.features.warp.enabled = true;
+v205PresetState.features.warp.mode = 'custom';
+v205PresetState.features.warp.customDomains = 'example.com';
+AC.state = v205PresetState;
+AC.applyPreset('stealth');
+assert.strictEqual(AC.state.features.argo.enabled, false, 'stealth preset must turn Argo off');
+assert.strictEqual(AC.state.features.argo.domain, '', 'switching presets must drop the old Argo fixed domain');
+assert.strictEqual(AC.state.features.argo.token, '', 'switching presets must drop the old Argo token');
+assert.strictEqual(AC.state.features.argo.type, 'temp', 'switching presets must reset the Argo type to default');
+assert.strictEqual(AC.state.features.warp.enabled, false, 'stealth preset must turn WARP off');
+assert.strictEqual(AC.state.features.warp.mode, 'selective', 'switching presets must reset the WARP mode to default');
+assert.strictEqual(AC.state.features.warp.customDomains, '', 'switching presets must drop old WARP custom domains');
+assert.strictEqual(AC.state.serverIp, '203.0.113.10', 'switching presets must keep the VPS IP');
+assert.strictEqual(AC.state.domain, 'node.example.com', 'switching presets must keep the domain');
+assert.equal(AC.validate(AC.state).errors.length, 0, 'stealth preset after reset must still validate');
+assert.ok(v203Unreleased.includes('端口跳跃清理只删带标记的规则 (v20.5)'), 'Unreleased section must record the v20.5 port-hop cleanup item');
+assert.ok(v203Unreleased.includes('aether del 只删自己装的 cloudflared 与 acme.sh (v20.5)'), 'Unreleased section must record the v20.5 del ownership item');
+assert.ok(v203Unreleased.includes('本地 ZIP 部署不再混用远程 main 的服务端与 CLI (v20.5)'), 'Unreleased section must record the v20.5 local-ZIP item');
+assert.ok(v203Unreleased.includes('切预设先重置功能配置 (v20.5)'), 'Unreleased section must record the v20.5 preset reset item');
+assert.ok(v203Unreleased.includes('install.sh 错误函数定义移到校验之前 (v20.5)'), 'Unreleased section must record the v20.5 install.sh item');
+assert.ok(v203Unreleased.includes('订阅 429 提示更友好 (v20.5)'), 'Unreleased section must record the v20.5 friendlier 429 item');
 
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

@@ -8,6 +8,9 @@
 set -euo pipefail
 umask 077
 
+log_info()  { echo -e "\033[0;32m[OK]\033[0m $*"; }
+log_error() { echo -e "\033[0;31m[ERR]\033[0m $*"; exit 1; }
+
 AC_DIR="/etc/aethercore"
 AC_HOME="/opt/aethercore"
 REPO_SLUG="${AC_REPO:-VeloxSpace/AetherCore}"
@@ -16,9 +19,6 @@ AC_REF="${AC_REF:-main}"
 [[ "$AC_REF" =~ ^[A-Za-z0-9._/-]{1,128}$ && "$AC_REF" != *..* ]] || log_error "AC_REF 格式无效"
 RAW_BASE="https://raw.githubusercontent.com/${REPO_SLUG}/${AC_REF}"
 SUBCMD="${1:-install}"
-
-log_info()  { echo -e "\033[0;32m[OK]\033[0m $*"; }
-log_error() { echo -e "\033[0;31m[ERR]\033[0m $*"; exit 1; }
 
 [[ $EUID -eq 0 ]] || log_error "请使用 root 权限运行 (sudo -i)"
 
@@ -47,6 +47,8 @@ if [ -f "${SCRIPT_DIR}/server/apply_cfg.py" ]; then
   cp -f "${SCRIPT_DIR}/server/apply_cfg.py" "${AC_HOME}/server/apply_cfg.py"
   cp -f "${SCRIPT_DIR}/server/aether-cli.sh" /usr/local/bin/aether
   if [ -d "${SCRIPT_DIR}/web/js" ]; then export AC_LOCAL_SOURCE="${SCRIPT_DIR}/web/js"; fi
+elif [ "$(cat "${AC_DIR}/source_mode" 2>/dev/null)" = "local" ] && [ "${AC_FORCE_REMOTE:-}" != "1" ] && [ -f "${AC_HOME}/server/apply_cfg.py" ] && [ -f /usr/local/bin/aether ]; then
+  log_info "Local install: keeping the server and CLI already on disk"
 else
   curl -fsSL -o "${AC_HOME}/server/apply_cfg.py" "${RAW_BASE}/server/apply_cfg.py" || log_error "下载 apply_cfg.py 失败，请检查 AC_REPO=${REPO_SLUG}"
   curl -fsSL -o /usr/local/bin/aether "${RAW_BASE}/server/aether-cli.sh" || log_error "下载 aether CLI 失败"
