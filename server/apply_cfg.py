@@ -12,6 +12,8 @@ import ipaddress
 import tempfile
 import shutil
 import subprocess
+import sys
+import time
 
 APP_RULES = {
     "openai":  (["openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com", "ai.com", "auth0.com"], ["openai", "chatgpt"]),
@@ -234,6 +236,22 @@ def _atomic_json_temp(path: str, data: dict) -> str:
     return tmp
 
 
+def _probe_warp_ready(port: int, timeout: int = 60) -> bool:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            proc = subprocess.run(
+                ["curl", "-4", "-s", "--max-time", "5", "-x", f"socks5h://127.0.0.1:{port}",
+                 "https://www.cloudflare.com/cdn-cgi/trace"],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10, check=False)
+            if b"warp=on" in proc.stdout:
+                return True
+        except Exception:
+            pass
+        time.sleep(5)
+    return False
+
+
 def switch_warp_mode(mode: str):
     allowed_modes = {"selective", "ipv4_warp", "ipv6_warp", "all", "custom", "off"}
     if mode not in allowed_modes:
@@ -365,6 +383,12 @@ def switch_warp_mode(mode: str):
         for service, _ in active_services:
             subprocess.run(["systemctl", "restart", service], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         raise SystemExit(f"[ERR] WARP 热切换失败，已尝试回滚原配置: {exc}")
+
+    if mode != "off":
+        for port, service in ((40000, "ac-singbox"), (40001, "ac-xray")):
+            active = subprocess.run(["systemctl", "is-active", "--quiet", service], check=False).returncode == 0
+            if active and not _probe_warp_ready(port):
+                print(f"[WARN] WARP 探针 {port} 60 秒未通，看门狗将继续尝试恢复", file=sys.stderr)
 
     print(f"[OK] 原生 WARP 分流已热切换为: {mode}")
 

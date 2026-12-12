@@ -1,4 +1,5 @@
 import base64
+import inspect
 import json
 import os
 import stat
@@ -72,6 +73,25 @@ class ConfigValidationTests(unittest.TestCase):
                     self.assertEqual(json.load(stream), {"log": {"loglevel": "warning"}})
             finally:
                 os.remove(temp)
+
+    def test_probe_warp_ready_success(self):
+        with mock.patch("apply_cfg.subprocess.run") as run, mock.patch("apply_cfg.time.sleep"):
+            run.return_value = mock.Mock(stdout=b"fl=1\nwarp=on\nip=1.2.3.4\n")
+            self.assertTrue(apply_cfg._probe_warp_ready(40000))
+            run.assert_called_once()
+
+    def test_probe_warp_ready_timeout_returns_false(self):
+        with mock.patch("apply_cfg.subprocess.run") as run, mock.patch("apply_cfg.time.sleep"), \
+                mock.patch("apply_cfg.time.time", side_effect=[0, 0, 61]):
+            run.return_value = mock.Mock(stdout=b"warp=off\n")
+            self.assertFalse(apply_cfg._probe_warp_ready(40000, timeout=60))
+
+    def test_switch_warp_mode_probes_readiness(self):
+        src = inspect.getsource(apply_cfg.switch_warp_mode)
+        self.assertIn("_probe_warp_ready", src)
+        self.assertIn("40000", src)
+        self.assertIn("40001", src)
+        self.assertIn("[WARN] WARP 探针", src)
 
     def test_acme_requires_domain(self):
         data = self.valid_config()
