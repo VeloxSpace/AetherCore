@@ -159,19 +159,14 @@ var UI = (function() {
   function renderProtoGrids() {
     var nx = renderGrid('xray', 'proto-grid-xray');
     var ns = renderGrid('singbox', 'proto-grid-singbox');
-    // v20.11: a search that matches nothing in either grid gets an
-    // empty state instead of two blank sections.
+    // A search that matches nothing in either grid shows the empty
+    // state. It lives in its own element outside the grids
+    // (#proto-empty-state), so no grid re-render can wipe it and it
+    // never depends on which grid exists.
     var filterEl = document.getElementById('proto-search');
     var query = filterEl ? filterEl.value.trim().toLowerCase() : '';
-    if (query && nx + ns === 0) {
-      var xel = document.getElementById('proto-grid-xray');
-      if (xel) {
-        var empty = document.createElement('div');
-        empty.className = 'proto-empty';
-        empty.textContent = '没有匹配的协议，换个关键词试试';
-        xel.appendChild(empty);
-      }
-    }
+    var emptyEl = document.getElementById('proto-empty-state');
+    if (emptyEl) emptyEl.classList.toggle('hidden', !(query && nx + ns === 0));
   }
 
   function renderGrid(core, containerId) {
@@ -262,6 +257,31 @@ var UI = (function() {
     return line;
   }
 
+  // Refresh one card's bottom summary in place. The summary carries
+  // a stable id (cfg-note-<proto>), so the update never depends on
+  // the card's note order or on closest() finding the card; the old
+  // closest/last-note lookup stays as a fallback if the id is ever
+  // missing, and a connLineFor failure is contained and logged instead
+  // of silently dropping the update.
+  function refreshCardSummary(pid, cardEl) {
+    var proto = AetherCore.getProto(pid);
+    if (!proto) return;
+    var line;
+    try {
+      line = connLineFor(proto, AetherCore.state.protoConfig[pid] || {}, AetherCore.state);
+    } catch (e) {
+      if (typeof console !== 'undefined') console.error('[AetherCore] summary refresh failed for ' + pid + ':', e);
+      return;
+    }
+    var note = document.getElementById('cfg-note-' + pid);
+    if (note) { note.textContent = line; return; }
+    var card = cardEl || null;
+    if (card) {
+      var notes = card.querySelectorAll('.cfg-note');
+      if (notes.length > 0) notes[notes.length - 1].textContent = line;
+    }
+  }
+
   function renderConfigPanels() {
     var container = document.getElementById('proto-config-list');
     if (!container) return;
@@ -333,7 +353,7 @@ var UI = (function() {
         '<div class="inline-group"><button type="button" class="btn btn-sm btn-danger" data-confirm-remove="' + id + '">确认关闭</button>' +
         '<button type="button" class="btn btn-sm" data-cancel-remove="' + id + '">取消</button></div></div>' +
         '<div class="cfg-grid">' + fieldsHtml + '</div>' + hopHtml +
-        '<div class="cfg-note">' + AetherCore.escapeHtml(connLine) + '</div>';
+        '<div class="cfg-note" id="cfg-note-' + id + '">' + AetherCore.escapeHtml(connLine) + '</div>';
       container.appendChild(card);
     });
 
@@ -374,17 +394,10 @@ var UI = (function() {
         if (input) input.value = np;
         renderArgoTargets();
         Rail.render();
-        // v20.11: same in-place summary refresh as syncStep4 — the
-        // random port must show up in this card's bottom summary
-        // without a full re-render (which would drop focus).
-        var card = btn.closest ? btn.closest('.cfg-card') : null;
-        if (card) {
-          var proto = AetherCore.getProto(pid);
-          var notes = card.querySelectorAll('.cfg-note');
-          if (proto && notes.length > 0) {
-            notes[notes.length - 1].textContent = connLineFor(proto, AetherCore.state.protoConfig[pid] || {}, AetherCore.state);
-          }
-        }
+        // Refresh this card's bottom summary in place, by its stable
+        // id — the random port must show up without a full re-render
+        // (which would drop focus).
+        refreshCardSummary(pid, btn.closest ? btn.closest('.cfg-card') : null);
       });
     });
 
@@ -406,17 +419,9 @@ var UI = (function() {
         Rail.render();
         // Refresh this card's bottom summary in place: the port/SNI in
         // it must track the field just edited, without a full
-        // re-render (which would drop the input focus). The summary
-        // is the last .cfg-note in the card.
-        var card = el.closest ? el.closest('.cfg-card') : null;
-        if (card) {
-          var protoId = el.id.slice(3, el.id.lastIndexOf('-'));
-          var proto = AetherCore.getProto(protoId);
-          var notes = card.querySelectorAll('.cfg-note');
-          if (proto && notes.length > 0) {
-            notes[notes.length - 1].textContent = connLineFor(proto, AetherCore.state.protoConfig[protoId] || {}, AetherCore.state);
-          }
-        }
+        // re-render (which would drop the input focus).
+        var protoId = el.id.slice(3, el.id.lastIndexOf('-'));
+        refreshCardSummary(protoId, el.closest ? el.closest('.cfg-card') : null);
       };
       el.addEventListener('change', syncStep4);
       if (el.tagName === 'INPUT') el.addEventListener('input', syncStep4);
@@ -424,13 +429,16 @@ var UI = (function() {
   }
 
   function toggleSection(id, show) { var el = document.getElementById(id); if (el) el.classList.toggle('hidden', !show); }
-  // v20.11: the 11-app matrix only applies to per-app modes. Global /
+  // The 11-app matrix only applies to per-app modes. Global /
   // dual-stack modes (all, ipv4_warp, ipv6_warp) route everything
-  // through WARP, so the matrix collapses; selective and custom keep it.
+  // through WARP, so the matrix collapses; selective and custom keep
+  // it. The mode is read from the checked radio itself, so the
+  // collapse never depends on readState having run first.
   function syncWarpAppMatrix() {
     var field = document.getElementById('warp-apps-field');
     if (!field) return;
-    var mode = AetherCore.state.features.warp.mode;
+    var checked = document.querySelector('input[name="warp-mode"]:checked');
+    var mode = checked ? checked.value : AetherCore.state.features.warp.mode;
     field.classList.toggle('hidden', mode === 'all' || mode === 'ipv4_warp' || mode === 'ipv6_warp');
   }
   function switchCertType(val) { toggleSection('cert-acme-opts', val === 'acme'); toggleSection('cert-manual-opts', val === 'manual'); }

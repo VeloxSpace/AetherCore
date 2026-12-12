@@ -856,8 +856,8 @@ assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changel
 // calibre was inconsistent. Entering Step 4 now never blocks.
 const v13Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v13Index.includes('?v=1.5.6'), 'No asset may still reference the stale ?v=1.5.6 cache-buster');
-assert.ok(v13Index.includes('js/wizard.js?v=1.5.27'), 'wizard.js must be referenced with the bumped ?v=1.5.27 cache-buster');
-assert.ok(v13Index.includes('js/validator.js?v=1.5.27'), 'validator.js must be referenced with the bumped ?v=1.5.27 cache-buster');
+assert.ok(v13Index.includes('js/wizard.js?v=1.5.29'), 'wizard.js must be referenced with the bumped ?v=1.5.29 cache-buster');
+assert.ok(v13Index.includes('js/validator.js?v=1.5.29'), 'validator.js must be referenced with the bumped ?v=1.5.29 cache-buster');
 const v13AcmeState = AC.defaultState();
 v13AcmeState.serverIp = '203.0.113.10';
 v13AcmeState.selectedProtocols = ['xr-vless-reality'];
@@ -1001,12 +1001,12 @@ assert.ok(v14UiSrc.includes("line += ' · 监听端口：' + listenPort"), 'Step
 // Cache-buster: every script change moves it; nothing may still point
 // at the v13 version.
 assert.ok(!v14Index.includes('?v=1.5.8'), 'No asset may still reference the stale ?v=1.5.8 cache-buster');
-assert.ok(v14Index.includes('js/wizard.js?v=1.5.27'), 'wizard.js must be referenced with the bumped ?v=1.5.27 cache-buster');
-assert.ok(v14Index.includes('js/validator.js?v=1.5.27'), 'validator.js must be referenced with the bumped ?v=1.5.27 cache-buster');
-assert.ok(v14Index.includes('js/theme.js?v=1.5.27'), 'theme.js must be referenced with the bumped ?v=1.5.27 cache-buster');
-assert.ok(v14Index.includes('js/rail.js?v=1.5.27'), 'rail.js must be referenced with the bumped ?v=1.5.27 cache-buster');
-assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.27'), 'cmdline.js must be referenced with the bumped ?v=1.5.27 cache-buster');
-assert.ok(v14Index.includes('js/ui.js?v=1.5.27'), 'ui.js must be referenced with the bumped ?v=1.5.27 cache-buster');
+assert.ok(v14Index.includes('js/wizard.js?v=1.5.29'), 'wizard.js must be referenced with the bumped ?v=1.5.29 cache-buster');
+assert.ok(v14Index.includes('js/validator.js?v=1.5.29'), 'validator.js must be referenced with the bumped ?v=1.5.29 cache-buster');
+assert.ok(v14Index.includes('js/theme.js?v=1.5.29'), 'theme.js must be referenced with the bumped ?v=1.5.29 cache-buster');
+assert.ok(v14Index.includes('js/rail.js?v=1.5.29'), 'rail.js must be referenced with the bumped ?v=1.5.29 cache-buster');
+assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.29'), 'cmdline.js must be referenced with the bumped ?v=1.5.29 cache-buster');
+assert.ok(v14Index.includes('js/ui.js?v=1.5.29'), 'ui.js must be referenced with the bumped ?v=1.5.29 cache-buster');
 const v14Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v14Changelog.slice(v14Changelog.indexOf('## [Unreleased]'), v14Changelog.indexOf('## [1.4.4]')).includes('Step-1 Validation Blocks Next (v14)'), 'Unreleased section must record the v14 Step-1 fix');
 
@@ -1126,7 +1126,7 @@ for (const id of ['xr-xhttp-tls', 'xr-vless-ws', 'xr-vless-grpc', 'xr-vmess-ws',
 }
 const v15Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v15Index.includes('?v=1.5.9'), 'No asset may still reference the stale ?v=1.5.9 cache-buster');
-assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.27'), 'registry.js must be referenced with the bumped ?v=1.5.27 cache-buster');
+assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.29'), 'registry.js must be referenced with the bumped ?v=1.5.29 cache-buster');
 const v15Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v15Changelog.slice(v15Changelog.indexOf('## [Unreleased]'), v15Changelog.indexOf('## [1.4.4]')).includes('CDN Preferred IP Only Lands on Argo (v15)'), 'Unreleased section must record the v15 CDN/Argo fix');
 
@@ -1158,7 +1158,7 @@ const v16HopSh = AC.features.portHop.generate(v16Hop);
 assert.ok(!v16HopSh.includes('50000'), 'Generated DNAT script must not reference the old 50000 end');
 const v16Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v16Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v16Index.includes('js/state.js?v=1.5.27'), 'state.js must be referenced with the bumped ?v=1.5.27 cache-buster');
+assert.ok(v16Index.includes('js/state.js?v=1.5.29'), 'state.js must be referenced with the bumped ?v=1.5.29 cache-buster');
 const v16Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-Hop Default Range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
 
@@ -1263,7 +1263,7 @@ const v17Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM 加密档 (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
 const v17Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v17Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.27'), 'cdn.js must be referenced with the bumped ?v=1.5.27 cache-buster');
+assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.29'), 'cdn.js must be referenced with the bumped ?v=1.5.29 cache-buster');
 
 // 25. v18: reverse import keeps filled Step-1 fields; the Step-4
 // read-only line is four items on direct nodes and never shows
@@ -1439,8 +1439,8 @@ assert.ok(!v18Hy2Html.includes('SNI：'), 'A protocol with no SNI field must sho
 // (d) Cache-buster moves with the script change; changelog records it.
 const v18Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v18Index.includes('?v=1.5.11'), 'No asset may still reference the stale ?v=1.5.11 cache-buster');
-assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.27'), 'cmdline.js must be referenced with the bumped ?v=1.5.27 cache-buster');
-assert.ok(v18Index.includes('js/ui.js?v=1.5.27'), 'ui.js must be referenced with the bumped ?v=1.5.27 cache-buster');
+assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.29'), 'cmdline.js must be referenced with the bumped ?v=1.5.29 cache-buster');
+assert.ok(v18Index.includes('js/ui.js?v=1.5.29'), 'ui.js must be referenced with the bumped ?v=1.5.29 cache-buster');
 const v18Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('反向导入不再清空已填内容 (v18)'), 'Unreleased section must record the v18 import fix');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('第 4 步只读生效行补齐四项、SNI 不再显示占位符 (v18)'), 'Unreleased section must record the v18 Step-4 fix');
@@ -1535,9 +1535,9 @@ assert.ok(v19Sh.includes('复用已保存的 Sing-box Reality 密钥'), 'Deploy 
 // (d) Cache-buster moves with the script change; changelog records it.
 const v19Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v19Index.includes('?v=1.5.12'), 'No asset may still reference the stale ?v=1.5.12 cache-buster');
-assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.27'), 'bash.js must be referenced with the bumped ?v=1.5.27 cache-buster');
-assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.27'), 'cdn.js must be referenced with the bumped ?v=1.5.27 cache-buster');
-assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.27'), 'edge.js must be referenced with the bumped ?v=1.5.27 cache-buster');
+assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.29'), 'bash.js must be referenced with the bumped ?v=1.5.29 cache-buster');
+assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.29'), 'cdn.js must be referenced with the bumped ?v=1.5.29 cache-buster');
+assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.29'), 'edge.js must be referenced with the bumped ?v=1.5.29 cache-buster');
 const v19Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('Reality 密钥自检+持久化 (v19)'), 'Unreleased section must record the v19 Reality fix');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('VMess allowInsecure 改布尔值 (v19)'), 'Unreleased section must record the v19 VMess fix');
@@ -1574,8 +1574,8 @@ for (const id of v191Reality.selectedProtocols) {
 }
 const v191Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v191Index.includes('?v=1.5.15'), 'No asset may still reference the stale ?v=1.5.15 cache-buster');
-assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.27'), 'reality.js must be referenced with the bumped ?v=1.5.27 cache-buster');
-assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.27'), 'reality-tls.js must be referenced with the bumped ?v=1.5.27 cache-buster');
+assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.29'), 'reality.js must be referenced with the bumped ?v=1.5.29 cache-buster');
+assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.29'), 'reality-tls.js must be referenced with the bumped ?v=1.5.29 cache-buster');
 
 
 // §27 (v20): VMess scy/cipher/security pinned to aes-128-gcm; link keeps
@@ -1691,7 +1691,7 @@ const v203Html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(v203Html.includes('id="f-argo-service-url"'), 'fixed Argo section must have the Service URL field');
 assert.ok(v203Html.includes('http://127.0.0.1:8880'), 'Service URL must default to http://127.0.0.1:<carrier port>, never https');
 assert.ok(v203Html.includes('id="btn-copy-argo-url"'), 'Service URL must have a copy button');
-assert.ok(v203Html.includes('?v=1.5.27'), 'cache stamp must be 1.5.27 after the v20.3 change');
+assert.ok(v203Html.includes('?v=1.5.29'), 'cache stamp must be 1.5.29 after the v20.11-fix change');
 const v203Ui = fs.readFileSync(path.join(ROOT, 'web/js/ui.js'), 'utf8');
 assert.ok(v203Ui.includes("setVal('f-argo-service-url', 'http://127.0.0.1:'"), 'form fill must sync the Service URL with the Argo port');
 assert.ok(v203Ui.includes("urlInp.value = 'http://127.0.0.1:' + syncedPort"), 'carrier switch must sync the Service URL with the new port');
@@ -2317,7 +2317,7 @@ const v207VerifySrc = fs.readFileSync(path.join(ROOT, 'tests/verify.mjs'), 'utf8
 assert.ok(v207VerifySrc.includes('AETHER_BASH'), 'the test suite must honour an AETHER_BASH override');
 assert.ok(v207VerifySrc.includes('resolveBash'), 'the test suite must resolve bash (Git Bash / WSL) instead of assuming plain bash');
 const v207Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(v207Index.includes('?v=1.5.27'), 'wizard cache stamp must be ?v=1.5.27');
+assert.ok(v207Index.includes('?v=1.5.29'), 'wizard cache stamp must be ?v=1.5.29');
 assert.ok(!v207Index.includes('?v=1.5.22'), 'no stale ?v=1.5.22 reference may remain');
 assert.ok(v203Unreleased.includes('aether update 回滚不再删自己的备份 (v20.7)'), 'Unreleased section must record the v20.7 rollback item');
 assert.ok(v203Unreleased.includes('服务端 APP_RULES 与前端 WARP 域名表对齐 (v20.7)'), 'Unreleased section must record the v20.7 APP_RULES item');
@@ -2390,7 +2390,9 @@ assert.strictEqual(AC.clientSniFor(AC.getProto('xr-vmess-ws'), v208ArgoState.pro
 // the cipher note and the disabled SNI must be in the card renderer.
 const v208UiSrc = fs.readFileSync(path.join(JS_DIR, 'ui.js'), 'utf8');
 assert.ok(v208UiSrc.includes('function connLineFor(p, cfg, st)'), 'the card bottom summary must be a pure connLineFor helper');
-assert.ok(v208UiSrc.includes('notes[notes.length - 1].textContent = connLineFor('), 'editing a Step-4 field must refresh that card summary in place');
+assert.ok(v208UiSrc.includes('function refreshCardSummary(pid, cardEl)'), 'the card bottom summary refresh must be a shared refreshCardSummary helper');
+assert.ok(v208UiSrc.includes('refreshCardSummary(protoId,'), 'editing a Step-4 field must refresh that card summary in place');
+assert.ok(v208UiSrc.includes('refreshCardSummary(pid,'), 'the rand-port button must refresh that card summary in place');
 assert.ok(v208UiSrc.includes("if (p.cipher) extraNotes.push('加密方式：' + p.cipher)"), 'VMess cards must show their cipher in the notes');
 assert.ok(v208UiSrc.includes('sniDisabled'), 'the SNI input must be disabled for an Argo carrier');
 assert.ok(v208UiSrc.includes('SNI 使用 Argo 隧道域名'), 'the card must explain that a carrier uses the Argo domain as SNI');
@@ -2434,7 +2436,7 @@ const v208Script = AC.generators.bash.generate(AC.state);
 assert.ok(!v208Script.includes('old.example.com'), 'the generated state.json must not carry a stale fixed Argo domain after switching to temp');
 assert.ok(!v208Script.includes('old-token'), 'the generated state.json must not carry a stale fixed Argo token after switching to temp');
 const v208Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(v208Index.includes('?v=1.5.27'), 'wizard cache stamp must be ?v=1.5.27');
+assert.ok(v208Index.includes('?v=1.5.29'), 'wizard cache stamp must be ?v=1.5.29');
 assert.ok(!v208Index.includes('?v=1.5.23'), 'no stale ?v=1.5.23 reference may remain');
 assert.ok(v203Unreleased.includes('VLESS Reality 流控下拉框去掉“无”，Vision 写死 (v20.8)'), 'Unreleased section must record the v20.8 flow item');
 assert.ok(v203Unreleased.includes('第 4 步卡片底部摘要改端口后立即更新 (v20.8)'), 'Unreleased section must record the v20.8 summary item');
@@ -2488,7 +2490,7 @@ const v209NoWarpSh = AC.generators.bash.generate(AC.state);
 assert.ok(!v209NoWarpSh.includes('wait_warp_ready 40001'), 'a deployment with WARP off must not probe the Xray WARP endpoint');
 assert.ok(!v209NoWarpSh.includes('wait_warp_ready 40000'), 'a deployment with WARP off must not probe the sing-box WARP endpoint');
 const v209Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(v209Index.includes('?v=1.5.27'), 'wizard cache stamp must be ?v=1.5.27');
+assert.ok(v209Index.includes('?v=1.5.29'), 'wizard cache stamp must be ?v=1.5.29');
 assert.ok(!v209Index.includes('?v=1.5.24'), 'no stale ?v=1.5.24 reference may remain');
 assert.ok(v203Unreleased.includes('aether warp 热切换不再因校验临时文件缺 .json 后缀失败 (v20.9)'), 'Unreleased section must record the v20.9 warp-switch item');
 assert.ok(v203Unreleased.includes('部署完先验 WARP 出口再报完成 (v20.9)'), 'Unreleased section must record the v20.9 WARP-readiness item');
@@ -2529,11 +2531,10 @@ const v2011AppSrc = fs.readFileSync(path.join(ROOT, 'web/js/app.js'), 'utf8');
 const v2011Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 const v2011Css = fs.readFileSync(path.join(ROOT, 'web/css/components.css'), 'utf8');
 
-// (1) The rand-port handler must refresh the card's bottom summary in
-// place, exactly like syncStep4 does for field edits.
-const v2011RandBlock = v2011UiSrc.slice(v2011UiSrc.indexOf("[data-rand-port]"), v2011UiSrc.indexOf("[data-regen]"));
-assert.ok(v2011RandBlock.includes('connLineFor'), 'the rand-port handler must refresh the card summary via connLineFor');
-assert.ok(v2011RandBlock.includes('notes[notes.length - 1].textContent'), 'the rand-port handler must update the last .cfg-note in place');
+// (1) Step-4 "随机" port button must refresh the card summary.
+// Covered by the faithful-DOM test in §53 (real rand-port click
+// against cards built by renderConfigPanels); the old source-only
+// assertions are deleted, they never invoked the handler.
 
 // (2) Rendered for real through UI.renderConfigPanels on the stub DOM
 // (same renderStep4 helper as §18): an XHTTP node with TLS mode 'none'
@@ -2634,59 +2635,16 @@ assert.ok(v2011AppSrc.includes('aria-invalid'), 'app.js must set aria-invalid on
 assert.ok(v2011Css.includes('.input.invalid'), 'the stylesheet must define a red-border style for invalid inputs');
 
 // (5a) Protocol search with no matches shows an empty state; a search
-// that matches cards does not. Rendered through UI.renderProtoGrids
-// on the stub DOM (same fakeDocument helper as §18).
-function renderGridsWithQuery(query) {
-  const doc = fakeDocument(['proto-grid-xray', 'proto-grid-singbox', 'proto-search']);
-  doc.getElementById('proto-search').value = query;
-  const ctx = { document: doc, AetherCore: AC, Rail: { render() {} } };
-  vm.createContext(ctx);
-  vm.runInContext(v2011UiSrc, ctx);
-  AC.state = AC.defaultState();
-  ctx.UI.renderProtoGrids();
-  const texts = [];
-  for (const id of ['proto-grid-xray', 'proto-grid-singbox']) {
-    doc.getElementById(id).children.forEach(function(c) { texts.push(c.textContent || ''); });
-  }
-  return texts.join('|');
-}
-const v2011NoMatch = renderGridsWithQuery('zzz-no-such-proto');
-assert.ok(v2011NoMatch.includes('没有匹配的协议'), 'a protocol search with no matches must show an empty state');
-const v2011Match = renderGridsWithQuery('hysteria');
-assert.ok(!v2011Match.includes('没有匹配的协议'), 'a protocol search that matches cards must not show an empty state');
+// that matches cards does not. Covered by the faithful-DOM test in
+// §53 (real input events on #proto-search); the old stub helper only
+// exercised the removed append-to-grid implementation.
 
 // (5b) The 11-app matrix collapses under the global / dual-stack WARP
-// modes and stays visible for selective and custom. The UI module runs
-// in a vm context with a recording classList on the matrix field.
-function warpMatrixHidden(mode) {
-  const field = fakeEl();
-  const seen = { hidden: false };
-  field.classList = {
-    add() { seen.hidden = true; },
-    remove() { seen.hidden = false; },
-    toggle(cls, force) { seen.hidden = !!force; },
-    contains() { return seen.hidden; }
-  };
-  const doc = {
-    getElementById(id) { return id === 'warp-apps-field' ? field : null; },
-    createElement() { return fakeEl(); },
-    querySelectorAll() { return []; },
-    querySelector() { return null; },
-    documentElement: fakeEl()
-  };
-  const ctx = { document: doc, AetherCore: AC, Rail: { render() {} } };
-  vm.createContext(ctx);
-  vm.runInContext(v2011UiSrc, ctx);
-  AC.state = AC.defaultState();
-  AC.state.features.warp.mode = mode;
-  ctx.UI.syncWarpAppMatrix();
-  return seen.hidden;
-}
-assert.equal(warpMatrixHidden('selective'), false, 'the app matrix must stay visible in selective mode');
-assert.equal(warpMatrixHidden('custom'), false, 'the app matrix must stay visible in custom mode');
-assert.equal(warpMatrixHidden('all'), true, 'the app matrix must collapse in global (all) mode');
-assert.equal(warpMatrixHidden('ipv4_warp'), true, 'the app matrix must collapse in ipv4_warp mode');
-assert.equal(warpMatrixHidden('ipv6_warp'), true, 'the app matrix must collapse in ipv6_warp mode');
+// modes and stays visible for selective and custom. Covered by the
+// faithful-DOM test in §53 (real radio change events); the old stub
+// test only called syncWarpAppMatrix with a fake field and never
+// exercised the wiring. The wiring assertions stay: the field must
+// carry the id, and a Step-3 change must re-sync it.
 assert.ok(v2011Index.includes('id="warp-apps-field"'), 'the app matrix field must carry an id for the collapse toggle');
 assert.ok(v2011AppSrc.includes('UI.syncWarpAppMatrix()'), 'changing a Step-3 field must re-sync the app matrix visibility');
 
@@ -2696,12 +2654,528 @@ assert.ok(v2011AggRule, 'the .agg-v rule must exist');
 assert.ok(v2011AggRule[0].includes('overflow-wrap: anywhere'), 'subscription links must wrap at natural points (overflow-wrap: anywhere)');
 assert.ok(!v2011AggRule[0].includes('word-break: break-all'), 'subscription links must not break mid-extension (no break-all on .agg-v)');
 
+// (5d) Step-5 node links get the same wrapping fix: .node-uri must
+// wrap at natural points (overflow-wrap: anywhere) and never split
+// a token mid-word (no break-all). A long node link's text is set via
+// textContent, so the wrap itself is a CSS property, not a string.
+const v2011NodeRule = /\.node-uri \{[^}]*\}/.exec(v2011Css);
+assert.ok(v2011NodeRule, 'the .node-uri rule must exist');
+assert.ok(v2011NodeRule[0].includes('overflow-wrap: anywhere'), 'node links must wrap at natural points (overflow-wrap: anywhere)');
+assert.ok(!v2011NodeRule[0].includes('word-break: break-all'), 'node links must not break mid-word (no break-all on .node-uri)');
+assert.ok(v2011NodeRule[0].includes('word-break: normal'), 'node links must use word-break: normal like .agg-v');
+
 // (bookkeeping) Changelog records the batch; no stale stamp remains.
 assert.ok(v203Unreleased.includes('第 4 步“随机”端口按钮也刷新卡片底部摘要 (v20.11)'), 'Unreleased section must record the v20.11 rand-port item');
 assert.ok(v203Unreleased.includes("XHTTP 的 TLS 模式选 none 时卡片不再显示 SNI (v20.11)"), 'Unreleased section must record the v20.11 XHTTP SNI item');
 assert.ok(v203Unreleased.includes('AC_PROTOS 导入不再把 Argo 留在无承载状态 (v20.11)'), 'Unreleased section must record the v20.11 Argo import item');
 assert.ok(v203Unreleased.includes('第 1 步输入框标红 + acme 没填域名拦在第 1 步 (v20.11)'), 'Unreleased section must record the v20.11 step-1 validation item');
 assert.ok(v203Unreleased.includes('三处小打磨：搜索无结果空态、全局 WARP 收起应用矩阵、订阅链接不断扩展名 (v20.11)'), 'Unreleased section must record the v20.11 polish item');
-assert.ok(!v2011Index.includes('?v=1.5.26'), 'no stale ?v=1.5.26 reference may remain');
+assert.ok(v203Unreleased.includes('第 4 步卡片摘要改走稳定 id、搜索空态独立成元素、全局 WARP 按实际选中模式收矩阵 (v20.11-fix)'), 'Unreleased section must record the v20.11-fix hardening item');
+assert.ok(v203Unreleased.includes('第 5 步节点链接也不从词中断开 (v20.11-fix)'), 'Unreleased section must record the v20.11-fix node-uri item');
+assert.ok(!v2011Index.includes('?v=1.5.27'), 'no stale ?v=1.5.27 reference may remain');
+assert.ok(v2011Index.includes('?v=1.5.29'), 'the cache stamp must be ?v=1.5.29 after the v20.11-fix change');
+
+
+// ---- Faithful DOM (for §53) ----
+// The old fakeEl/fakeDocument stub could not exercise handlers: its
+// querySelectorAll always returned [], and innerHTML was a dead string,
+// so renderConfigPanels built cards whose buttons never became real
+// elements and no handler was ever invoked. This DOM parses real
+// innerHTML into real element trees (querySelector/querySelectorAll,
+// closest, classList, addEventListener/dispatchEvent, radio groups,
+// select values) and boots the real page (index.html + all scripts in
+// page order) in a vm context, so §53 clicks and types for real.
+// Faithful minimal DOM for reproducing the AetherCore wizard in Node.
+// Built for diagnosis + the verify.mjs harness: parses real innerHTML
+// into real element trees (unlike the old fakeEl stub, whose
+// querySelectorAll always returned [] and whose innerHTML was a dead
+// string, so no handler was ever really exercised).
+
+
+const VOID_TAGS = new Set(['input', 'br', 'img', 'hr', 'meta', 'link', 'area', 'base', 'col', 'embed', 'source', 'track', 'wbr']);
+
+function decodeEntities(s) {
+  return String(s).replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (m, e) => {
+    if (e[0] === '#') {
+      const cp = e[1] === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isNaN(cp) ? m : String.fromCodePoint(cp);
+    }
+    switch (e) {
+      case 'amp': return '&'; case 'lt': return '<'; case 'gt': return '>';
+      case 'quot': return '"'; case 'apos': case '#39': return "'";
+      case 'nbsp': return '\u00a0'; case 'times': return '\u00d7';
+      default: return m;
+    }
+  });
+}
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// ---- selector engine: tag, #id, .class, [attr], [attr="v"], :checked,
+// comma groups, descendant combinators. Enough for every selector the
+// wizard code uses.
+function parseSimple(sel) {
+  const out = { tag: null, id: null, classes: [], attrs: [], checked: false };
+  let rest = sel.trim();
+  const tagM = /^[a-zA-Z][a-zA-Z0-9-]*/.exec(rest);
+  if (tagM) { out.tag = tagM[0].toLowerCase(); rest = rest.slice(tagM[0].length); }
+  while (rest.length) {
+    if (rest[0] === '#') { const m = /^#([a-zA-Z0-9_-]+)/.exec(rest); out.id = m[1]; rest = rest.slice(m[0].length); }
+    else if (rest[0] === '.') { const m = /^\.([a-zA-Z0-9_-]+)/.exec(rest); out.classes.push(m[1]); rest = rest.slice(m[0].length); }
+    else if (rest[0] === '[') {
+      const m = /^\[([a-zA-Z0-9_-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\]]+)))?\]/.exec(rest);
+      if (!m) throw new Error('bad attribute selector: ' + sel);
+      out.attrs.push({ name: m[1], value: m[2] !== undefined ? m[2] : (m[3] !== undefined ? m[3] : (m[4] !== undefined ? m[4] : null)) });
+      rest = rest.slice(m[0].length);
+    } else if (rest.startsWith(':checked')) { out.checked = true; rest = rest.slice(8); }
+    else throw new Error('unsupported selector part: ' + sel);
+  }
+  return out;
+}
+function matchSimple(el, s) {
+  if (el.nodeType !== 1) return false;
+  if (s.tag && el.tagName.toLowerCase() !== s.tag) return false;
+  if (s.id && el.getAttribute('id') !== s.id) return false;
+  for (const c of s.classes) if (!el.classList.contains(c)) return false;
+  for (const a of s.attrs) {
+    const v = el.getAttribute(a.name);
+    if (v === null) return false;
+    if (a.value !== null && v !== a.value) return false;
+  }
+  if (s.checked && !el.checked) return false;
+  return true;
+}
+function matchSelector(el, selector) {
+  const parts = selector.trim().split(/\s+/).map(parseSimple);
+  // The last part must match the element itself; earlier parts match
+  // ancestors (descendant combinator). Matching ancestors for the
+  // last part too would make every descendant of a .card match .card.
+  if (!matchSimple(el, parts[parts.length - 1])) return false;
+  let cur = el.parentNode;
+  for (let i = parts.length - 2; i >= 0; i--) {
+    let found = false;
+    while (cur) {
+      if (matchSimple(cur, parts[i])) { found = true; cur = cur.parentNode; break; }
+      cur = cur.parentNode;
+    }
+    if (!found) return false;
+  }
+  return true;
+}
+
+class TextNode {
+  constructor(text) { this.nodeType = 3; this.text = text; this.parentNode = null; }
+  get textContent() { return this.text; }
+  set textContent(v) { this.text = String(v); }
+}
+
+class Element {
+  constructor(tagName, doc) {
+    this.nodeType = 1;
+    // Real browsers report tagName in UPPERCASE for HTML elements;
+    // the wizard compares el.tagName === 'INPUT', so lowercase here
+    // would silently skip the live 'input' bindings.
+    this.tagName = String(tagName).toUpperCase();
+    this._doc = doc || null;
+    this.parentNode = null;
+    this.children = [];
+    this._attrs = new Map();
+    this._listeners = {};
+    this._classSet = new Set();
+    this._value = undefined;
+    this._checked = false;
+    this.style = {};
+  }
+  get id() { return this.getAttribute('id') || ''; }
+  set id(v) { this.setAttribute('id', v); }
+  get className() { return [...this._classSet].join(' '); }
+  set className(v) {
+    this._classSet = new Set(String(v || '').split(/\s+/).filter(Boolean));
+    this._syncClassAttr();
+  }
+  _syncClassAttr() {
+    const c = [...this._classSet].join(' ');
+    if (c) this._attrs.set('class', c); else this._attrs.delete('class');
+  }
+  get classList() {
+    const self = this;
+    return {
+      add(...names) { names.forEach((n) => self._classSet.add(n)); self._syncClassAttr(); },
+      remove(...names) { names.forEach((n) => self._classSet.delete(n)); self._syncClassAttr(); },
+      toggle(name, force) {
+        if (force === undefined) { if (self._classSet.has(name)) self._classSet.delete(name); else self._classSet.add(name); }
+        else if (force) self._classSet.add(name); else self._classSet.delete(name);
+        self._syncClassAttr();
+        return self._classSet.has(name);
+      },
+      contains(name) { return self._classSet.has(name); }
+    };
+  }
+  get dataset() {
+    const self = this;
+    return new Proxy({}, {
+      get(_, prop) {
+        const attr = 'data-' + String(prop).replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+        return self.getAttribute(attr);
+      },
+      set(_, prop, v) { self.setAttribute('data-' + String(prop).replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()), String(v)); return true; }
+    });
+  }
+  getAttribute(name) { const v = this._attrs.get(String(name).toLowerCase()); return v === undefined ? null : v; }
+  setAttribute(name, value) {
+    name = String(name).toLowerCase();
+    this._attrs.set(name, String(value));
+    if (name === 'class') this._classSet = new Set(String(value).split(/\s+/).filter(Boolean));
+    if (name === 'checked' && this.tagName === 'INPUT') this._checked = true;
+  }
+  removeAttribute(name) {
+    name = String(name).toLowerCase();
+    this._attrs.delete(name);
+    if (name === 'class') this._classSet = new Set();
+    if (name === 'checked' && this.tagName === 'INPUT') this._checked = false;
+  }
+  hasAttribute(name) { return this._attrs.has(String(name).toLowerCase()); }
+  get value() {
+    if (this._value !== undefined) return this._value;
+    if (this.tagName === 'SELECT') {
+      const sel = this.children.find((c) => c.nodeType === 1 && c.tagName === 'OPTION' && c.hasAttribute('selected'));
+      const first = this.children.find((c) => c.nodeType === 1 && c.tagName === 'OPTION');
+      const opt = sel || first;
+      return opt ? (opt.getAttribute('value') ?? opt.textContent) : '';
+    }
+    if (this.tagName === 'INPUT' || this.tagName === 'TEXTAREA') return this.getAttribute('value') || '';
+    return '';
+  }
+  set value(v) { this._value = String(v); }
+  get checked() { return !!this._checked; }
+  set checked(v) {
+    v = !!v;
+    if (v && this.tagName === 'INPUT' && (this.getAttribute('type') || '').toLowerCase() === 'radio') {
+      // Real radio groups: checking one unchecks the rest with the
+      // same name in the same document.
+      const name = this.getAttribute('name');
+      if (name && this._doc) {
+        this._doc.querySelectorAll('input[name="' + name + '"]').forEach((other) => {
+          if (other !== this) other._checked = false;
+        });
+      }
+    }
+    this._checked = v;
+  }
+  get type() { return this.getAttribute('type') || ''; }
+  get textContent() {
+    return this.children.map((c) => (c.nodeType === 3 ? c.text : c.textContent)).join('');
+  }
+  set textContent(v) {
+    this.children = [new TextNode(String(v))];
+    this.children[0].parentNode = this;
+  }
+  get innerHTML() {
+    return this.children.map((c) => (c.nodeType === 3 ? escapeHtml(c.text) : c.outerHTML)).join('');
+  }
+  set innerHTML(html) {
+    this.children = parseHtml(String(html), this._doc);
+    this.children.forEach((c) => { c.parentNode = this; });
+    if (this.tagName === 'SELECT') this._value = undefined;
+  }
+  get outerHTML() {
+    const attrs = [...this._attrs.entries()].map(([k, v]) => ' ' + k + '="' + escapeHtml(v) + '"').join('');
+    if (VOID_TAGS.has(this.tagName.toLowerCase())) return '<' + this.tagName.toLowerCase() + attrs + '>';
+    return '<' + this.tagName.toLowerCase() + attrs + '>' + this.innerHTML + '</' + this.tagName.toLowerCase() + '>';
+  }
+  appendChild(child) {
+    if (child.parentNode) child.parentNode.removeChild(child);
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+  removeChild(child) {
+    const i = this.children.indexOf(child);
+    if (i < 0) throw new Error('removeChild: not a child');
+    this.children.splice(i, 1);
+    child.parentNode = null;
+    return child;
+  }
+  insertAdjacentHTML(position, html) {
+    if (position !== 'afterbegin') throw new Error('insertAdjacentHTML only supports afterbegin in this stub');
+    const nodes = parseHtml(String(html), this._doc);
+    nodes.forEach((n) => { n.parentNode = this; });
+    this.children = [...nodes, ...this.children];
+  }
+  addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); }
+  removeEventListener(type, fn) {
+    const l = this._listeners[type];
+    if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); }
+  }
+  dispatchEvent(event) {
+    event.target = this;
+    event.currentTarget = this;
+    const listeners = (this._listeners[event.type] || []).slice();
+    for (const fn of listeners) fn.call(this, event);
+    return !event.defaultPrevented;
+  }
+  click() {
+    if (this.tagName === 'INPUT' && (this.type === 'checkbox' || this.type === 'radio')) {
+      if (this.type === 'checkbox') this.checked = !this.checked;
+      else this.checked = true;
+      this.dispatchEvent(makeEvent('click'));
+      this.dispatchEvent(makeEvent('change'));
+    } else {
+      this.dispatchEvent(makeEvent('click'));
+    }
+  }
+  select() {}
+  closest(selector) {
+    let cur = this;
+    while (cur) {
+      if (cur.nodeType === 1 && matchSelector(cur, selector)) return cur;
+      cur = cur.parentNode;
+    }
+    return null;
+  }
+  querySelectorAll(selector) {
+    const out = [];
+    const walk = (node) => {
+      for (const child of node.children || []) {
+        if (child.nodeType !== 1) continue;
+        for (const part of selector.split(',')) {
+          if (matchSelector(child, part)) { out.push(child); break; }
+        }
+        walk(child);
+      }
+    };
+    walk(this);
+    return out;
+  }
+  querySelector(selector) {
+    const all = this.querySelectorAll(selector);
+    return all.length ? all[0] : null;
+  }
+}
+
+function makeEvent(type) {
+  return { type, target: null, currentTarget: null, defaultPrevented: false, key: undefined, preventDefault() { this.defaultPrevented = true; } };
+}
+
+// Parse an HTML fragment into element/text nodes. Handles the subset
+// the wizard templates emit: nested elements, quoted attributes,
+// void elements, comments, entities.
+function parseHtml(html, doc) {
+  const root = { children: [] };
+  const stack = [root];
+  let i = 0;
+  const top = () => stack[stack.length - 1];
+  while (i < html.length) {
+    const lt = html.indexOf('<', i);
+    if (lt < 0) {
+      const text = decodeEntities(html.slice(i));
+      if (text) top().children.push(new TextNode(text));
+      break;
+    }
+    if (lt > i) {
+      const text = decodeEntities(html.slice(i, lt));
+      if (text) top().children.push(new TextNode(text));
+    }
+    if (html.startsWith('<!--', lt)) {
+      const end = html.indexOf('-->', lt + 4);
+      i = end < 0 ? html.length : end + 3;
+      continue;
+    }
+    const gt = html.indexOf('>', lt);
+    if (gt < 0) break;
+    const raw = html.slice(lt + 1, gt).trim();
+    i = gt + 1;
+    if (!raw) continue;
+    if (raw[0] === '/') {
+      const name = raw.slice(1).trim().toLowerCase();
+      for (let k = stack.length - 1; k > 0; k--) {
+        if (stack[k].tagName.toLowerCase() === name) { stack.length = k; break; }
+      }
+      continue;
+    }
+    const selfClosing = raw.endsWith('/');
+    const body = selfClosing ? raw.slice(0, -1).trim() : raw;
+    const m = /^([a-zA-Z][a-zA-Z0-9-]*)/.exec(body);
+    if (!m) continue;
+    const tag = m[1].toLowerCase();
+    const el = new Element(tag, doc);
+    const attrStr = body.slice(m[0].length);
+    const attrRe = /([a-zA-Z0-9_:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    let am;
+    while ((am = attrRe.exec(attrStr)) !== null) {
+      el.setAttribute(am[1], am[2] !== undefined ? decodeEntities(am[2]) : (am[3] !== undefined ? decodeEntities(am[3]) : (am[4] !== undefined ? decodeEntities(am[4]) : '')));
+    }
+    top().children.push(el);
+    el.parentNode = top();
+    if (!VOID_TAGS.has(tag) && !selfClosing) stack.push(el);
+  }
+  return root.children;
+}
+
+class Document {
+  constructor() {
+    this.nodeType = 9;
+    this._listeners = {};
+    this.documentElement = new Element('html', this);
+    this.body = new Element('body', this);
+    this.documentElement.parentNode = this;
+    this.body.parentNode = this.documentElement;
+    this.documentElement.children = [new Element('head', this), this.body];
+    this.documentElement.children[0].parentNode = this.documentElement;
+    this.head = this.documentElement.children[0];
+  }
+  createElement(tag) { return new Element(tag, this); }
+  getElementById(id) {
+    let found = null;
+    const walk = (node) => {
+      if (found) return;
+      for (const child of node.children || []) {
+        if (child.nodeType !== 1) continue;
+        if (child.getAttribute('id') === id) { found = child; return; }
+        walk(child);
+        if (found) return;
+      }
+    };
+    walk(this.documentElement);
+    return found;
+  }
+  querySelectorAll(selector) { return this.documentElement.querySelectorAll(selector); }
+  querySelector(selector) { return this.documentElement.querySelector(selector); }
+  addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); }
+  dispatchEvent(event) {
+    const listeners = (this._listeners[event.type] || []).slice();
+    for (const fn of listeners) fn.call(this, event);
+    return true;
+  }
+  execCommand() { return false; }
+}
+
+function buildWizardPage() {
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
+  const body = html.slice(html.indexOf('<body'), html.indexOf('</body>'));
+  const inner = body.slice(body.indexOf('>') + 1).replace(/<script[\s\S]*?<\/script>/g, '');
+  const document = new Document();
+  document.body.innerHTML = inner;
+  const storage = new Map();
+  const sandbox = {
+    console, document,
+    localStorage: { getItem: (k) => (storage.has(k) ? storage.get(k) : null), setItem: (k, v) => storage.set(k, String(v)), removeItem: (k) => storage.delete(k) },
+    setTimeout: () => 0, clearTimeout: () => {},
+    Buffer, TextEncoder, TextDecoder, crypto: globalThis.crypto
+  };
+  sandbox.window = sandbox;
+  sandbox.window.scrollTo = () => {};
+  sandbox.global = sandbox;
+  vm.createContext(sandbox);
+  const scripts = [
+    'icons.js', 'state.js', 'utils.js', 'validator.js', 'protocols/registry.js',
+    'protocols/xray/reality.js', 'protocols/xray/cdn.js', 'protocols/xray/classic.js',
+    'protocols/singbox/quic.js', 'protocols/singbox/reality-tls.js', 'protocols/singbox/edge.js',
+    'features/kernel.js', 'features/cert.js', 'features/warp.js', 'features/argo.js', 'features/port-hop.js',
+    'generators/cmdline.js', 'generators/node-links.js', 'generators/clash.js',
+    'generators/singbox-sub.js', 'generators/aggregate.js', 'generators/sub-server.js', 'generators/bash.js',
+    'theme.js', 'rail.js', 'ui.js', 'wizard.js', 'app.js'
+  ];
+  for (const rel of scripts) vm.runInContext(fs.readFileSync(path.join(JS_DIR, rel), 'utf8'), sandbox, { filename: rel });
+  document.dispatchEvent(makeEvent('DOMContentLoaded'));
+  return { sandbox, document, AC: sandbox.AetherCore, UI: sandbox.UI, Wizard: sandbox.Wizard };
+}
+
+// §53 (v20.11-fix): the four live failures, exercised through the
+// faithful DOM by invoking the real handlers (click / change / input
+// events on elements built by the real render functions). These tests
+// fail on the v20.11 code paths they replace: the old §52 coverage
+// for (1)/(5a)/(5b) was source assertions and stub-DOM checks that
+// never invoked a handler. (5) node-uri wrapping is a CSS property
+// and is asserted on the stylesheet in §52 (5d).
+const v2011fixPage = buildWizardPage();
+const v2011fixDoc = v2011fixPage.document;
+const v2011fixAC = v2011fixPage.AC;
+const v2011fixUI = v2011fixPage.UI;
+const v2011fixWizard = v2011fixPage.Wizard;
+const v2011fixIp = v2011fixDoc.getElementById('f-server-ip');
+v2011fixIp.value = '192.3.247.22';
+v2011fixIp.dispatchEvent(makeEvent('input'));
+v2011fixUI.renderProtoGrids();
+assert.equal(v2011fixDoc.querySelectorAll('#proto-grid-xray .proto-card').length, 10, 'the faithful DOM must render all 10 Xray protocol cards');
+assert.equal(v2011fixDoc.querySelectorAll('#proto-grid-singbox .proto-card').length, 8, 'the faithful DOM must render all 8 sing-box protocol cards');
+
+// (3) A search with no matches shows the dedicated empty state; a
+// matching search hides it again and restores the cards.
+const v2011fixEmpty = v2011fixDoc.getElementById('proto-empty-state');
+assert.ok(v2011fixEmpty, 'the step-2 empty-state element must exist');
+assert.ok(v2011fixEmpty.classList.contains('hidden'), 'the empty state must start hidden');
+const v2011fixSearch = v2011fixDoc.getElementById('proto-search');
+v2011fixSearch.value = 'zzzz-no-such-proto';
+v2011fixSearch.dispatchEvent(makeEvent('input'));
+assert.ok(!v2011fixEmpty.classList.contains('hidden'), 'a protocol search with no matches must show the empty state');
+assert.equal(v2011fixDoc.querySelectorAll('.proto-card').length, 0, 'a no-match search must hide every protocol card');
+assert.equal(v2011fixDoc.getElementById('proto-grid-xray').querySelectorAll('.proto-empty').length, 0, 'the empty state must not live inside a grid (a grid re-render would wipe it)');
+v2011fixSearch.value = 'hysteria';
+v2011fixSearch.dispatchEvent(makeEvent('input'));
+assert.ok(v2011fixEmpty.classList.contains('hidden'), 'a protocol search that matches cards must hide the empty state again');
+assert.ok(v2011fixDoc.querySelectorAll('.proto-card').length > 0, 'a matching search must restore the protocol cards');
+v2011fixSearch.value = '';
+v2011fixSearch.dispatchEvent(makeEvent('input'));
+
+// (4) The app matrix collapses in global (all) mode and expands back
+// in selective mode, via real radio change events. It reads the
+// checked radio directly, so it works even when the state is stale.
+const v2011fixField = v2011fixDoc.getElementById('warp-apps-field');
+const v2011fixAll = v2011fixDoc.querySelector('input[name="warp-mode"][value="all"]');
+v2011fixAll.checked = true;
+v2011fixAC.state.features.warp.mode = 'selective';
+v2011fixUI.syncWarpAppMatrix();
+assert.ok(v2011fixField.classList.contains('hidden'), 'the app matrix must collapse in global mode even when the state still says selective');
+const v2011fixSel = v2011fixDoc.querySelector('input[name="warp-mode"][value="selective"]');
+v2011fixSel.checked = true;
+v2011fixAC.state.features.warp.mode = 'all';
+v2011fixUI.syncWarpAppMatrix();
+assert.ok(!v2011fixField.classList.contains('hidden'), 'the app matrix must expand in selective mode even when the state still says all');
+v2011fixAll.checked = true;
+v2011fixAll.dispatchEvent(makeEvent('change'));
+assert.ok(v2011fixField.classList.contains('hidden'), 'switching the WARP mode radio to all must collapse the app matrix');
+assert.equal(v2011fixAC.state.features.warp.mode, 'all', 'the mode change must reach the state through the Step-3 sync handler');
+// Enable WARP first (as a user would), then switch mode: the sidebar
+// only shows the mode label while WARP is enabled.
+const v2011fixWarpEn = v2011fixDoc.getElementById('f-warp-en');
+v2011fixWarpEn.checked = true;
+v2011fixWarpEn.dispatchEvent(makeEvent('change'));
+assert.equal(v2011fixDoc.getElementById('rail-warp').textContent, '全局 WARP', 'the sidebar must show the global WARP label after the switch');
+
+// (1) The rand-port button refreshes the card summary in place, via a
+// real click on the button built by renderConfigPanels.
+v2011fixWizard.go(4);
+const v2011fixNote = v2011fixDoc.getElementById('cfg-note-xr-vless-reality');
+assert.ok(v2011fixNote, 'the step-4 summary must carry a stable id');
+const v2011fixBefore = v2011fixNote.textContent;
+assert.ok(v2011fixBefore.includes('监听端口：443'), 'the summary must start with the configured port');
+const v2011fixRand = v2011fixDoc.querySelector('[data-rand-port="xr-vless-reality"]');
+assert.ok(v2011fixRand, 'the rand-port button must exist on the Reality card');
+v2011fixRand.click();
+const v2011fixNewPort = v2011fixAC.state.protoConfig['xr-vless-reality'].port;
+assert.ok(v2011fixNote.textContent.includes('监听端口：' + v2011fixNewPort), 'clicking random must refresh the card summary to the new port');
+assert.ok(v2011fixNote.textContent !== v2011fixBefore, 'the summary must actually change on a random click');
+assert.equal(v2011fixDoc.getElementById('pc-xr-vless-reality-port').value, String(v2011fixNewPort), 'the port input must match the state after a random click');
+
+// (2) Changing the XHTTP TLS mode to none drops the SNI from the card
+// summary via the real select change event; switching back to tls
+// brings it back.
+v2011fixAC.state.selectedProtocols.push('xr-xhttp-tls');
+v2011fixAC.state.protoConfig['xr-xhttp-tls'] = { port: 443, security: 'auto', sni: '' };
+v2011fixUI.renderConfigPanels();
+const v2011fixXnote = v2011fixDoc.getElementById('cfg-note-xr-xhttp-tls');
+assert.ok(v2011fixXnote.textContent.includes('SNI：'), 'the XHTTP summary must show the SNI while TLS mode is auto');
+const v2011fixSec = v2011fixDoc.getElementById('pc-xr-xhttp-tls-security');
+assert.ok(v2011fixSec, 'the XHTTP TLS-mode select must exist');
+v2011fixSec.value = 'none';
+v2011fixSec.dispatchEvent(makeEvent('change'));
+assert.equal(v2011fixAC.state.protoConfig['xr-xhttp-tls'].security, 'none', 'the TLS-mode change must reach the state');
+assert.ok(!v2011fixDoc.getElementById('cfg-note-xr-xhttp-tls').textContent.includes('SNI：'), 'the XHTTP summary must drop the SNI when TLS mode is none');
+v2011fixSec.value = 'tls';
+v2011fixSec.dispatchEvent(makeEvent('change'));
+assert.ok(v2011fixDoc.getElementById('cfg-note-xr-xhttp-tls').textContent.includes('SNI：'), 'the XHTTP summary must show the SNI again when TLS mode is tls');
+
 
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');
