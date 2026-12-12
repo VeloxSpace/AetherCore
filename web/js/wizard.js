@@ -92,7 +92,15 @@ var Wizard = (function() {
   // byte-identical.
   function breakableUri(link) {
     return String(link).split(/([/&?=])/).map(function(part) {
-      return AetherCore.escapeHtml(part) + (/^[/&?=]$/.test(part) ? '<wbr>' : '');
+      if (/^[/&?=]$/.test(part)) return AetherCore.escapeHtml(part) + '<wbr>';
+      // A segment longer than 16 chars is split into 16-char chunks
+      // with <wbr> between them, so no unbroken run can overflow a
+      // narrow container and force a mid-token break. Chunk the raw
+      // text first, then escape each chunk, so no HTML entity is
+      // ever split across a chunk boundary.
+      var chunks = [];
+      for (var i = 0; i < part.length; i += 16) chunks.push(part.slice(i, i + 16));
+      return chunks.map(function(c) { return AetherCore.escapeHtml(c); }).join('<wbr>');
     }).join('');
   }
 

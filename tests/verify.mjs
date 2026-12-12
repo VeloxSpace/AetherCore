@@ -856,8 +856,8 @@ assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changel
 // calibre was inconsistent. Entering Step 4 now never blocks.
 const v13Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v13Index.includes('?v=1.5.6'), 'No asset may still reference the stale ?v=1.5.6 cache-buster');
-assert.ok(v13Index.includes('js/wizard.js?v=1.5.30'), 'wizard.js must be referenced with the bumped ?v=1.5.30 cache-buster');
-assert.ok(v13Index.includes('js/validator.js?v=1.5.30'), 'validator.js must be referenced with the bumped ?v=1.5.30 cache-buster');
+assert.ok(v13Index.includes('js/wizard.js?v=1.5.31'), 'wizard.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v13Index.includes('js/validator.js?v=1.5.31'), 'validator.js must be referenced with the bumped ?v=1.5.31 cache-buster');
 const v13AcmeState = AC.defaultState();
 v13AcmeState.serverIp = '203.0.113.10';
 v13AcmeState.selectedProtocols = ['xr-vless-reality'];
@@ -1001,12 +1001,12 @@ assert.ok(v14UiSrc.includes("line += ' · 监听端口：' + listenPort"), 'Step
 // Cache-buster: every script change moves it; nothing may still point
 // at the v13 version.
 assert.ok(!v14Index.includes('?v=1.5.8'), 'No asset may still reference the stale ?v=1.5.8 cache-buster');
-assert.ok(v14Index.includes('js/wizard.js?v=1.5.30'), 'wizard.js must be referenced with the bumped ?v=1.5.30 cache-buster');
-assert.ok(v14Index.includes('js/validator.js?v=1.5.30'), 'validator.js must be referenced with the bumped ?v=1.5.30 cache-buster');
-assert.ok(v14Index.includes('js/theme.js?v=1.5.30'), 'theme.js must be referenced with the bumped ?v=1.5.30 cache-buster');
-assert.ok(v14Index.includes('js/rail.js?v=1.5.30'), 'rail.js must be referenced with the bumped ?v=1.5.30 cache-buster');
-assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.30'), 'cmdline.js must be referenced with the bumped ?v=1.5.30 cache-buster');
-assert.ok(v14Index.includes('js/ui.js?v=1.5.30'), 'ui.js must be referenced with the bumped ?v=1.5.30 cache-buster');
+assert.ok(v14Index.includes('js/wizard.js?v=1.5.31'), 'wizard.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v14Index.includes('js/validator.js?v=1.5.31'), 'validator.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v14Index.includes('js/theme.js?v=1.5.31'), 'theme.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v14Index.includes('js/rail.js?v=1.5.31'), 'rail.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.31'), 'cmdline.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v14Index.includes('js/ui.js?v=1.5.31'), 'ui.js must be referenced with the bumped ?v=1.5.31 cache-buster');
 const v14Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v14Changelog.slice(v14Changelog.indexOf('## [Unreleased]'), v14Changelog.indexOf('## [1.4.4]')).includes('Step-1 Validation Blocks Next (v14)'), 'Unreleased section must record the v14 Step-1 fix');
 
@@ -1126,7 +1126,7 @@ for (const id of ['xr-xhttp-tls', 'xr-vless-ws', 'xr-vless-grpc', 'xr-vmess-ws',
 }
 const v15Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v15Index.includes('?v=1.5.9'), 'No asset may still reference the stale ?v=1.5.9 cache-buster');
-assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.30'), 'registry.js must be referenced with the bumped ?v=1.5.30 cache-buster');
+assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.31'), 'registry.js must be referenced with the bumped ?v=1.5.31 cache-buster');
 const v15Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v15Changelog.slice(v15Changelog.indexOf('## [Unreleased]'), v15Changelog.indexOf('## [1.4.4]')).includes('CDN Preferred IP Only Lands on Argo (v15)'), 'Unreleased section must record the v15 CDN/Argo fix');
 
@@ -1158,7 +1158,7 @@ const v16HopSh = AC.features.portHop.generate(v16Hop);
 assert.ok(!v16HopSh.includes('50000'), 'Generated DNAT script must not reference the old 50000 end');
 const v16Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v16Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v16Index.includes('js/state.js?v=1.5.30'), 'state.js must be referenced with the bumped ?v=1.5.30 cache-buster');
+assert.ok(v16Index.includes('js/state.js?v=1.5.31'), 'state.js must be referenced with the bumped ?v=1.5.31 cache-buster');
 const v16Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-Hop Default Range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
 
@@ -1263,7 +1263,7 @@ const v17Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM 加密档 (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
 const v17Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v17Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.30'), 'cdn.js must be referenced with the bumped ?v=1.5.30 cache-buster');
+assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.31'), 'cdn.js must be referenced with the bumped ?v=1.5.31 cache-buster');
 
 // 25. v18: reverse import keeps filled Step-1 fields; the Step-4
 // read-only line is four items on direct nodes and never shows
@@ -1439,8 +1439,8 @@ assert.ok(!v18Hy2Html.includes('SNI：'), 'A protocol with no SNI field must sho
 // (d) Cache-buster moves with the script change; changelog records it.
 const v18Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v18Index.includes('?v=1.5.11'), 'No asset may still reference the stale ?v=1.5.11 cache-buster');
-assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.30'), 'cmdline.js must be referenced with the bumped ?v=1.5.30 cache-buster');
-assert.ok(v18Index.includes('js/ui.js?v=1.5.30'), 'ui.js must be referenced with the bumped ?v=1.5.30 cache-buster');
+assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.31'), 'cmdline.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v18Index.includes('js/ui.js?v=1.5.31'), 'ui.js must be referenced with the bumped ?v=1.5.31 cache-buster');
 const v18Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('反向导入不再清空已填内容 (v18)'), 'Unreleased section must record the v18 import fix');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('第 4 步只读生效行补齐四项、SNI 不再显示占位符 (v18)'), 'Unreleased section must record the v18 Step-4 fix');
@@ -1535,9 +1535,9 @@ assert.ok(v19Sh.includes('复用已保存的 Sing-box Reality 密钥'), 'Deploy 
 // (d) Cache-buster moves with the script change; changelog records it.
 const v19Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v19Index.includes('?v=1.5.12'), 'No asset may still reference the stale ?v=1.5.12 cache-buster');
-assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.30'), 'bash.js must be referenced with the bumped ?v=1.5.30 cache-buster');
-assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.30'), 'cdn.js must be referenced with the bumped ?v=1.5.30 cache-buster');
-assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.30'), 'edge.js must be referenced with the bumped ?v=1.5.30 cache-buster');
+assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.31'), 'bash.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.31'), 'cdn.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.31'), 'edge.js must be referenced with the bumped ?v=1.5.31 cache-buster');
 const v19Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('Reality 密钥自检+持久化 (v19)'), 'Unreleased section must record the v19 Reality fix');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('VMess allowInsecure 改布尔值 (v19)'), 'Unreleased section must record the v19 VMess fix');
@@ -1574,8 +1574,8 @@ for (const id of v191Reality.selectedProtocols) {
 }
 const v191Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v191Index.includes('?v=1.5.15'), 'No asset may still reference the stale ?v=1.5.15 cache-buster');
-assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.30'), 'reality.js must be referenced with the bumped ?v=1.5.30 cache-buster');
-assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.30'), 'reality-tls.js must be referenced with the bumped ?v=1.5.30 cache-buster');
+assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.31'), 'reality.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.31'), 'reality-tls.js must be referenced with the bumped ?v=1.5.31 cache-buster');
 
 
 // §27 (v20): VMess scy/cipher/security pinned to aes-128-gcm; link keeps
@@ -1691,7 +1691,7 @@ const v203Html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(v203Html.includes('id="f-argo-service-url"'), 'fixed Argo section must have the Service URL field');
 assert.ok(v203Html.includes('http://127.0.0.1:8880'), 'Service URL must default to http://127.0.0.1:<carrier port>, never https');
 assert.ok(v203Html.includes('id="btn-copy-argo-url"'), 'Service URL must have a copy button');
-assert.ok(v203Html.includes('?v=1.5.30'), 'cache stamp must be 1.5.29 after the v20.11-fix change');
+assert.ok(v203Html.includes('?v=1.5.31'), 'cache stamp must be 1.5.29 after the v20.11-fix change');
 const v203Ui = fs.readFileSync(path.join(ROOT, 'web/js/ui.js'), 'utf8');
 assert.ok(v203Ui.includes("setVal('f-argo-service-url', 'http://127.0.0.1:'"), 'form fill must sync the Service URL with the Argo port');
 assert.ok(v203Ui.includes("urlInp.value = 'http://127.0.0.1:' + syncedPort"), 'carrier switch must sync the Service URL with the new port');
@@ -2317,7 +2317,7 @@ const v207VerifySrc = fs.readFileSync(path.join(ROOT, 'tests/verify.mjs'), 'utf8
 assert.ok(v207VerifySrc.includes('AETHER_BASH'), 'the test suite must honour an AETHER_BASH override');
 assert.ok(v207VerifySrc.includes('resolveBash'), 'the test suite must resolve bash (Git Bash / WSL) instead of assuming plain bash');
 const v207Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(v207Index.includes('?v=1.5.30'), 'wizard cache stamp must be ?v=1.5.30');
+assert.ok(v207Index.includes('?v=1.5.31'), 'wizard cache stamp must be ?v=1.5.31');
 assert.ok(!v207Index.includes('?v=1.5.22'), 'no stale ?v=1.5.22 reference may remain');
 assert.ok(v203Unreleased.includes('aether update 回滚不再删自己的备份 (v20.7)'), 'Unreleased section must record the v20.7 rollback item');
 assert.ok(v203Unreleased.includes('服务端 APP_RULES 与前端 WARP 域名表对齐 (v20.7)'), 'Unreleased section must record the v20.7 APP_RULES item');
@@ -2436,7 +2436,7 @@ const v208Script = AC.generators.bash.generate(AC.state);
 assert.ok(!v208Script.includes('old.example.com'), 'the generated state.json must not carry a stale fixed Argo domain after switching to temp');
 assert.ok(!v208Script.includes('old-token'), 'the generated state.json must not carry a stale fixed Argo token after switching to temp');
 const v208Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(v208Index.includes('?v=1.5.30'), 'wizard cache stamp must be ?v=1.5.30');
+assert.ok(v208Index.includes('?v=1.5.31'), 'wizard cache stamp must be ?v=1.5.31');
 assert.ok(!v208Index.includes('?v=1.5.23'), 'no stale ?v=1.5.23 reference may remain');
 assert.ok(v203Unreleased.includes('VLESS Reality 流控下拉框去掉“无”，Vision 写死 (v20.8)'), 'Unreleased section must record the v20.8 flow item');
 assert.ok(v203Unreleased.includes('第 4 步卡片底部摘要改端口后立即更新 (v20.8)'), 'Unreleased section must record the v20.8 summary item');
@@ -2490,7 +2490,7 @@ const v209NoWarpSh = AC.generators.bash.generate(AC.state);
 assert.ok(!v209NoWarpSh.includes('wait_warp_ready 40001'), 'a deployment with WARP off must not probe the Xray WARP endpoint');
 assert.ok(!v209NoWarpSh.includes('wait_warp_ready 40000'), 'a deployment with WARP off must not probe the sing-box WARP endpoint');
 const v209Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(v209Index.includes('?v=1.5.30'), 'wizard cache stamp must be ?v=1.5.30');
+assert.ok(v209Index.includes('?v=1.5.31'), 'wizard cache stamp must be ?v=1.5.31');
 assert.ok(!v209Index.includes('?v=1.5.24'), 'no stale ?v=1.5.24 reference may remain');
 assert.ok(v203Unreleased.includes('aether warp 热切换不再因校验临时文件缺 .json 后缀失败 (v20.9)'), 'Unreleased section must record the v20.9 warp-switch item');
 assert.ok(v203Unreleased.includes('部署完先验 WARP 出口再报完成 (v20.9)'), 'Unreleased section must record the v20.9 WARP-readiness item');
@@ -2655,14 +2655,19 @@ assert.ok(v2011AggRule[0].includes('overflow-wrap: anywhere'), 'subscription lin
 assert.ok(!v2011AggRule[0].includes('word-break: break-all'), 'subscription links must not break mid-extension (no break-all on .agg-v)');
 
 // (5d) Step-5 node links get the same wrapping fix: .node-uri must
-// wrap at natural points (overflow-wrap: anywhere) and never split
-// a token mid-word (no break-all). The CSS alone was not enough live
-// (a long URL still broke wherever the line ended), so the rendered
-// text now also carries a <wbr> after each / & ? = — that placement
-// is asserted behaviourally in §54.
+// never split a token mid-word (no break-all) and must NOT use
+// overflow-wrap: anywhere — live, anywhere still let the browser cut
+// a long URL wherever the line ended instead of breaking early at
+// the <wbr> before the token (the XHTTP link split "%2Fxhttp" into
+// "%2Fx"|"http"). Breaks now come only from the <wbr>s the renderer
+// inserts (after each / & ? = and inside segments longer than 16
+// chars), so .node-uri uses overflow-wrap: normal; the <wbr>
+// placement is asserted behaviourally in §54. .agg-v keeps
+// anywhere (its short aggregate links passed live and must not change).
 const v2011NodeRule = /\.node-uri \{[^}]*\}/.exec(v2011Css);
 assert.ok(v2011NodeRule, 'the .node-uri rule must exist');
-assert.ok(v2011NodeRule[0].includes('overflow-wrap: anywhere'), 'node links must wrap at natural points (overflow-wrap: anywhere)');
+assert.ok(v2011NodeRule[0].includes('overflow-wrap: normal'), 'node links must only break at <wbr> (overflow-wrap: normal, not anywhere)');
+assert.ok(!v2011NodeRule[0].includes('overflow-wrap: anywhere'), 'node links must not use overflow-wrap: anywhere (it breaks mid-token to fill the line)');
 assert.ok(!v2011NodeRule[0].includes('word-break: break-all'), 'node links must not break mid-word (no break-all on .node-uri)');
 assert.ok(v2011NodeRule[0].includes('word-break: normal'), 'node links must use word-break: normal like .agg-v');
 
@@ -2675,8 +2680,9 @@ assert.ok(v203Unreleased.includes('三处小打磨：搜索无结果空态、全
 assert.ok(v203Unreleased.includes('第 4 步卡片摘要改走稳定 id、搜索空态独立成元素、全局 WARP 按实际选中模式收矩阵 (v20.11-fix)'), 'Unreleased section must record the v20.11-fix hardening item');
 assert.ok(v203Unreleased.includes('第 5 步节点链接也不从词中断开 (v20.11-fix)'), 'Unreleased section must record the v20.11-fix node-uri item');
 assert.ok(v203Unreleased.includes('第 5 步节点链接只在 / & ? = 处断行 (v20.11-fix2)'), 'Unreleased section must record the v20.11-fix2 node-link wbr item');
-assert.ok(!v2011Index.includes('?v=1.5.27'), 'no stale ?v=1.5.27 reference may remain');
-assert.ok(v2011Index.includes('?v=1.5.30'), 'the cache stamp must be ?v=1.5.30 after the v20.11-fix change');
+assert.ok(v203Unreleased.includes('第 5 步节点链接长段按 16 字符切块、只在 <wbr> 处断行 (v20.11-fix3)'), 'Unreleased section must record the v20.11-fix3 node-link chunk item');
+assert.ok(!v2011Index.includes('?v=1.5.30'), 'no stale ?v=1.5.30 reference may remain');
+assert.ok(v2011Index.includes('?v=1.5.31'), 'the cache stamp must be ?v=1.5.31 after the v20.11-fix3 change');
 
 
 // ---- Faithful DOM (for §53) ----
@@ -3180,12 +3186,15 @@ v2011fixSec.value = 'tls';
 v2011fixSec.dispatchEvent(makeEvent('change'));
 assert.ok(v2011fixDoc.getElementById('cfg-note-xr-xhttp-tls').textContent.includes('SNI：'), 'the XHTTP summary must show the SNI again when TLS mode is tls');
 
-// §54 (v20.11-fix2): Step-5 node links break only at / & ? = — the
-// v20.11-fix CSS (overflow-wrap: anywhere) still let the browser cut
-// a long URL wherever the line ended, so live the Reality link split
-// "pbk" into "p"|"bk" and the XHTTP link split "www.cloudflare.com"
-// into "www.cl"|"oudflare.com". The rendered .node-uri now carries a
-// <wbr> after every /, &, ? and =, and the displayed text (and the
+// §54 (v20.11-fix3): Step-5 node links break only at <wbr> — the
+// v20.11-fix2 <wbr>s after / & ? = were not enough live: with
+// overflow-wrap: anywhere the browser still filled the line by
+// cutting a token mid-word instead of breaking early at the <wbr>
+// before it (the XHTTP link split "%2Fxhttp" into "%2Fx"|"http").
+// The renderer now also splits any segment longer than 16 chars
+// into 16-char chunks with <wbr> between them, and .node-uri uses
+// overflow-wrap: normal, so breaks can only land on a <wbr> (or a
+// hyphen/space) — never mid-token. The displayed text (and the
 // copied link) stay byte-identical to the generated link.
 const v2011fix2Page = buildWizardPage();
 const v2011fix2Doc = v2011fix2Page.document;
@@ -3204,23 +3213,35 @@ v2011fix2Links.forEach(function(item, idx) {
   // The displayed text must be the link itself: <wbr> carries no
   // characters, so nothing is added or lost.
   assert.equal(uriEl.textContent, item.link, 'the displayed node link must read exactly as the generated link');
-  // Every delimiter in the link must be followed by a <wbr>, and no
-  // <wbr> may sit anywhere else — so a break can only land after /,
-  // &, ? or =, never inside a short token like pbk or a hostname.
-  const delims = (item.link.match(/[/&?=]/g) || []).length;
+  // <wbr> count: one after each delimiter, plus one between each
+  // pair of 16-char chunks inside a segment longer than 16 chars.
+  const parts54 = item.link.split(/([/&?=])/);
+  let expectedWbrs54 = 0;
+  parts54.forEach(function(p) {
+    if (/^[/&?=]$/.test(p)) expectedWbrs54 += 1;
+    else expectedWbrs54 += Math.max(0, Math.ceil(p.length / 16) - 1);
+  });
   const wbrs = uriEl.querySelectorAll('wbr');
-  assert.equal(wbrs.length, delims, 'one <wbr> must follow each / & ? = in the node link');
+  assert.equal(wbrs.length, expectedWbrs54, 'one <wbr> must follow each / & ? = plus one between each pair of 16-char chunks');
   const kids = uriEl.children;
   for (let i = 0; i < kids.length; i++) {
     if (kids[i].tagName === 'WBR') {
       const prev = kids[i - 1];
-      assert.ok(prev && prev.nodeType === 3 && /[/&?=]$/.test(prev.text), 'every <wbr> must sit directly after a / & ? or =');
+      assert.ok(prev && prev.nodeType === 3 && (/[/&?=]$/.test(prev.text) || prev.text.length === 16), 'every <wbr> must sit directly after a / & ? = or a full 16-char chunk');
     }
   }
-  // The tokens the live browser split must survive whole: pbk and the
-  // XHTTP host must each sit inside a single text run, not straddle a
+  // No unbroken text run may exceed 16 chars: with a <wbr> after
+  // every delimiter and inside every long segment, the browser never
+  // needs a mid-token break and nothing can overflow a narrow
+  // container.
+  kids.forEach(function(c) {
+    if (c.nodeType === 3) assert.ok(c.text.length <= 16, 'no unbroken text run may exceed 16 chars, got ' + c.text.length + ': ' + c.text);
+  });
+  // The tokens the live browser split must survive whole: pbk and
+  // %2Fxhttp must each sit inside a single text run, not straddle a
   // <wbr>.
   assert.ok(!/pbk/.test(item.link) || uriEl.children.some((c) => c.nodeType === 3 && c.text.includes('pbk=')), 'the pbk token must not be split by a <wbr>');
+  assert.ok(!/%2Fxhttp/.test(item.link) || uriEl.children.some((c) => c.nodeType === 3 && c.text.includes('%2Fxhttp')), 'the %2Fxhttp token must not be split by a <wbr>');
 });
 // The copy button must still hand over the exact generated link.
 // Compare element-wise with ==: deepEqual would fail on the

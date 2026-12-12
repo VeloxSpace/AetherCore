@@ -190,7 +190,7 @@ html[data-theme="dark"] .ptag-cap { background: var(--amber-soft); color: var(--
 .sc-btn.active, .sc-btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .node-row { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
 .node-row-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; font-weight: 600; font-size: 0.86rem; }
-.node-uri { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary); overflow-wrap: anywhere; word-break: normal; background: var(--bg-subtle); padding: 8px 10px; border-radius: 6px; }
+.node-uri { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary); overflow-wrap: normal; word-break: normal; background: var(--bg-subtle); padding: 8px 10px; border-radius: 6px; }
 .agg-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px; }
 .agg-k { min-width: 88px; font-size: 0.76rem; font-weight: 600; color: var(--text-secondary); }
 .agg-v { flex: 1; font-family: var(--font-mono); font-size: 0.76rem; overflow-wrap: anywhere; word-break: normal; }
