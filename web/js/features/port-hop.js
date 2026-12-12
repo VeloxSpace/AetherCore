@@ -75,8 +75,8 @@
       );
       allocs.forEach(function(item) {
         var phRange = item.start + ':' + item.end;
-        lines.push('  iptables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -m comment --comment aethercore-hop -j DNAT --to-destination :' + item.port + ' 2>/dev/null || iptables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -j DNAT --to-destination :' + item.port + ' 2>/dev/null || log_warn "UDP DNAT 规则写入受限 (端口 ' + item.port + ')"');
-        lines.push('  command -v ip6tables &>/dev/null && (ip6tables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -m comment --comment aethercore-hop -j DNAT --to-destination [::]:' + item.port + ' 2>/dev/null || ip6tables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -j DNAT --to-destination [::]:' + item.port + ' 2>/dev/null) || true');
+        lines.push('  iptables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -m comment --comment aethercore-hop -j DNAT --to-destination :' + item.port + ' 2>/dev/null || log_warn "UDP DNAT 规则写入受限 (端口 ' + item.port + ')"');
+        lines.push('  command -v ip6tables &>/dev/null && (ip6tables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -m comment --comment aethercore-hop -j DNAT --to-destination [::]:' + item.port + ' 2>/dev/null || log_warn "UDP DNAT 规则写入受限 (IPv6 端口 ' + item.port + ')") || true');
       });
       allPorts.forEach(function(ap) {
         lines.push('  iptables -t nat -I PREROUTING -p udp --dport ' + ap + ' -m comment --comment aethercore-hop -j RETURN 2>/dev/null || true');

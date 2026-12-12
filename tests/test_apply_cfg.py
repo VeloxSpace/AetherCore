@@ -142,7 +142,8 @@ class RefreshArgoSubTests(unittest.TestCase):
             env = dict(os.environ, PATH=bindir + os.pathsep + os.environ.get("PATH", ""))
             with mock.patch.dict(os.environ, {"PATH": env["PATH"]}):
                 apply_cfg.refresh_argo_sub("new.trycloudflare.com", base=base)
-            repl = json.load(open(os.path.join(base, "sub", "vars.json")))
+            with open(os.path.join(base, "sub", "vars.json")) as f:
+                repl = json.load(f)
             self.assertEqual(repl["__ARGO_DOMAIN__"], "new.trycloudflare.com")
             self.assertEqual(repl["__XR_REALITY_PUB__"], self.XR_PUB)
             self.assertEqual(repl["__SB_REALITY_PUB__"], self.SB_PUB)
@@ -167,7 +168,8 @@ class RefreshArgoSubTests(unittest.TestCase):
             base = self._fake_base(tmp)
             with mock.patch("shutil.which", return_value=None):
                 apply_cfg.refresh_argo_sub("new.trycloudflare.com", base=base)
-            repl = json.load(open(os.path.join(base, "sub", "vars.json")))
+            with open(os.path.join(base, "sub", "vars.json")) as f:
+                repl = json.load(f)
             self.assertEqual(repl["__XR_REALITY_PUB__"], self.STALE_XR_PUB)
             self.assertEqual(repl["__SB_REALITY_PUB__"], self.STALE_SB_PUB)
             self.assertEqual(repl["__ARGO_DOMAIN__"], "new.trycloudflare.com")

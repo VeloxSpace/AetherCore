@@ -335,8 +335,11 @@ def switch_warp_mode(mode: str):
             except OSError:
                 pass
 
-    backups = {path: open(path, "rb").read() for path in candidates}
-    backups[state_path] = open(state_path, "rb").read()
+    def _read_bytes(p: str) -> bytes:
+        with open(p, "rb") as f:
+            return f.read()
+    backups = {path: _read_bytes(path) for path in candidates}
+    backups[state_path] = _read_bytes(state_path)
     try:
         for path, cfg in candidates.items():
             _atomic_bytes(path, json.dumps(cfg, indent=2, ensure_ascii=False).encode("utf-8"))
@@ -384,7 +387,8 @@ def toggle_argo(action: str):
 
     raw_path = "/etc/aethercore/raw_cfg.json"
     if os.path.exists(raw_path):
-        data = json.load(open(raw_path))
+        with open(raw_path) as f:
+            data = json.load(f)
         if isinstance(data.get("argo"), dict):
             data["argo"]["enabled"] = False
         if isinstance(data.get("features"), dict) and isinstance(data["features"].get("argo"), dict):
@@ -438,7 +442,8 @@ def _live_reality_privs(base: str = "/etc/aethercore") -> dict:
     xr_path = os.path.join(base, "xray.json")
     if os.path.isfile(xr_path):
         try:
-            cfg = json.load(open(xr_path, encoding="utf-8"))
+            with open(xr_path, encoding="utf-8") as f:
+                cfg = json.load(f)
             for ib in cfg.get("inbounds", []):
                 priv = (ib.get("streamSettings", {}).get("realitySettings", {}) or {}).get("privateKey", "")
                 if priv:
@@ -449,7 +454,8 @@ def _live_reality_privs(base: str = "/etc/aethercore") -> dict:
     sb_path = os.path.join(base, "sing-box.json")
     if os.path.isfile(sb_path):
         try:
-            cfg = json.load(open(sb_path, encoding="utf-8"))
+            with open(sb_path, encoding="utf-8") as f:
+                cfg = json.load(f)
             for ib in cfg.get("inbounds", []):
                 priv = ((ib.get("tls", {}) or {}).get("reality", {}) or {}).get("private_key", "")
                 if priv:
@@ -467,7 +473,8 @@ def refresh_argo_sub(new_domain: str, base: str = "/etc/aethercore"):
     nodes_tpl = os.path.join(base, "sub", "nodes.tpl")
     if not os.path.exists(vars_path) or not os.path.exists(nodes_tpl):
         return
-    repl = json.load(open(vars_path))
+    with open(vars_path) as f:
+        repl = json.load(f)
     repl["__ARGO_DOMAIN__"] = new_domain
     for core, key in (("xray", "__XR_REALITY_PUB__"), ("singbox", "__SB_REALITY_PUB__")):
         priv = _live_reality_privs(base).get(core, "")
@@ -494,7 +501,8 @@ def refresh_argo_sub(new_domain: str, base: str = "/etc/aethercore"):
         return s
 
     def render(src: str, dst: str, is_nodes: bool = False) -> str:
-        txt = open(src).read()
+        with open(src) as f:
+            txt = f.read()
         if is_nodes:
             out_lines = []
             for line in txt.splitlines():
