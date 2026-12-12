@@ -7,6 +7,19 @@
   var AC = root.AetherCore = root.AetherCore || {};
   AC.generators = AC.generators || {};
 
+  // Step-1 values written by the last full AC_CFG import, so a second
+  // import can tell an imported value (replace it) from a hand-typed
+  // one (keep it). Import bookkeeping only: it lives outside AC.state
+  // and is never encoded into AC_CFG.
+  var lastImport = null;
+
+  // Replace an object's contents in place (same identity, stale keys
+  // dropped) instead of merging, so a new package leaves no leftovers.
+  function replaceObj(dst, src) {
+    Object.keys(dst).forEach(function(k) { if (!(k in src)) delete dst[k]; });
+    Object.assign(dst, src);
+  }
+
   function encodePayload(state) {
     var compact = {
       ip: state.serverIp || '', dom: state.domain || '', cdn: state.cdnIp || '',
@@ -67,26 +80,39 @@
           // beyond those fields (protocol list, per-protocol
           // config, feature switches) is restored as before.
           var s = AC.state;
-          if (data.ip && !s.serverIp) s.serverIp = data.ip;
-          if (data.dom && !s.domain) s.domain = data.dom;
-          if (data.cdn && !s.cdnIp) s.cdnIp = data.cdn;
-          if (data.pfx && s.nodePrefix === 'Aether') s.nodePrefix = data.pfx;
-          if (data.xv && s.xrayVersion === 'latest') s.xrayVersion = data.xv;
-          if (data.sv && s.singboxVersion === 'latest') s.singboxVersion = data.sv;
-          if (data.im && s.ipMode === 'auto') s.ipMode = data.im;
+          // v20.7: a second full AC_CFG import (another server) must win
+          // over the first one. Step-1 fields keep the v18 rule (a value
+          // already typed on the page wins) unless the current value is
+          // exactly what the previous import wrote — then it came from
+          // that import, not from the user, so the new package replaces
+          // it. protoConfig and feature sections are replaced in place,
+          // so no leftover from the old server survives.
+          var fromPrev = function(cur, prev) { return !!lastImport && cur === prev; };
+          if (data.ip && (!s.serverIp || fromPrev(s.serverIp, lastImport.ip))) s.serverIp = data.ip;
+          if (data.dom && (!s.domain || fromPrev(s.domain, lastImport.dom))) s.domain = data.dom;
+          if (data.cdn && (!s.cdnIp || fromPrev(s.cdnIp, lastImport.cdn))) s.cdnIp = data.cdn;
+          if (data.pfx && (s.nodePrefix === 'Aether' || fromPrev(s.nodePrefix, lastImport.pfx))) s.nodePrefix = data.pfx;
+          if (data.xv && (s.xrayVersion === 'latest' || fromPrev(s.xrayVersion, lastImport.xv))) s.xrayVersion = data.xv;
+          if (data.sv && (s.singboxVersion === 'latest' || fromPrev(s.singboxVersion, lastImport.sv))) s.singboxVersion = data.sv;
+          if (data.im && (s.ipMode === 'auto' || fromPrev(s.ipMode, lastImport.im))) s.ipMode = data.im;
           if (data.bbr !== undefined) s.bbr = data.bbr !== 0;
           if (data.fw !== undefined) s.firewall = data.fw !== 0;
           if (data.sw !== undefined) s.swapGuard = data.sw !== 0;
           if (data.pq !== undefined) s.mlkem768 = !!data.pq;
           if (Array.isArray(data.ps)) s.selectedProtocols = data.ps.slice();
-          if (data.pc) s.protoConfig = Object.assign({}, s.protoConfig, data.pc);
-          if (data.f) {
-            Object.assign(s.features.warp, data.f.warp || {});
-            Object.assign(s.features.argo, data.f.argo || {});
-            Object.assign(s.features.portHop, data.f.portHop || {});
-            Object.assign(s.features.cert, data.f.cert || {});
-            Object.assign(s.features.sub, data.f.sub || {});
+          if (data.pc) {
+            Object.keys(s.protoConfig).forEach(function(id) { if (!data.pc[id]) delete s.protoConfig[id]; });
+            Object.keys(data.pc).forEach(function(id) {
+              var dst = s.protoConfig[id] || (s.protoConfig[id] = {});
+              replaceObj(dst, data.pc[id]);
+            });
           }
+          if (data.f) {
+            ['warp', 'argo', 'portHop', 'cert', 'sub'].forEach(function(k) {
+              if (data.f[k]) replaceObj(s.features[k], data.f[k]);
+            });
+          }
+          lastImport = { ip: data.ip || '', dom: data.dom || '', cdn: data.cdn || '', pfx: data.pfx || '', xv: data.xv || '', sv: data.sv || '', im: data.im || '' };
           if (s.features.argo.enabled && !s.features.argo.targetProto) {
             var acCands = (s.selectedProtocols || []).map(function(id) { return AC.getProto(id); }).filter(function(p) {
               return p && p.supportsArgo && !(s.features.argo.type === 'temp' && p.argoFixedOnly);

@@ -281,5 +281,55 @@ class KeepLiveSubTokenTests(unittest.TestCase):
             self.assertEqual(out, encoded)
 
 
+class WarpAppRulesSyncTests(unittest.TestCase):
+    """Server APP_RULES must match the frontend WARP tables (v20.7).
+
+    v20.3 filled the frontend warp.js tables from vx (gemini 20 domains,
+    google 30 domains + 6 keywords) but the server-side APP_RULES stayed
+    on the old lists (gemini 9, google 11 + 4 keywords), so a warp
+    hot-switch rewrote sing-box.json / xray.json with the stale rules.
+    """
+
+    EXPECTED_GEMINI = {
+        "gemini.google.com", "gemini.google", "gemini.gstatic.com",
+        "bard.google.com", "deepmind.com", "deepmind.google",
+        "generativeai.google", "generativelanguage.googleapis.com",
+        "aistudio.google.com",
+        "alkalimakersuite-pa.clients6.google.com",
+        "geller-pa.googleapis.com", "proactivebackend-pa.googleapis.com",
+        "robinfrontend-pa.googleapis.com",
+        "webchannel-robinfrontend-pa.googleapis.com",
+        "alkalicore-pa.clients6.google.com",
+        "firebaseinstallations.googleapis.com", "accounts.google.com",
+        "oauth2.googleapis.com", "googleusercontent.com", "gstatic.com",
+    }
+    EXPECTED_GOOGLE = {
+        "google.com", "googleapis.com", "gstatic.com",
+        "googleusercontent.com", "android.com", "goog", "g.co", "goo.gl",
+        "ggpht.com", "xn--ngstr-lra8j.com", "recaptcha.net", "ggpht.cn",
+        "gvt0.com", "gvt1.com", "gvt2.com", "gvt3.com", "gvt4.com",
+        "gvt5.com", "gvt6.com", "gvt7.com", "gvt8.com", "gvt9.com",
+        "appspot.com", "firebaseio.com", "firebaseapp.com", "web.app",
+        "app-measurement.com", "crashlytics.com", "widevine.com",
+        "1e100.net",
+    }
+    EXPECTED_GOOGLE_KW = {"google", "gmail", "gstatic", "googleapis", "gvt", "1e100"}
+
+    def test_gemini_matches_frontend(self):
+        domains, kw = apply_cfg.APP_RULES["gemini"]
+        self.assertEqual(set(domains), self.EXPECTED_GEMINI)
+        self.assertEqual(kw, [])
+
+    def test_google_matches_frontend(self):
+        domains, kw = apply_cfg.APP_RULES["google"]
+        self.assertEqual(set(domains), self.EXPECTED_GOOGLE)
+        self.assertEqual(set(kw), self.EXPECTED_GOOGLE_KW)
+
+    def test_other_apps_unchanged(self):
+        self.assertEqual(len(apply_cfg.APP_RULES["openai"][0]), 6)
+        self.assertEqual(len(apply_cfg.APP_RULES["netflix"][0]), 6)
+        self.assertEqual(len(apply_cfg.APP_RULES["tiktok"][0]), 5)
+
+
 if __name__ == "__main__":
     unittest.main()

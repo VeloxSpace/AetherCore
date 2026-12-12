@@ -91,7 +91,7 @@
       } else {
         portMap[protoKey] = p.name;
       }
-      if (p.transport === 'udp') udpPorts.push({ id: id, name: p.name, port: port, supportsPortHop: p.supportsPortHop });
+      if (p.transport === 'udp' || p.listensUdp) udpPorts.push({ id: id, name: p.name, port: port, supportsPortHop: p.supportsPortHop });
       if (s.features.sub.enabled && Number(s.features.sub.port) === port) {
         errors.push('订阅端口 ' + port + ' 与 ' + p.name + ' 端口冲突。');
       }
@@ -207,7 +207,7 @@
         });
       }
       if (!s.selectedProtocols.some(function(id) { var p = AC.getProto(id); return p && p.supportsPortHop; })) {
-        warnings.push('已开启 UDP 端口跳跃，但未勾选 Hysteria2 / TUIC，规则将不会生效。');
+        warnings.push('已开启 UDP 端口跳跃，但未勾选 Hysteria2 / TUIC / XHTTP-UDP，规则将不会生效。');
       }
     }
 

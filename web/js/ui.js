@@ -259,7 +259,7 @@ var UI = (function() {
       }
       if (p.supportsPortHop) {
         var hopOn = AetherCore.state.features.portHop.enabled;
-        var hopRange = AetherCore.state.features.portHop.range || '20000-21000';
+        var hopRange = AetherCore.features.portHop.rangeFor(AetherCore.state, id) || '20000-21000';
         extraNotes.push(id === 'sb-hysteria2'
           ? (hopOn ? '已联动 UDP 端口跳跃 ' + hopRange + '（服务端 DNAT + 客户端 mport 原生支持）' : '提示：可在第 3 步开启 UDP 端口跳跃（随机或自定义范围，Hysteria2 全客户端支持）')
           : (hopOn ? '已联动服务端 DNAT 跳跃 ' + hopRange + '（提示：客户端链接仅连主端口，部分客户端可能不支持）' : '提示：第 3 步支持为该 UDP 协议开启服务端 DNAT 跳跃（注意：部分客户端可能不支持）'));

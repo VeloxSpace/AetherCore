@@ -44,6 +44,7 @@
     description: '现代 AEAD-2022 加密协议，极低开销无证书依赖',
     tags: [['light', '轻量']],
     supportsPortHop: false, supportsArgo: false, supportsCDN: false,
+    listensUdp: true,
     needsCert: false, needsDomain: false, defaultPort: 18388,
     fields: [
       { id: 'port', label: '监听端口', type: 'number', default: 18388 },

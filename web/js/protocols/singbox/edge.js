@@ -84,6 +84,7 @@
     description: 'Sing-box 原生 SS2022，支持直接走原生 WARP 出口分流',
     tags: [['light', '轻量']],
     supportsPortHop: false, supportsArgo: false, supportsCDN: false,
+    listensUdp: true,
     needsCert: false, needsDomain: false, defaultPort: 19388,
     fields: [
       { id: 'port', label: '监听端口', type: 'number', default: 19388 },

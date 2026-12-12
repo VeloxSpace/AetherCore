@@ -210,6 +210,23 @@
       // (AC.needsMlkem). A Vision档 node with no keys would render
       // decryption "none" against a flow=vision link, which Xray
       // rejects; generating here keeps inbound and link in sync.
+      // v20.7: an XHTTP node carrying flow=vision with decryption none
+      // is rejected by Xray — exactly what a failed vlessenc produces.
+      // Fail here with a clear message instead of dying later at
+      // `xray run -test` with a bare config error.
+      var visionXhttp = (state.selectedProtocols || []).some(function(id) {
+        var p = AC.getProto(id);
+        if (!p || AC.XHTTP_VISION_IDS.indexOf(id) < 0) return false;
+        var c = (state.protoConfig || {})[id] || {};
+        if (AC.isXhttpVision(p, c)) return true;
+        if (id === 'xr-xhttp-tls' && AC.mlkemFor(p, c, state)) {
+          var secMode = c.security || 'auto';
+          var useArgo = AC.isArgoProto(p, c, state);
+          var useTls = secMode === 'none' ? false : (secMode === 'tls' ? true : !useArgo);
+          return !useTls && !useArgo;
+        }
+        return false;
+      });
       if (xrayCfg && AC.needsMlkem(state)) {
         lines = lines.concat([
           'XR_PQ_OUT=$(xray vlessenc 2>/dev/null || true)',
@@ -217,6 +234,9 @@
           'XR_VLESS_ENC=$(echo "$XR_PQ_OUT" | awk -F\'"\' \'/encryption/{v=$4} END{print v}\')',
           '[ -n "$XR_VLESS_DEC" ] && [ -n "$XR_VLESS_ENC" ] || { log_warn "当前 Xray 不支持 ML-KEM-768，回退 none"; XR_VLESS_DEC="none"; XR_VLESS_ENC="none"; }'
         ]);
+        if (visionXhttp) {
+          lines.push('[ "$XR_VLESS_DEC" = "none" ] && log_error "Xray lacks ML-KEM-768 (vlessenc) but an XHTTP Vision node is selected: upgrade Xray or turn off Vision"');
+        }
       }
       if (needSbReality) {
         lines = lines.concat([
@@ -257,7 +277,7 @@
           'XRJSONEOF',
           'XR_REALITY_PRIV="$XR_REALITY_PRIV" XR_VLESS_DEC="$XR_VLESS_DEC" python3 - << \'PYXR\'',
           'import json, os',
-          'raw = open("/etc/aethercore/xray.json.tpl").read()',
+          'raw = open("/etc/aethercore/xray.json.tpl", encoding="utf-8").read()',
           'raw = raw.replace("__XR_REALITY_PRIV__", os.environ.get("XR_REALITY_PRIV", "")).replace("__XR_VLESS_DEC__", os.environ.get("XR_VLESS_DEC", "none"))',
           'cert_dom = ""',
           'try: cert_dom = open("/etc/aethercore/cert_domain").read().strip()',
@@ -273,6 +293,7 @@
           '            ob["settings"]["reserved"] = w["reserved"]',
           'else:',
           '    cfg["outbounds"] = [ob for ob in cfg.get("outbounds", []) if ob.get("tag") != "warp"]',
+          '    cfg["inbounds"] = [ib for ib in cfg.get("inbounds", []) if ib.get("tag") != "warp-probe-in"]',
           '    cfg["routing"]["rules"] = [r for r in cfg.get("routing", {}).get("rules", []) if r.get("outboundTag") != "warp"]',
           'fd = os.open("/etc/aethercore/xray.json", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)',
           'with os.fdopen(fd, "w") as f: json.dump(cfg, f, indent=2)',
@@ -297,7 +318,7 @@
           'SBJSONEOF',
           'SB_REALITY_PRIV="$SB_REALITY_PRIV" python3 - << \'PYSB\'',
           'import json, os, subprocess, re',
-          'raw = open("/etc/aethercore/sing-box.json.tpl").read().replace("__SB_REALITY_PRIV__", os.environ.get("SB_REALITY_PRIV", ""))',
+          'raw = open("/etc/aethercore/sing-box.json.tpl", encoding="utf-8").read().replace("__SB_REALITY_PRIV__", os.environ.get("SB_REALITY_PRIV", ""))',
           'cert_dom = ""',
           'try: cert_dom = open("/etc/aethercore/cert_domain").read().strip()',
           'except Exception: pass',
@@ -318,6 +339,7 @@
           '        cfg["outbounds"].append({"type": "wireguard", "tag": "warp-out", "server": ep["peers"][0]["address"], "server_port": ep["peers"][0]["port"], "local_address": ep["address"], "private_key": ep["private_key"], "peer_public_key": ep["peers"][0]["public_key"], "reserved": ep["peers"][0]["reserved"], "mtu": 1280})',
           'else:',
           '    cfg.pop("endpoints", None)',
+          '    cfg["inbounds"] = [ib for ib in cfg.get("inbounds", []) if ib.get("tag") != "warp-probe-in"]',
           '    cfg["route"]["rules"] = [r for r in cfg.get("route", {}).get("rules", []) if r.get("outbound") != "warp-out"]',
           '    cfg["route"]["final"] = "direct"',
           'if not is_v11:',

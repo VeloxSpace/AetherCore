@@ -65,7 +65,7 @@
 - `AC_CFG` is passed to Python through the environment rather than as a process argument.
 - Install scripts use `umask 077`; AetherCore directories and secret-bearing state/configuration files use restrictive permissions. Subscription tokens are not copied into systemd unit environment variables.
 - Subscription service is HTTPS when a CA-issued certificate exists and plain HTTP for self-signed deployments (v11 correction of this pack: forcing HTTPS for self-signed was reverted — Throne / Clash / SFW have no allow-insecure switch for subscription fetching). It sends HSTS/security headers, disables wildcard CORS, suppresses token-bearing request-path logs, and returns generic errors.
-- Self-signed certificate generation/reuse checks IPv4/IPv6 SANs. Self-signed subscriptions are served over plain HTTP (the token path is still a 96-bit random token); CA-issued certificates are recommended for production.
+- Self-signed certificate generation/reuse checks IPv4/IPv6 SANs. Self-signed subscriptions are served over plain HTTP (the token path is still a 192-bit random token); CA-issued certificates are recommended for production.
 - Escaped imported/dynamic values before rendering them into HTML fragments to prevent UI injection.
 
 ## P1 — Reliability

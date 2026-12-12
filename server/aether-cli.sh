@@ -122,7 +122,7 @@ update_program() {
   fi
   for f in $js_files; do
     mkdir -p "${AC_HOME}/web/js/$(dirname "$f")"
-    cp -a "$work/js/$f" "${AC_HOME}/web/js/$f" || { echo "[ERR] 安装生成器失败，正在回滚"; cp -a "$backup/aether-cli.sh" /usr/local/bin/aether 2>/dev/null || true; cp -a "$backup/apply_cfg.py" "${AC_HOME}/server/apply_cfg.py" 2>/dev/null || true; rm -rf "$backup/web-js" 2>/dev/null; cp -a "$backup/web-js" "${AC_HOME}/web/js" 2>/dev/null || true; rm -rf "$work"; return 1; }
+    cp -a "$work/js/$f" "${AC_HOME}/web/js/$f" || { echo "[ERR] 安装生成器失败，正在回滚"; cp -a "$backup/aether-cli.sh" /usr/local/bin/aether 2>/dev/null || true; cp -a "$backup/apply_cfg.py" "${AC_HOME}/server/apply_cfg.py" 2>/dev/null || true; rm -rf "${AC_HOME}/web/js"; cp -a "$backup/web-js" "${AC_HOME}/web/js" 2>/dev/null || true; rm -rf "$work"; return 1; }
   done
   printf '%s\n' "remote" > "${AC_DIR}/source_mode"; printf '%s\n' "$repo" > "${AC_DIR}/source_repo"; printf '%s\n' "$ref" > "${AC_DIR}/source_ref"
   chmod 600 "${AC_DIR}/source_mode" "${AC_DIR}/source_repo" "${AC_DIR}/source_ref" 2>/dev/null || true
@@ -168,7 +168,7 @@ upgrade_cores() {
     if [ -x /usr/local/bin/xray ] && [ -f /usr/local/share/aethercore/owns-xray ]; then
       work=$(mktemp -d /tmp/ac-xray-upgrade.XXXXXX)
       backup="/usr/local/xray.ac-backup.$$"
-      if ! ver=$(curl -fsSL "https://api.github.com/repos/XTLS/Xray-core/releases/latest" | python3 -c "import sys,json;print(json.load(sys.stdin)['tag_name'])"); then rm -rf "$work"; echo "[ERR] 获取 Xray 版本失败"; return 1; fi
+      if ! ver=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/XTLS/Xray-core/releases/latest" 2>/dev/null | sed -n 's#.*/tag/\(v[0-9][^/]*\)$#\1#p') || [ -z "$ver" ]; then rm -rf "$work"; echo "[ERR] 获取 Xray 版本失败"; return 1; fi
       if ! curl -fsSL -o "$work/xray.zip" "https://github.com/XTLS/Xray-core/releases/download/${ver}/Xray-linux-${arch_xr}.zip" || ! unzip -qo "$work/xray.zip" -d "$work/stage"; then rm -rf "$work"; echo "[ERR] Xray 下载或解压失败"; return 1; fi
       chmod +x "$work/stage/xray"
       if ! "$work/stage/xray" run -test -c "${AC_DIR}/xray.json" >/dev/null 2>&1; then rm -rf "$work"; echo "[ERR] 新版 Xray 配置预检失败，保留旧版本"; return 1; fi
@@ -194,7 +194,7 @@ upgrade_cores() {
     if [ -x /usr/local/bin/sing-box ] && [ -f /usr/local/share/aethercore/owns-singbox ]; then
       work=$(mktemp -d /tmp/ac-singbox-upgrade.XXXXXX)
       backup="${work}/sing-box.old"
-      if ! ver=$(curl -fsSL "https://api.github.com/repos/SagerNet/sing-box/releases/latest" | python3 -c "import sys,json;print(json.load(sys.stdin)['tag_name'].lstrip('v'))"); then rm -rf "$work"; echo "[ERR] 获取 Sing-box 版本失败"; return 1; fi
+      if ! ver=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/SagerNet/sing-box/releases/latest" 2>/dev/null | sed -n 's#.*/tag/v\([0-9][^/]*\)$#\1#p') || [ -z "$ver" ]; then rm -rf "$work"; echo "[ERR] 获取 Sing-box 版本失败"; return 1; fi
       local pkg="sing-box-${ver}-linux-${arch_sb}"
       if ! curl -fsSL -o "$work/sing-box.tar.gz" "https://github.com/SagerNet/sing-box/releases/download/v${ver}/${pkg}.tar.gz" || ! tar -xzf "$work/sing-box.tar.gz" -C "$work"; then rm -rf "$work"; echo "[ERR] Sing-box 下载或解压失败"; return 1; fi
       chmod +x "$work/${pkg}/sing-box"

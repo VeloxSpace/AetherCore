@@ -72,7 +72,7 @@
         else lines.push('  rm -f "${AC_DIR}/cert_domain"');
       } else {
         lines.push('  rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem"');
-        var ipSan = ' && { if [[ "$VPS_IP" == *:* || "$VPS_IP" =~ ^[0-9]+(\\.[0-9]+){3}$ ]]; then openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkip "$VPS_IP" 2>/dev/null; fi; }';
+        var ipSan = ' && { if [[ "$VPS_IP" == *:* || "$VPS_IP" =~ ^[0-9]+(\\.[0-9]+){3}$ ]]; then openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkip "$VPS_IP" 2>/dev/null | grep -q "does match certificate"; fi; }';
         lines.push('  if [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkhost ' + AC.shellQuote(domain) + ' 2>/dev/null | grep -q "does match certificate"' + ipSan + ' && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
         lines.push('    log_info "Reusing existing valid self-signed certificate"');
         lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');

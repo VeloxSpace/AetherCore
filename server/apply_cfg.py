@@ -15,7 +15,7 @@ import subprocess
 
 APP_RULES = {
     "openai":  (["openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com", "ai.com", "auth0.com"], ["openai", "chatgpt"]),
-    "gemini":  (["gemini.google.com", "gemini.google", "gemini.gstatic.com", "bard.google.com", "deepmind.com", "deepmind.google", "generativeai.google", "generativelanguage.googleapis.com", "aistudio.google.com"], []),
+    "gemini":  (["gemini.google.com", "gemini.google", "gemini.gstatic.com", "bard.google.com", "deepmind.com", "deepmind.google", "generativeai.google", "generativelanguage.googleapis.com", "aistudio.google.com", "alkalimakersuite-pa.clients6.google.com", "geller-pa.googleapis.com", "proactivebackend-pa.googleapis.com", "robinfrontend-pa.googleapis.com", "webchannel-robinfrontend-pa.googleapis.com", "alkalicore-pa.clients6.google.com", "firebaseinstallations.googleapis.com", "accounts.google.com", "oauth2.googleapis.com", "googleusercontent.com", "gstatic.com"], []),
     "claude":  (["anthropic.com", "claude.ai"], ["claude"]),
     "netflix": (["netflix.com", "netflix.net", "nflxvideo.net", "nflximg.net", "nflxext.com", "nflxso.net"], ["netflix"]),
     "disney":  (["disneyplus.com", "disney.com", "dssott.com", "bamgrid.com"], ["disneyplus"]),
@@ -24,7 +24,7 @@ APP_RULES = {
     "meta":    (["instagram.com", "cdninstagram.com", "facebook.com", "fb.com", "fb.me", "fbcdn.net", "threads.net", "meta.com", "meta.ai"], ["instagram", "facebook"]),
     "xreddit": (["twitter.com", "x.com", "twimg.com", "reddit.com", "redditmedia.com"], ["twitter", "reddit"]),
     "prime":   (["primevideo.com", "amazonvideo.com", "spotify.com", "scdn.co", "spotifycdn.com"], ["primevideo", "spotify"]),
-    "google":  (["google.com", "googleapis.com", "gstatic.com", "googleusercontent.com", "android.com", "goog", "g.co", "goo.gl", "ggpht.com", "xn--ngstr-lra8j.com", "recaptcha.net"], ["google", "gmail", "gstatic", "googleapis"]),
+    "google":  (["google.com", "googleapis.com", "gstatic.com", "googleusercontent.com", "android.com", "goog", "g.co", "goo.gl", "ggpht.com", "xn--ngstr-lra8j.com", "recaptcha.net", "ggpht.cn", "gvt0.com", "gvt1.com", "gvt2.com", "gvt3.com", "gvt4.com", "gvt5.com", "gvt6.com", "gvt7.com", "gvt8.com", "gvt9.com", "appspot.com", "firebaseio.com", "firebaseapp.com", "web.app", "app-measurement.com", "crashlytics.com", "widevine.com", "1e100.net"], ["google", "gmail", "gstatic", "googleapis", "gvt", "1e100"]),
 }
 
 
@@ -387,7 +387,7 @@ def toggle_argo(action: str):
 
     raw_path = "/etc/aethercore/raw_cfg.json"
     if os.path.exists(raw_path):
-        with open(raw_path) as f:
+        with open(raw_path, encoding="utf-8") as f:
             data = json.load(f)
         if isinstance(data.get("argo"), dict):
             data["argo"]["enabled"] = False
@@ -473,7 +473,7 @@ def refresh_argo_sub(new_domain: str, base: str = "/etc/aethercore"):
     nodes_tpl = os.path.join(base, "sub", "nodes.tpl")
     if not os.path.exists(vars_path) or not os.path.exists(nodes_tpl):
         return
-    with open(vars_path) as f:
+    with open(vars_path, encoding="utf-8") as f:
         repl = json.load(f)
     repl["__ARGO_DOMAIN__"] = new_domain
     for core, key in (("xray", "__XR_REALITY_PUB__"), ("singbox", "__SB_REALITY_PUB__")):
@@ -501,7 +501,7 @@ def refresh_argo_sub(new_domain: str, base: str = "/etc/aethercore"):
         return s
 
     def render(src: str, dst: str, is_nodes: bool = False) -> str:
-        with open(src) as f:
+        with open(src, encoding="utf-8") as f:
             txt = f.read()
         if is_nodes:
             out_lines = []

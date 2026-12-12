@@ -47,7 +47,7 @@
         '    for k, v in repl.items(): s = s.replace(k, v)',
         '    return s',
         'def render(src, dst, is_nodes=False):',
-        '    txt = open(src).read()',
+        '    txt = open(src, encoding="utf-8").read()',
         '    if is_nodes:',
         '        out_lines = []',
         '        for line in txt.splitlines():',

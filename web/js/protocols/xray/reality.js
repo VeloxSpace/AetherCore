@@ -46,6 +46,10 @@
       };
     },
     buildSingboxClient: function(c, s) {
+      // sing-box has no VLESS Encryption: with the global ML-KEM-768
+      // switch on, the server expects an encrypted VLESS handshake
+      // this client cannot produce, so the node must not appear here.
+      if (s.mlkem768) return null;
       return {
         tag: AC.nodeLabel(s, 'XR-Reality'), type: 'vless', server: AC.directHost(s), server_port: Number(c.port),
         uuid: c.uuid, flow: c.flow || undefined,
