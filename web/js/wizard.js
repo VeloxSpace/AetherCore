@@ -83,6 +83,19 @@ var Wizard = (function() {
     if (box) box.textContent = AetherCore.generators.cmdline.generate(AetherCore.state);
   }
 
+  // Step-5 node links are long URLs: CSS alone (overflow-wrap:
+  // anywhere) still breaks a long unbroken string wherever the line
+  // ends, so insert <wbr> after each /, &, ? and = — the browser
+  // then breaks at those points and never splits a short token
+  // mid-word. <wbr> carries no characters, and the copy button takes
+  // item.link (not the displayed text), so the copied link stays
+  // byte-identical.
+  function breakableUri(link) {
+    return String(link).split(/([/&?=])/).map(function(part) {
+      return AetherCore.escapeHtml(part) + (/^[/&?=]$/.test(part) ? '<wbr>' : '');
+    }).join('');
+  }
+
   function generateAllOutputs() {
     AetherCore.readState();
     var diag = AetherCore.validate(AetherCore.state);
@@ -114,7 +127,7 @@ var Wizard = (function() {
         var div = document.createElement('div');
         div.className = 'node-row';
         div.innerHTML = '<div class="node-row-hd"><span>' + AetherCore.escapeHtml(item.name) + '</span><button type="button" class="btn btn-sm">复制链接</button></div><div class="node-uri"></div>'; 
-        div.querySelector('.node-uri').textContent = item.link;
+        div.querySelector('.node-uri').innerHTML = breakableUri(item.link);
         div.querySelector('button').addEventListener('click', function() { AetherCore.copyText(item.link, item.name); });
         nodesList.appendChild(div);
       });
