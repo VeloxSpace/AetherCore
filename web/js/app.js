@@ -12,6 +12,27 @@ document.addEventListener('DOMContentLoaded', function() {
   try { Theme.init(); } catch (e) { if (typeof console !== 'undefined') console.error('[AetherCore] theme init failed:', e); }
   try { UI.syncFormFromState(); } catch (e) { if (typeof console !== 'undefined') console.error('[AetherCore] form sync failed:', e); }
 
+  // v20.11: mark the Step-1 inputs whose values fail validation with
+  // a red border + aria-invalid, and clear both as soon as the value
+  // becomes valid. The field map comes from the validator
+  // (step1FieldErrors), so the marking can never disagree with the
+  // 1 -> 2 gate in Wizard.go.
+  function markStep1Invalid() {
+    var diag = AetherCore.validate(AetherCore.state);
+    var fieldIds = { serverIp: 'f-server-ip', domain: 'f-domain', cdnIp: 'f-cdn-ip' };
+    Object.keys(fieldIds).forEach(function(k) {
+      var el = document.getElementById(fieldIds[k]);
+      if (!el) return;
+      if (diag.step1FieldErrors && diag.step1FieldErrors[k]) {
+        el.classList.add('invalid');
+        el.setAttribute('aria-invalid', 'true');
+      } else {
+        el.classList.remove('invalid');
+        el.removeAttribute('aria-invalid');
+      }
+    });
+  }
+
   document.getElementById('btn-theme-toggle').addEventListener('click', Theme.toggle);
 
   document.querySelectorAll('.preset-card').forEach(function(card) {
@@ -93,6 +114,7 @@ document.addEventListener('DOMContentLoaded', function() {
       // must be re-rendered when it changes (same for the manual domain
       // field below, which also feeds hasRealCert).
       UI.switchCertType(e.target.value); AetherCore.readState(); UI.renderProtoGrids(); Rail.render();
+      markStep1Invalid();
     });
   });
   document.getElementById('f-cert-provider').addEventListener('change', function(e) {
@@ -103,7 +125,7 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   document.querySelectorAll('#step-1 input, #step-1 select, #step-3 input, #step-3 select').forEach(function(el) {
-    var syncDiag = function() { AetherCore.readState(); UI.renderProtoGrids(); Rail.render(); };
+    var syncDiag = function() { AetherCore.readState(); UI.renderProtoGrids(); UI.syncWarpAppMatrix(); Rail.render(); markStep1Invalid(); };
     el.addEventListener('change', syncDiag);
     if (el.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio') {
       el.addEventListener('input', syncDiag);

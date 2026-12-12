@@ -42,25 +42,37 @@
     // so the gate cannot deadlock); every other error only blocks
     // Step 5 / generation, and entering Step 4 stays warning-only (v13).
     var step1Errors = [];
-    var step1Err = function(msg) { errors.push(msg); step1Errors.push(msg); };
+    // v20.11: step1FieldErrors maps a Step-1 error to its input so
+    // the UI can mark the field invalid (red border + aria-invalid)
+    // instead of only listing the message in the rail.
+    var step1FieldErrors = {};
+    var step1Err = function(msg, field) { errors.push(msg); step1Errors.push(msg); if (field) step1FieldErrors[field] = msg; };
 
     if (s.serverIp && !isValidIp(s.serverIp)) {
-      step1Err('VPS 公网 IP 格式无效（仅填写纯 IPv4/IPv6，勿带端口或空格）。');
+      step1Err('VPS 公网 IP 格式无效（仅填写纯 IPv4/IPv6，勿带端口或空格）。', 'serverIp');
     }
     if (s.domain && !isValidHost(s.domain)) {
-      step1Err('绑定域名格式无效（示例：node.example.com，请勿带 https://、路径或端口）。');
+      step1Err('绑定域名格式无效（示例：node.example.com，请勿带 https://、路径或端口）。', 'domain');
     }
     if (s.cdnIp && !isValidIp(s.cdnIp) && !isValidHost(s.cdnIp)) {
-      step1Err('优选 IP 或域名格式无效（仅填写纯 IPv4/IPv6 或域名，勿带端口或空格）。');
+      step1Err('优选 IP 或域名格式无效（仅填写纯 IPv4/IPv6 或域名，勿带端口或空格）。', 'cdnIp');
     }
     if (!['auto', 'v4', 'v6'].includes(s.ipMode || 'auto')) step1Err('IP 导出模式无效。');
     if (!/^(?:latest|v?\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?)$/.test(s.xrayVersion || 'latest')) step1Err('Xray 版本格式无效。');
     if (!/^(?:latest|v?\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?)$/.test(s.singboxVersion || 'latest')) step1Err('Sing-box 版本格式无效。');
     if (!/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(s.repoSlug || 'VeloxSpace/AetherCore')) step1Err('GitHub 仓库格式无效。');
+    // v20.11: acme without a domain is a Step-1 error, not a Step-5
+    // one — it must block 1 -> 2 (Wizard.go gates on step1Errors),
+    // and it marks the domain field. It stays in `errors` too, so
+    // Step 5 still hard-blocks on it as a backstop. This check needs
+    // no protocol list, so it runs before the no-protocol early
+    // return below; the other acme checks (port 80, provider
+    // tokens) still live in the acme block further down.
+    if (s.features.cert.type === 'acme' && !s.domain) step1Err("Let's Encrypt 自动证书（acme.sh）需在第 1 步填写域名。", 'domain');
 
     if (!s.selectedProtocols || s.selectedProtocols.length === 0) {
       errors.push('请至少选择一个代理协议。');
-      return { errors: errors, warnings: warnings, portConflicts: portConflicts, step1Errors: step1Errors };
+      return { errors: errors, warnings: warnings, portConflicts: portConflicts, step1Errors: step1Errors, step1FieldErrors: step1FieldErrors };
     }
 
     if (s.features.sub.enabled) {
@@ -124,7 +136,6 @@
       errors.push('sslip.io 自动证书需临时占用 80 端口，与 ' + portMap['tcp:80'] + ' 冲突。');
     }
     if (s.features.cert.type === 'acme') {
-      if (!s.domain) errors.push('Let\'s Encrypt 自动证书（acme.sh）需在第 1 步填写域名。');
       if (s.features.cert.provider === 'http' && portMap['tcp:80']) {
         errors.push('HTTP-01 验证需临时占用 80 端口，与 ' + portMap['tcp:80'] + ' 冲突。');
       } else if (s.features.cert.provider === 'cf' && !s.features.cert.cfToken) {
@@ -226,6 +237,6 @@
       }
     }
 
-    return { errors: errors, warnings: warnings, portConflicts: portConflicts, step1Errors: step1Errors };
+    return { errors: errors, warnings: warnings, portConflicts: portConflicts, step1Errors: step1Errors, step1FieldErrors: step1FieldErrors };
   };
 })(typeof window !== 'undefined' ? window : global);

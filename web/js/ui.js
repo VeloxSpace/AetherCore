@@ -29,6 +29,7 @@ var UI = (function() {
     setChk('f-warp-en', s.features.warp.enabled);
     toggleSection('warp-opts', s.features.warp.enabled);
     setRad('warp-mode', s.features.warp.mode);
+    syncWarpAppMatrix();
     document.querySelectorAll('input[name="warp-app"]').forEach(function(cb) {
       cb.checked = (s.features.warp.apps || []).indexOf(cb.value) >= 0;
     });
@@ -156,19 +157,34 @@ var UI = (function() {
   }
 
   function renderProtoGrids() {
-    renderGrid('xray', 'proto-grid-xray');
-    renderGrid('singbox', 'proto-grid-singbox');
+    var nx = renderGrid('xray', 'proto-grid-xray');
+    var ns = renderGrid('singbox', 'proto-grid-singbox');
+    // v20.11: a search that matches nothing in either grid gets an
+    // empty state instead of two blank sections.
+    var filterEl = document.getElementById('proto-search');
+    var query = filterEl ? filterEl.value.trim().toLowerCase() : '';
+    if (query && nx + ns === 0) {
+      var xel = document.getElementById('proto-grid-xray');
+      if (xel) {
+        var empty = document.createElement('div');
+        empty.className = 'proto-empty';
+        empty.textContent = '没有匹配的协议，换个关键词试试';
+        xel.appendChild(empty);
+      }
+    }
   }
 
   function renderGrid(core, containerId) {
     var el = document.getElementById(containerId);
-    if (!el) return;
+    if (!el) return 0;
     el.innerHTML = '';
     var filterEl = document.getElementById('proto-search');
     var query = filterEl ? filterEl.value.trim().toLowerCase() : '';
+    var shown = 0;
     AetherCore.getProtosByCore(core).forEach(function(p) {
       var haystack = [p.id, p.name, p.description, (p.tags || []).map(function(t) { return t[1]; }).join(' ')].join(' ').toLowerCase();
       if (query && haystack.indexOf(query) < 0) return;
+      shown++;
       var selected = AetherCore.state.selectedProtocols.indexOf(p.id) >= 0;
       // Naive cannot run under self-signed (no CA-trusted cert): lock
       // the card so it cannot be picked; a locked card that is already
@@ -212,6 +228,7 @@ var UI = (function() {
       });
       el.appendChild(card);
     });
+    return shown;
   }
 
   // The card bottom summary used to be built once at render time, so
@@ -229,7 +246,10 @@ var UI = (function() {
     if (connHost.indexOf('__') !== 0 && st.cdnIp && connHost === st.cdnIp) {
       line += (/^[\d.]+$/.test(connHost) || connHost.indexOf(':') >= 0) ? '（优选 IP）' : '（优选域名）';
     }
-    if ((p.fields || []).some(function(f) { return f.id === 'sni'; })) {
+    // v20.11: an XHTTP node with TLS mode 'none' has no TLS, so it
+    // has no SNI either — its link carries &security=none and no sni
+    // parameter. 'auto' and 'tls' keep showing the SNI.
+    if ((p.fields || []).some(function(f) { return f.id === 'sni'; }) && !(cfg && cfg.security === 'none')) {
       var sniVal = AetherCore.clientSniFor(p, cfg, st);
       if (sniVal === '__ARGO_DOMAIN__') {
         sniVal = st.features.argo.type === 'fixed' ? 'Argo 固定隧道域名（未填写）' : 'Argo 隧道域名（部署后分配）';
@@ -354,6 +374,17 @@ var UI = (function() {
         if (input) input.value = np;
         renderArgoTargets();
         Rail.render();
+        // v20.11: same in-place summary refresh as syncStep4 — the
+        // random port must show up in this card's bottom summary
+        // without a full re-render (which would drop focus).
+        var card = btn.closest ? btn.closest('.cfg-card') : null;
+        if (card) {
+          var proto = AetherCore.getProto(pid);
+          var notes = card.querySelectorAll('.cfg-note');
+          if (proto && notes.length > 0) {
+            notes[notes.length - 1].textContent = connLineFor(proto, AetherCore.state.protoConfig[pid] || {}, AetherCore.state);
+          }
+        }
       });
     });
 
@@ -393,6 +424,15 @@ var UI = (function() {
   }
 
   function toggleSection(id, show) { var el = document.getElementById(id); if (el) el.classList.toggle('hidden', !show); }
+  // v20.11: the 11-app matrix only applies to per-app modes. Global /
+  // dual-stack modes (all, ipv4_warp, ipv6_warp) route everything
+  // through WARP, so the matrix collapses; selective and custom keep it.
+  function syncWarpAppMatrix() {
+    var field = document.getElementById('warp-apps-field');
+    if (!field) return;
+    var mode = AetherCore.state.features.warp.mode;
+    field.classList.toggle('hidden', mode === 'all' || mode === 'ipv4_warp' || mode === 'ipv6_warp');
+  }
   function switchCertType(val) { toggleSection('cert-acme-opts', val === 'acme'); toggleSection('cert-manual-opts', val === 'manual'); }
   function switchCertProvider(val) { toggleSection('cert-cf-opts', val === 'cf'); toggleSection('cert-ali-opts', val === 'ali'); }
 
@@ -401,6 +441,7 @@ var UI = (function() {
     renderProtoGrids: renderProtoGrids,
     renderArgoTargets: renderArgoTargets,
     renderConfigPanels: renderConfigPanels,
+    syncWarpAppMatrix: syncWarpAppMatrix,
     toggleSection: toggleSection,
     switchCertType: switchCertType,
     switchCertProvider: switchCertProvider

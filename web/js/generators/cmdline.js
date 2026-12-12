@@ -244,6 +244,17 @@
             s.features.argo.targetProto = '';
           }
         }
+      } else if (s.features.argo.enabled) {
+        // v20.11: no AC_ARGO in the paste must not leave Argo on with
+        // no carrier — e.g. the "Argo" preset, then a plain AC_PROTOS
+        // whose list has no Argo carrier. Same carrier rules as the
+        // AC_ARGO branch above (supportsArgo, temp excludes
+        // argoFixedOnly). Importing a list that still has a carrier
+        // keeps Argo on; an explicit AC_ARGO=off still turns it off.
+        var liveCands = (s.selectedProtocols || []).map(function(id) { return AC.getProto(id); }).filter(function(p) {
+          return p && p.supportsArgo && !(s.features.argo.type === 'temp' && p.argoFixedOnly);
+        });
+        if (liveCands.length === 0) s.features.argo.enabled = false;
       }
       if (kv.AC_SUB) {
         s.features.sub.enabled = kv.AC_SUB !== 'off';
