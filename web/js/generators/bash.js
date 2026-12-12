@@ -108,6 +108,24 @@
         '  done',
         '  log_error "$svc 启动失败（60 秒内未进入 active），请执行 systemctl status $svc --no-pager 与 journalctl -xeu $svc --no-pager 查看原因"',
         '}',
+        'wait_warp_ready() {',
+        '  local port="$1" svc="$2" out=""',
+        '  for _ in 1 2 3 4 5 6; do',
+        '    out=$(curl -4 -s --max-time 5 -x "socks5h://127.0.0.1:${port}" https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null || true)',
+        '    case "$out" in *warp=on*) log_info "WARP 探针 ${port} 已通"; return 0;; esac',
+        '    sleep 5',
+        '  done',
+        '  log_warn "WARP 探针 ${port} 30 秒未通，重启 ${svc} 后重试"',
+        '  systemctl restart "$svc" 2>/dev/null || true',
+        '  sleep 8',
+        '  for _ in 1 2 3 4 5 6; do',
+        '    out=$(curl -4 -s --max-time 5 -x "socks5h://127.0.0.1:${port}" https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null || true)',
+        '    case "$out" in *warp=on*) log_info "WARP 探针 ${port} 重启后已通"; return 0;; esac',
+        '    sleep 5',
+        '  done',
+        '  log_warn "WARP 探针 ${port} 仍未通，Watchdog 将继续尝试恢复"',
+        '  return 0',
+        '}',
         '',
         '[[ $EUID -eq 0 ]] || log_error "请使用 root 权限运行 (sudo -i)"',
         'install -d -m 700 "$AC_DIR" "${AC_DIR}/sub" "${AC_DIR}/certs"',
@@ -386,6 +404,12 @@
       }
 
       lines.push(AC.generators.subServer.generate(state, linksList, clashYaml, sbSubJson));
+      if (state.features.warp.enabled && (xrayCfg || sbCfg)) {
+        var warpWait = ['log_step "检查原生 WARP 出口就绪"'];
+        if (xrayCfg) warpWait.push('wait_warp_ready 40001 ac-xray');
+        if (sbCfg) warpWait.push('wait_warp_ready 40000 ac-singbox');
+        lines = lines.concat(warpWait);
+      }
       lines.push('', 'chmod -R go-rwx "${AC_DIR}" /var/log/aethercore 2>/dev/null || true', 'chmod 600 "${AC_DIR}/state.json" "${AC_DIR}/raw_cfg.json" "${AC_DIR}/warp.json" "${AC_DIR}/deploy.sh" 2>/dev/null || true', 'log_step "AetherCore 部署完成"', 'cat "${AC_DIR}/nodes.txt"', 'echo ""', 'aether sub 2>/dev/null || true', 'rm -f "${AC_DIR}/deploy.sh"');
       return lines.join('\n');
     }

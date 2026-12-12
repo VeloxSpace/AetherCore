@@ -227,7 +227,7 @@ def _atomic_bytes(path: str, payload: bytes, mode: int = 0o600):
 
 
 def _atomic_json_temp(path: str, data: dict) -> str:
-    fd, tmp = tempfile.mkstemp(prefix=".warp-check-", dir=os.path.dirname(path))
+    fd, tmp = tempfile.mkstemp(prefix=".warp-check-", suffix=".json", dir=os.path.dirname(path))
     os.fchmod(fd, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as stream:
         json.dump(data, stream, indent=2, ensure_ascii=False)

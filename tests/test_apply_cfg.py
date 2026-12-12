@@ -62,6 +62,17 @@ class ConfigValidationTests(unittest.TestCase):
             apply_cfg.atomic_write_json(target, {"secret": "test"})
             self.assertEqual(os.stat(target).st_mode & 0o777, 0o600)
 
+    def test_warp_check_temp_has_json_suffix(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "xray.json")
+            temp = apply_cfg._atomic_json_temp(target, {"log": {"loglevel": "warning"}})
+            try:
+                self.assertTrue(temp.endswith(".json"), "the WARP validation temp file must end in .json so xray run -test can determine its format")
+                with open(temp, encoding="utf-8") as stream:
+                    self.assertEqual(json.load(stream), {"log": {"loglevel": "warning"}})
+            finally:
+                os.remove(temp)
+
     def test_acme_requires_domain(self):
         data = self.valid_config()
         data["dom"] = ""
