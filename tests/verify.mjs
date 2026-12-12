@@ -856,8 +856,8 @@ assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changel
 // calibre was inconsistent. Entering Step 4 now never blocks.
 const v13Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v13Index.includes('?v=1.5.6'), 'No asset may still reference the stale ?v=1.5.6 cache-buster');
-assert.ok(v13Index.includes('js/wizard.js?v=1.5.31'), 'wizard.js must be referenced with the bumped ?v=1.5.31 cache-buster');
-assert.ok(v13Index.includes('js/validator.js?v=1.5.31'), 'validator.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v13Index.includes('js/wizard.js?v=1.5.32'), 'wizard.js must be referenced with the bumped ?v=1.5.32 cache-buster');
+assert.ok(v13Index.includes('js/validator.js?v=1.5.32'), 'validator.js must be referenced with the bumped ?v=1.5.32 cache-buster');
 const v13AcmeState = AC.defaultState();
 v13AcmeState.serverIp = '203.0.113.10';
 v13AcmeState.selectedProtocols = ['xr-vless-reality'];
@@ -1001,12 +1001,12 @@ assert.ok(v14UiSrc.includes("line += ' · 监听端口：' + listenPort"), 'Step
 // Cache-buster: every script change moves it; nothing may still point
 // at the v13 version.
 assert.ok(!v14Index.includes('?v=1.5.8'), 'No asset may still reference the stale ?v=1.5.8 cache-buster');
-assert.ok(v14Index.includes('js/wizard.js?v=1.5.31'), 'wizard.js must be referenced with the bumped ?v=1.5.31 cache-buster');
-assert.ok(v14Index.includes('js/validator.js?v=1.5.31'), 'validator.js must be referenced with the bumped ?v=1.5.31 cache-buster');
-assert.ok(v14Index.includes('js/theme.js?v=1.5.31'), 'theme.js must be referenced with the bumped ?v=1.5.31 cache-buster');
-assert.ok(v14Index.includes('js/rail.js?v=1.5.31'), 'rail.js must be referenced with the bumped ?v=1.5.31 cache-buster');
-assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.31'), 'cmdline.js must be referenced with the bumped ?v=1.5.31 cache-buster');
-assert.ok(v14Index.includes('js/ui.js?v=1.5.31'), 'ui.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v14Index.includes('js/wizard.js?v=1.5.32'), 'wizard.js must be referenced with the bumped ?v=1.5.32 cache-buster');
+assert.ok(v14Index.includes('js/validator.js?v=1.5.32'), 'validator.js must be referenced with the bumped ?v=1.5.32 cache-buster');
+assert.ok(v14Index.includes('js/theme.js?v=1.5.32'), 'theme.js must be referenced with the bumped ?v=1.5.32 cache-buster');
+assert.ok(v14Index.includes('js/rail.js?v=1.5.32'), 'rail.js must be referenced with the bumped ?v=1.5.32 cache-buster');
+assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.32'), 'cmdline.js must be referenced with the bumped ?v=1.5.32 cache-buster');
+assert.ok(v14Index.includes('js/ui.js?v=1.5.32'), 'ui.js must be referenced with the bumped ?v=1.5.32 cache-buster');
 const v14Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v14Changelog.slice(v14Changelog.indexOf('## [Unreleased]'), v14Changelog.indexOf('## [1.4.4]')).includes('Step-1 Validation Blocks Next (v14)'), 'Unreleased section must record the v14 Step-1 fix');
 
@@ -1126,7 +1126,7 @@ for (const id of ['xr-xhttp-tls', 'xr-vless-ws', 'xr-vless-grpc', 'xr-vmess-ws',
 }
 const v15Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v15Index.includes('?v=1.5.9'), 'No asset may still reference the stale ?v=1.5.9 cache-buster');
-assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.31'), 'registry.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.32'), 'registry.js must be referenced with the bumped ?v=1.5.32 cache-buster');
 const v15Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v15Changelog.slice(v15Changelog.indexOf('## [Unreleased]'), v15Changelog.indexOf('## [1.4.4]')).includes('CDN Preferred IP Only Lands on Argo (v15)'), 'Unreleased section must record the v15 CDN/Argo fix');
 
@@ -1158,7 +1158,7 @@ const v16HopSh = AC.features.portHop.generate(v16Hop);
 assert.ok(!v16HopSh.includes('50000'), 'Generated DNAT script must not reference the old 50000 end');
 const v16Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v16Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v16Index.includes('js/state.js?v=1.5.31'), 'state.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v16Index.includes('js/state.js?v=1.5.32'), 'state.js must be referenced with the bumped ?v=1.5.32 cache-buster');
 const v16Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-Hop Default Range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
 
@@ -1263,7 +1263,7 @@ const v17Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM 加密档 (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
 const v17Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v17Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.31'), 'cdn.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.32'), 'cdn.js must be referenced with the bumped ?v=1.5.32 cache-buster');
 
 // 25. v18: reverse import keeps filled Step-1 fields; the Step-4
 // read-only line is four items on direct nodes and never shows
@@ -1439,8 +1439,8 @@ assert.ok(!v18Hy2Html.includes('SNI：'), 'A protocol with no SNI field must sho
 // (d) Cache-buster moves with the script change; changelog records it.
 const v18Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v18Index.includes('?v=1.5.11'), 'No asset may still reference the stale ?v=1.5.11 cache-buster');
-assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.31'), 'cmdline.js must be referenced with the bumped ?v=1.5.31 cache-buster');
-assert.ok(v18Index.includes('js/ui.js?v=1.5.31'), 'ui.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.32'), 'cmdline.js must be referenced with the bumped ?v=1.5.32 cache-buster');
+assert.ok(v18Index.includes('js/ui.js?v=1.5.32'), 'ui.js must be referenced with the bumped ?v=1.5.32 cache-buster');
 const v18Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('反向导入不再清空已填内容 (v18)'), 'Unreleased section must record the v18 import fix');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('第 4 步只读生效行补齐四项、SNI 不再显示占位符 (v18)'), 'Unreleased section must record the v18 Step-4 fix');
@@ -1535,9 +1535,9 @@ assert.ok(v19Sh.includes('复用已保存的 Sing-box Reality 密钥'), 'Deploy 
 // (d) Cache-buster moves with the script change; changelog records it.
 const v19Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v19Index.includes('?v=1.5.12'), 'No asset may still reference the stale ?v=1.5.12 cache-buster');
-assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.31'), 'bash.js must be referenced with the bumped ?v=1.5.31 cache-buster');
-assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.31'), 'cdn.js must be referenced with the bumped ?v=1.5.31 cache-buster');
-assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.31'), 'edge.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.32'), 'bash.js must be referenced with the bumped ?v=1.5.32 cache-buster');
+assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.32'), 'cdn.js must be referenced with the bumped ?v=1.5.32 cache-buster');
+assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.32'), 'edge.js must be referenced with the bumped ?v=1.5.32 cache-buster');
 const v19Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('Reality 密钥自检+持久化 (v19)'), 'Unreleased section must record the v19 Reality fix');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('VMess allowInsecure 改布尔值 (v19)'), 'Unreleased section must record the v19 VMess fix');
@@ -1574,8 +1574,8 @@ for (const id of v191Reality.selectedProtocols) {
 }
 const v191Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v191Index.includes('?v=1.5.15'), 'No asset may still reference the stale ?v=1.5.15 cache-buster');
-assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.31'), 'reality.js must be referenced with the bumped ?v=1.5.31 cache-buster');
-assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.31'), 'reality-tls.js must be referenced with the bumped ?v=1.5.31 cache-buster');
+assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.32'), 'reality.js must be referenced with the bumped ?v=1.5.32 cache-buster');
+assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.32'), 'reality-tls.js must be referenced with the bumped ?v=1.5.32 cache-buster');
 
 
 // §27 (v20): VMess scy/cipher/security pinned to aes-128-gcm; link keeps
@@ -1691,7 +1691,7 @@ const v203Html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(v203Html.includes('id="f-argo-service-url"'), 'fixed Argo section must have the Service URL field');
 assert.ok(v203Html.includes('http://127.0.0.1:8880'), 'Service URL must default to http://127.0.0.1:<carrier port>, never https');
 assert.ok(v203Html.includes('id="btn-copy-argo-url"'), 'Service URL must have a copy button');
-assert.ok(v203Html.includes('?v=1.5.31'), 'cache stamp must be 1.5.29 after the v20.11-fix change');
+assert.ok(v203Html.includes('?v=1.5.32'), 'cache stamp must be 1.5.32 after the v20.12 rebase');
 const v203Ui = fs.readFileSync(path.join(ROOT, 'web/js/ui.js'), 'utf8');
 assert.ok(v203Ui.includes("setVal('f-argo-service-url', 'http://127.0.0.1:'"), 'form fill must sync the Service URL with the Argo port');
 assert.ok(v203Ui.includes("urlInp.value = 'http://127.0.0.1:' + syncedPort"), 'carrier switch must sync the Service URL with the new port');
@@ -2317,7 +2317,7 @@ const v207VerifySrc = fs.readFileSync(path.join(ROOT, 'tests/verify.mjs'), 'utf8
 assert.ok(v207VerifySrc.includes('AETHER_BASH'), 'the test suite must honour an AETHER_BASH override');
 assert.ok(v207VerifySrc.includes('resolveBash'), 'the test suite must resolve bash (Git Bash / WSL) instead of assuming plain bash');
 const v207Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(v207Index.includes('?v=1.5.31'), 'wizard cache stamp must be ?v=1.5.31');
+assert.ok(v207Index.includes('?v=1.5.32'), 'wizard cache stamp must be ?v=1.5.32');
 assert.ok(!v207Index.includes('?v=1.5.22'), 'no stale ?v=1.5.22 reference may remain');
 assert.ok(v203Unreleased.includes('aether update 回滚不再删自己的备份 (v20.7)'), 'Unreleased section must record the v20.7 rollback item');
 assert.ok(v203Unreleased.includes('服务端 APP_RULES 与前端 WARP 域名表对齐 (v20.7)'), 'Unreleased section must record the v20.7 APP_RULES item');
@@ -2436,7 +2436,7 @@ const v208Script = AC.generators.bash.generate(AC.state);
 assert.ok(!v208Script.includes('old.example.com'), 'the generated state.json must not carry a stale fixed Argo domain after switching to temp');
 assert.ok(!v208Script.includes('old-token'), 'the generated state.json must not carry a stale fixed Argo token after switching to temp');
 const v208Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(v208Index.includes('?v=1.5.31'), 'wizard cache stamp must be ?v=1.5.31');
+assert.ok(v208Index.includes('?v=1.5.32'), 'wizard cache stamp must be ?v=1.5.32');
 assert.ok(!v208Index.includes('?v=1.5.23'), 'no stale ?v=1.5.23 reference may remain');
 assert.ok(v203Unreleased.includes('VLESS Reality 流控下拉框去掉“无”，Vision 写死 (v20.8)'), 'Unreleased section must record the v20.8 flow item');
 assert.ok(v203Unreleased.includes('第 4 步卡片底部摘要改端口后立即更新 (v20.8)'), 'Unreleased section must record the v20.8 summary item');
@@ -2490,7 +2490,7 @@ const v209NoWarpSh = AC.generators.bash.generate(AC.state);
 assert.ok(!v209NoWarpSh.includes('wait_warp_ready 40001'), 'a deployment with WARP off must not probe the Xray WARP endpoint');
 assert.ok(!v209NoWarpSh.includes('wait_warp_ready 40000'), 'a deployment with WARP off must not probe the sing-box WARP endpoint');
 const v209Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(v209Index.includes('?v=1.5.31'), 'wizard cache stamp must be ?v=1.5.31');
+assert.ok(v209Index.includes('?v=1.5.32'), 'wizard cache stamp must be ?v=1.5.32');
 assert.ok(!v209Index.includes('?v=1.5.24'), 'no stale ?v=1.5.24 reference may remain');
 assert.ok(v203Unreleased.includes('aether warp 热切换不再因校验临时文件缺 .json 后缀失败 (v20.9)'), 'Unreleased section must record the v20.9 warp-switch item');
 assert.ok(v203Unreleased.includes('部署完先验 WARP 出口再报完成 (v20.9)'), 'Unreleased section must record the v20.9 WARP-readiness item');
@@ -2513,8 +2513,11 @@ assert.ok(v209WarpSh.includes('systemctl restart ac-singbox 2>/dev/null || true;
 assert.ok(v209WarpSh.includes('systemctl restart ac-xray 2>/dev/null || true; FAIL_XR=0'), 'the watchdog must restart only the Xray core when its port fails');
 assert.ok(!v209WarpSh.includes('systemctl restart ac-singbox ac-xray'), 'the watchdog must never restart both cores together');
 lintBashScript(v209WarpSh, 'v210-watchdog');
-assert.ok(v209CfgSrc.includes('def _probe_warp_ready(port: int, timeout: int = 60) -> bool:'), 'the hot-switch path must define a bounded WARP readiness probe');
-assert.ok(v209CfgSrc.includes('if active and not _probe_warp_ready(port):'), 'the hot switch must warn (not fail) when a WARP port stays down after 60 seconds');
+assert.ok(v209CfgSrc.includes('def _probe_warp_ready(port: int, timeout: int = 25) -> bool:'), 'v20.12: the hot-switch probe now runs 25-second rounds (was 60)');
+// v20.12: the hot switch no longer only warns after one 60s probe — it
+// restarts the core, retries 25s, then re-registers an independent
+// credential for that core before warning (see §55).
+assert.ok(v209CfgSrc.includes('if _probe_warp_ready(port, timeout=25):'), 'v20.12: the hot switch must probe each WARP port in 25-second rounds');
 assert.ok(v203Unreleased.includes('WARP 就绪检查先探满 60 秒再重启，最多重启两次 (v20.10)'), 'Unreleased section must record the v20.10 readiness item');
 assert.ok(v203Unreleased.includes('看门狗分核探两个端口、只重启坏核；热切换后也验出口 (v20.10)'), 'Unreleased section must record the v20.10 watchdog item');
 assert.ok(!v209Index.includes('?v=1.5.25'), 'no stale ?v=1.5.25 reference may remain');
@@ -2681,8 +2684,7 @@ assert.ok(v203Unreleased.includes('第 4 步卡片摘要改走稳定 id、搜索
 assert.ok(v203Unreleased.includes('第 5 步节点链接也不从词中断开 (v20.11-fix)'), 'Unreleased section must record the v20.11-fix node-uri item');
 assert.ok(v203Unreleased.includes('第 5 步节点链接只在 / & ? = 处断行 (v20.11-fix2)'), 'Unreleased section must record the v20.11-fix2 node-link wbr item');
 assert.ok(v203Unreleased.includes('第 5 步节点链接长段按 16 字符切块、只在 <wbr> 处断行 (v20.11-fix3)'), 'Unreleased section must record the v20.11-fix3 node-link chunk item');
-assert.ok(!v2011Index.includes('?v=1.5.30'), 'no stale ?v=1.5.30 reference may remain');
-assert.ok(v2011Index.includes('?v=1.5.31'), 'the cache stamp must be ?v=1.5.31 after the v20.11-fix3 change');
+assert.ok(v2011Index.includes('?v=1.5.32'), 'the cache stamp must be ?v=1.5.32 after the v20.11-fix3 change');
 
 
 // ---- Faithful DOM (for §53) ----
@@ -3255,4 +3257,122 @@ v2011fix2Copied.forEach(function(text, idx) {
   assert.equal(text, v2011fix2Links[idx].link, 'copying node link ' + idx + ' must yield the exact generated link');
 });
 
+// §55 (v20.12): Gemini WARP fix plan — three stacked defects from the
+// 2026-12-12 VPS test. (A) `aether warp off` only stopped the watchdog,
+// so a reboot revived it to restart cores whose WARP was off, and
+// `aether status` only read warp.json / probed one port. (B) Hot-switch
+// left sing-box 40000 dead ~18 min: both cores shared one WireGuard
+// private key (same public key handshaking the same PoP in the same
+// second), and the readiness check only warned instead of healing.
+// (C) Self-signed deploys deleted fullchain.pem, so switching back to a
+// domain forced a fresh Let's Encrypt issuance into the 5/168h limit.
+// The plan's watchdog cooldown stays 600s (v20.10) — the plan's 300s
+// was not adopted.
+const v212WarpState = AC.defaultState();
+v212WarpState.serverIp = '203.0.113.10';
+v212WarpState.selectedProtocols = ['xr-vless-reality', 'sb-vless-reality'];
+v212WarpState.protoConfig = {
+  'xr-vless-reality': { port: 443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'a1b2c3d4e5f6' },
+  'sb-vless-reality': { port: 1443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'a1b2c3d4e5f6' }
+};
+v212WarpState.features.warp.enabled = true;
+v212WarpState.features.warp.mode = 'selective';
+v212WarpState.features.warp.apps = ['openai'];
+v212WarpState.features.warp.watchdog = true;
+v212WarpState.features.cert.type = 'selfsign';
+AC.state = v212WarpState;
+const v212WarpSh = AC.generators.bash.generate(AC.state);
+// (B) split credentials: one independent registration per core.
+assert.ok(v212WarpSh.includes('register_one_warp() {'), 'the deploy script must define the per-core WARP registrar');
+assert.ok(v212WarpSh.includes('register_one_warp "${AC_DIR}/warp_sb.json" "Sing-box"'), 'the deploy script must register a sing-box-only WARP credential');
+assert.ok(v212WarpSh.includes('register_one_warp "${AC_DIR}/warp_xr.json" "Xray"'), 'the deploy script must register an Xray-only WARP credential');
+assert.ok(v212WarpSh.includes('cp -f "${AC_DIR}/warp_sb.json" "${AC_DIR}/warp.json"'), 'a warp.json compat copy must be kept from the sing-box credential');
+assert.ok(v212WarpSh.includes('chmod 600 "${AC_DIR}/warp"*.json'), 'all WARP credential files must be chmod 600');
+assert.ok(v212WarpSh.includes('WARP_OUT="$out_file"'), 'each registration must write to its own credential file');
+assert.ok(v212WarpSh.includes('warp_file = "/etc/aethercore/warp_xr.json"'), 'xray.json generation must prefer warp_xr.json');
+assert.ok(v212WarpSh.includes('warp_file = "/etc/aethercore/warp_sb.json"'), 'sing-box.json generation must prefer warp_sb.json');
+assert.ok(v212WarpSh.includes('if os.path.exists(warp_file):'), 'each core must fall back to warp.json when its split file is missing');
+assert.ok(v212WarpSh.includes('chmod 600 "${AC_DIR}/state.json" "${AC_DIR}/raw_cfg.json" "${AC_DIR}/warp.json" "${AC_DIR}/warp_sb.json" "${AC_DIR}/warp_xr.json"'), 'the deploy tail must chmod the split credential files');
+// Single-core deploys must not register the absent core's credential.
+const v212SbOnly = AC.defaultState();
+v212SbOnly.serverIp = '203.0.113.10';
+v212SbOnly.selectedProtocols = ['sb-vless-reality'];
+v212SbOnly.protoConfig = { 'sb-vless-reality': { port: 1443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'a1b2c3d4e5f6' } };
+v212SbOnly.features.warp.enabled = true;
+v212SbOnly.features.warp.mode = 'selective';
+v212SbOnly.features.warp.apps = ['openai'];
+v212SbOnly.features.cert.type = 'selfsign';
+AC.state = v212SbOnly;
+const v212SbOnlySh = AC.generators.bash.generate(AC.state);
+assert.ok(v212SbOnlySh.includes('register_one_warp "${AC_DIR}/warp_sb.json" "Sing-box"'), 'a sing-box-only deploy must still register its own credential');
+assert.ok(v212SbOnlySh.includes('rm -f "${AC_DIR}/warp_xr.json"'), 'a sing-box-only deploy must remove any stale Xray credential');
+// (A) watchdog reads state.json and skips probing while WARP is off.
+assert.ok(v212WarpSh.includes('is_warp_enabled() {'), 'the watchdog must define the state.json enabled check');
+assert.ok(v212WarpSh.includes("get('warp',{}).get('enabled', False)"), 'the watchdog must read warp.enabled from state.json');
+assert.ok(v212WarpSh.includes('if [ "$(is_warp_enabled)" != "1" ]; then FAIL_SB=0; FAIL_XR=0; continue; fi'), 'the watchdog must sleep without probing while WARP is off');
+assert.ok(v212WarpSh.includes('[ -f /etc/aethercore/warp_sb.json ] || [ -f /etc/aethercore/warp.json ]'), 'the watchdog must probe sing-box only when its own credential file exists');
+assert.ok(v212WarpSh.includes('[ -f /etc/aethercore/warp_xr.json ] || [ -f /etc/aethercore/warp.json ]'), 'the watchdog must probe Xray only when its own credential file exists');
+assert.ok(v212WarpSh.includes('$((NOW - LAST_SB)) -ge 600'), 'the watchdog cooldown stays 10 minutes (the plan proposed 300s; not adopted)');
+assert.ok(!v212WarpSh.includes('-ge 300'), 'no 300-second watchdog cooldown may appear');
+// WARP-off deploys must clean all three credential files.
+const v212NoWarp = AC.defaultState();
+v212NoWarp.serverIp = '203.0.113.10';
+v212NoWarp.selectedProtocols = ['xr-vless-reality'];
+v212NoWarp.protoConfig = { 'xr-vless-reality': { port: 443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'a1b2c3d4e5f6' } };
+v212NoWarp.features.warp.enabled = false;
+v212NoWarp.features.cert.type = 'selfsign';
+AC.state = v212NoWarp;
+const v212NoWarpSh = AC.generators.bash.generate(AC.state);
+assert.ok(v212NoWarpSh.includes('"${AC_DIR}/warp_sb.json" "${AC_DIR}/warp_xr.json"'), 'a WARP-off deploy must remove the split credential files too');
+lintBashScript(v212WarpSh, 'v212-warp-split');
+lintBashScript(v212SbOnlySh, 'v212-warp-sb-only');
+// (A/B) server side: off disables, on re-enables, restarts stagger,
+// readiness heals (restart -> re-register -> warn, never fail).
+assert.ok(v209CfgSrc.includes('def _refresh_core_warp_credential(cred_path: str)'), 'the server must define the per-core credential re-registration fallback');
+assert.ok(v209CfgSrc.includes('def _inject_warp_cred(cfg: dict, is_xray: bool, cred: dict):'), 'the server must define the per-core credential injector');
+assert.ok(v209CfgSrc.includes('has_any_warp = any('), 'the hot switch must accept any of warp.json / warp_sb.json / warp_xr.json');
+assert.ok(v209CfgSrc.includes('systemctl", "disable", "--now", "ac-warp-watchdog'), 'warp off must disable (not just stop) the watchdog');
+assert.ok(v209CfgSrc.includes('systemctl", "enable", "--now", "ac-warp-watchdog'), 'switching WARP back on must re-enable the watchdog');
+assert.ok(v209CfgSrc.includes('time.sleep(2)  # stagger restarts'), 'core restarts in a hot switch must be staggered by 2 seconds');
+assert.ok(v209CfgSrc.includes('首轮未通，正在重启'), 'a failed first probe round must restart the core and retry');
+assert.ok(v209CfgSrc.includes('申请独立新凭据兜底'), 'a still-failing core must get a freshly registered independent credential');
+assert.ok(v209CfgSrc.includes('独立新凭据切换并探测恢复成功'), 'a successful credential fallback must be reported');
+assert.ok(v209CfgSrc.includes('[WARN] WARP 探针 {port} 暂未就绪，Watchdog 将继续后台守护恢复'), 'the hot switch must only warn (never fail) when all self-heal rounds fail');
+assert.ok(!v209CfgSrc.includes('"stop", "ac-warp-watchdog"'), 'no bare stop of the watchdog may remain in the hot-switch path');
+// (A) CLI status reads state.json and probes both ports.
+const v212CliSrc = fs.readFileSync(path.join(ROOT, 'server/aether-cli.sh'), 'utf8');
+assert.ok(v212CliSrc.includes("get('warp',{})"), 'aether status must read the WARP switch from state.json');
+assert.ok(v212CliSrc.includes('已关闭 (off)'), 'aether status must say the WARP exit is off when warp is disabled');
+assert.ok(v212CliSrc.includes('WARP (Sing-box)'), 'aether status must show the sing-box WARP probe separately');
+assert.ok(v212CliSrc.includes('WARP (Xray)'), 'aether status must show the Xray WARP probe separately');
+assert.ok(!v212CliSrc.includes('已配置 (127.0.0.1:${probe_port} 探针待检)'), 'the old single-port "configured, probe pending" misreport must be gone');
+// (C) ACME archive: issued certs are archived, restored before reuse.
+const v212CertState = AC.defaultState();
+v212CertState.serverIp = '203.0.113.10';
+v212CertState.domain = 'node.example.com';
+v212CertState.selectedProtocols = ['xr-vless-reality'];
+v212CertState.protoConfig = { 'xr-vless-reality': { port: 443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'a1b2c3d4e5f6' } };
+v212CertState.features.cert.type = 'acme';
+v212CertState.features.cert.provider = 'http';
+AC.state = v212CertState;
+const v212CertSh = AC.features.cert.generate(AC.state);
+assert.ok(v212CertSh.includes('mkdir -p "${AC_DIR}/certs/acme/${acme_domain}"'), 'an issued ACME cert must be archived per domain');
+assert.ok(v212CertSh.includes('cp -f "${AC_DIR}/certs/cert.pem" "${AC_DIR}/certs/fullchain.pem" "${AC_DIR}/certs/key.pem" "${AC_DIR}/certs/acme/${acme_domain}/"'), 'the archive must hold cert, fullchain and key');
+assert.ok(v212CertSh.indexOf('certs/acme/${acme_domain}/fullchain.pem') < v212CertSh.indexOf('Reusing existing valid certificate'), 'the archive restore must run before the certificate reuse check');
+assert.ok(v212CertSh.includes('stored_domain="$acme_domain"'), 'a restored archive cert must count as the stored domain for the reuse check');
+// The cert fragment is not a full deploy script (no shebang/umask), so
+// it cannot go through lintBashScript; run bash -n on it directly.
+if (BASH) {
+  const v212CertCheck = spawnSync(BASH.cmd, BASH.args, { input: v212CertSh, encoding: 'utf8' });
+  assert.equal(v212CertCheck.status, 0, `v212-cert-archive: bash -n failed: ${v212CertCheck.stderr}`);
+} else {
+  console.warn('[WARN] no bash found (set AETHER_BASH); skipping bash -n syntax check for v212-cert-archive');
+}
+// Bookkeeping: stamp and changelog.
+assert.ok(v209Index.includes('?v=1.5.32'), 'wizard cache stamp must be ?v=1.5.32');
+assert.ok(!v209Index.includes('?v=1.5.26'), 'no stale ?v=1.5.26 reference may remain');
+assert.ok(v203Unreleased.includes('WARP 双核凭据隔离，热切换不再同钥抢握手 (v20.12)'), 'Unreleased section must record the v20.12 split-credential item');
+assert.ok(v203Unreleased.includes('热切换失败自愈：重启不行就重签独立凭据 (v20.12)'), 'Unreleased section must record the v20.12 self-heal item');
+assert.ok(v203Unreleased.includes('aether warp off 彻底关看门狗，status 双口探针 (v20.12)'), 'Unreleased section must record the v20.12 watchdog/status item');
+assert.ok(v203Unreleased.includes('ACME 证书归档，切自签不再烧 Let\'s Encrypt 名额 (v20.12)'), 'Unreleased section must record the v20.12 ACME archive item');
 console.log('AETHERCORE ALL TESTS PASSED (vx+ax upgrades, zero-emoji UI, 18 protocols, 11 WARP apps, ML-KEM-768, sslip.io, SPDX)');

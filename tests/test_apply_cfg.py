@@ -362,5 +362,113 @@ class WarpAppRulesSyncTests(unittest.TestCase):
         self.assertEqual(len(apply_cfg.APP_RULES["tiktok"][0]), 5)
 
 
+class WarpSplitCredentialTests(unittest.TestCase):
+    """v20.12: split WARP credentials + hot-switch self-heal.
+
+    Both cores shared one warp.json (one WireGuard private key), so a
+    hot-switch had both cores handshake the same Cloudflare PoP with the
+    same public key in the same second; sing-box 40000 stayed dead ~18
+    min while Xray 40001 was fine. The readiness check only warned.
+    Now each core has its own credential file, restarts are staggered,
+    and a still-failing core gets a freshly registered credential.
+    """
+
+    CRED = {"priv": "PRIV1", "addr4": "172.16.0.2", "addr6": "2606:4700:110::2", "reserved": [1, 2, 3]}
+
+    def test_inject_xray_warp_outbound(self):
+        cfg = {"outbounds": [
+            {"tag": "warp", "protocol": "wireguard",
+             "settings": {"secretKey": "OLD", "address": ["10.0.0.1/32"], "reserved": [0, 0, 0]}},
+            {"tag": "direct", "protocol": "freedom"},
+        ]}
+        apply_cfg._inject_warp_cred(cfg, True, self.CRED)
+        warp = cfg["outbounds"][0]
+        self.assertEqual(warp["settings"]["secretKey"], "PRIV1")
+        self.assertEqual(warp["settings"]["address"], ["172.16.0.2/32", "2606:4700:110::2/128"])
+        self.assertEqual(warp["settings"]["reserved"], [1, 2, 3])
+        self.assertEqual(cfg["outbounds"][1]["tag"], "direct")
+
+    def test_inject_singbox_endpoints(self):
+        cfg = {"endpoints": [
+            {"type": "wireguard", "tag": "warp-out", "private_key": "OLD",
+             "address": ["10.0.0.1/32"],
+             "peers": [{"address": "162.159.195.1", "port": 2408, "reserved": [0, 0, 0]}]},
+        ], "outbounds": [{"type": "direct", "tag": "direct"}]}
+        apply_cfg._inject_warp_cred(cfg, False, self.CRED)
+        ep = cfg["endpoints"][0]
+        self.assertEqual(ep["private_key"], "PRIV1")
+        self.assertEqual(ep["address"], ["172.16.0.2/32", "2606:4700:110::2/128"])
+        self.assertEqual(ep["peers"][0]["reserved"], [1, 2, 3])
+
+    def test_inject_singbox_legacy_outbound(self):
+        cfg = {"outbounds": [
+            {"type": "wireguard", "tag": "warp-out", "private_key": "OLD",
+             "local_address": ["10.0.0.1/32"], "reserved": [0, 0, 0]},
+        ]}
+        apply_cfg._inject_warp_cred(cfg, False, self.CRED)
+        ob = cfg["outbounds"][0]
+        self.assertEqual(ob["private_key"], "PRIV1")
+        self.assertEqual(ob["local_address"], ["172.16.0.2/32", "2606:4700:110::2/128"])
+        self.assertEqual(ob["reserved"], [1, 2, 3])
+
+    def test_probe_default_timeout_is_25s_rounds(self):
+        sig = inspect.signature(apply_cfg._probe_warp_ready)
+        self.assertEqual(sig.parameters["timeout"].default, 25)
+
+    def test_refresh_returns_none_without_singbox_binary(self):
+        with mock.patch("apply_cfg.os.path.exists", return_value=False):
+            self.assertIsNone(apply_cfg._refresh_core_warp_credential("/tmp/x/warp_sb.json"))
+
+    def test_refresh_registers_and_writes_0600_credential(self):
+        reg = json.dumps({"config": {
+            "interface": {"addresses": {"v4": "172.16.5.6/32", "v6": "2606:4700:110::9/128"}},
+            "client_id": base64.b64encode(bytes([7, 8, 9, 10])).decode(),
+        }})
+        with tempfile.TemporaryDirectory() as tmp:
+            cred_path = os.path.join(tmp, "warp_sb.json")
+            real_exists = os.path.exists
+            with mock.patch("apply_cfg.os.path.exists", side_effect=lambda p: True if p == "/usr/local/bin/sing-box" else real_exists(p)), \
+                    mock.patch("apply_cfg.subprocess.check_output", return_value="PrivateKey: NEWPRIV\nPublicKey: NEWPUB\n"), \
+                    mock.patch("apply_cfg.subprocess.run") as run:
+                run.return_value = mock.Mock(returncode=0, stdout=reg.encode())
+                cred = apply_cfg._refresh_core_warp_credential(cred_path)
+            self.assertEqual(cred["priv"], "NEWPRIV")
+            self.assertEqual(cred["addr4"], "172.16.5.6")
+            self.assertEqual(cred["addr6"], "2606:4700:110::9")
+            self.assertEqual(cred["reserved"], [7, 8, 9])
+            self.assertEqual(os.stat(cred_path).st_mode & 0o777, 0o600)
+            with open(cred_path, encoding="utf-8") as stream:
+                self.assertEqual(json.load(stream), cred)
+            # The registration must carry the fresh public key, not a reused one.
+            sent = run.call_args[0][0]
+            self.assertIn("NEWPUB", sent[sent.index("--data") + 1])
+
+    def test_refresh_returns_none_when_api_fails(self):
+        with mock.patch("apply_cfg.os.path.exists", return_value=True), \
+                mock.patch("apply_cfg.subprocess.check_output", return_value="PrivateKey: P\nPublicKey: Q\n"), \
+                mock.patch("apply_cfg.subprocess.run") as run:
+            run.return_value = mock.Mock(returncode=22, stdout=b"")
+            self.assertIsNone(apply_cfg._refresh_core_warp_credential("/tmp/x/warp_sb.json"))
+
+    def test_switch_warp_mode_off_disables_and_on_reenables(self):
+        src = inspect.getsource(apply_cfg.switch_warp_mode)
+        self.assertIn('"disable", "--now", "ac-warp-watchdog"', src)
+        self.assertIn('"enable", "--now", "ac-warp-watchdog"', src)
+        self.assertNotIn('"stop", "ac-warp-watchdog"', src)
+
+    def test_switch_warp_mode_accepts_any_credential_file(self):
+        src = inspect.getsource(apply_cfg.switch_warp_mode)
+        self.assertIn('("warp.json", "warp_sb.json", "warp_xr.json")', src)
+        self.assertIn("warp*.json", src)
+
+    def test_switch_warp_mode_staggers_restarts_and_self_heals(self):
+        src = inspect.getsource(apply_cfg.switch_warp_mode)
+        self.assertIn("time.sleep(2)", src)
+        self.assertIn("_refresh_core_warp_credential(cred_path)", src)
+        self.assertIn("_inject_warp_cred(candidates[cfg_path], is_xray, new_cred)", src)
+        self.assertIn("timeout=25", src)
+        self.assertIn("Watchdog 将继续后台守护恢复", src)
+
+
 if __name__ == "__main__":
     unittest.main()

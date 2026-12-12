@@ -301,8 +301,9 @@
           'except Exception: pass',
           'raw = raw.replace("__CERT_DOMAIN__", cert_dom)',
           'cfg = json.loads(raw)',
-          'if os.path.exists("/etc/aethercore/warp.json"):',
-          '    w = json.load(open("/etc/aethercore/warp.json"))',
+          'warp_file = "/etc/aethercore/warp_xr.json" if os.path.exists("/etc/aethercore/warp_xr.json") else "/etc/aethercore/warp.json"',
+          'if os.path.exists(warp_file):',
+          '    w = json.load(open(warp_file))',
           '    for ob in cfg.get("outbounds", []):',
           '        if ob.get("tag") == "warp":',
           '            ob["settings"]["secretKey"] = w["priv"]',
@@ -344,8 +345,9 @@
           'ver_out = subprocess.check_output(["/usr/local/bin/sing-box", "version"], text=True)',
           'm = re.search(r"(\\d+)\\.(\\d+)", ver_out)',
           'is_v11 = bool(m and (int(m.group(1)) > 1 or (int(m.group(1)) == 1 and int(m.group(2)) >= 11)))',
-          'if os.path.exists("/etc/aethercore/warp.json"):',
-          '    w = json.load(open("/etc/aethercore/warp.json"))',
+          'warp_file = "/etc/aethercore/warp_sb.json" if os.path.exists("/etc/aethercore/warp_sb.json") else "/etc/aethercore/warp.json"',
+          'if os.path.exists(warp_file):',
+          '    w = json.load(open(warp_file))',
           '    for ep in cfg.get("endpoints", []):',
           '        if ep.get("tag") == "warp-out":',
           '            ep["private_key"] = w["priv"]',
@@ -409,7 +411,7 @@
         if (sbCfg) warpWait.push('wait_warp_ready 40000 ac-singbox');
         lines = lines.concat(warpWait);
       }
-      lines.push('', 'chmod -R go-rwx "${AC_DIR}" /var/log/aethercore 2>/dev/null || true', 'chmod 600 "${AC_DIR}/state.json" "${AC_DIR}/raw_cfg.json" "${AC_DIR}/warp.json" "${AC_DIR}/deploy.sh" 2>/dev/null || true', 'log_step "AetherCore 部署完成"', 'cat "${AC_DIR}/nodes.txt"', 'echo ""', 'aether sub 2>/dev/null || true', 'rm -f "${AC_DIR}/deploy.sh"');
+      lines.push('', 'chmod -R go-rwx "${AC_DIR}" /var/log/aethercore 2>/dev/null || true', 'chmod 600 "${AC_DIR}/state.json" "${AC_DIR}/raw_cfg.json" "${AC_DIR}/warp.json" "${AC_DIR}/warp_sb.json" "${AC_DIR}/warp_xr.json" "${AC_DIR}/deploy.sh" 2>/dev/null || true', 'log_step "AetherCore 部署完成"', 'cat "${AC_DIR}/nodes.txt"', 'echo ""', 'aether sub 2>/dev/null || true', 'rm -f "${AC_DIR}/deploy.sh"');
       return lines.join('\n');
     }
   };

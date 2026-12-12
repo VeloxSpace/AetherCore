@@ -31,6 +31,13 @@
           lines.push('  echo "$acme_domain" > "${AC_DIR}/cert_domain"');
         }
         lines.push('  local acme_email=' + AC.shellQuote(cert.email || 'ac@aethercore.dev') + ';')
+        lines.push('  if [ ! -f "${AC_DIR}/certs/fullchain.pem" ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/cert.pem" ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/fullchain.pem" ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/key.pem" ]; then');
+        lines.push('    cp -f "${AC_DIR}/certs/acme/${acme_domain}/cert.pem" "${AC_DIR}/certs/cert.pem"');
+        lines.push('    cp -f "${AC_DIR}/certs/acme/${acme_domain}/fullchain.pem" "${AC_DIR}/certs/fullchain.pem"');
+        lines.push('    cp -f "${AC_DIR}/certs/acme/${acme_domain}/key.pem" "${AC_DIR}/certs/key.pem"');
+        lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');
+        lines.push('    stored_domain="$acme_domain"');
+        lines.push('  fi');
         lines.push('  if [ -f "${AC_DIR}/certs/fullchain.pem" ] && [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && [ "$stored_domain" = "$acme_domain" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkhost "$acme_domain" 2>/dev/null | grep -q "does match certificate" && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
         lines.push('    log_info "Reusing existing valid certificate for $acme_domain (ACME skipped)"');
         lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');
@@ -64,6 +71,8 @@
         lines.push('    --fullchain-file "${AC_DIR}/certs/cert.pem" \\');
         lines.push('    --reloadcmd "systemctl restart ac-xray ac-singbox ac-sub 2>/dev/null || true")');
         lines.push('  cp -f "${AC_DIR}/certs/cert.pem" "${AC_DIR}/certs/fullchain.pem"');
+        lines.push('  mkdir -p "${AC_DIR}/certs/acme/${acme_domain}"');
+        lines.push('  cp -f "${AC_DIR}/certs/cert.pem" "${AC_DIR}/certs/fullchain.pem" "${AC_DIR}/certs/key.pem" "${AC_DIR}/certs/acme/${acme_domain}/"');
       } else if (cert.type === 'manual' && cert.certPath && cert.keyPath) {
         lines.push('  [ -f ' + AC.shellQuote(cert.certPath) + ' ] && [ -f ' + AC.shellQuote(cert.keyPath) + ' ] || log_error "手动证书路径不存在"');
         lines.push('  install -m 644 ' + AC.shellQuote(cert.certPath) + ' "${AC_DIR}/certs/cert.pem" && install -m 600 ' + AC.shellQuote(cert.keyPath) + ' "${AC_DIR}/certs/key.pem"');

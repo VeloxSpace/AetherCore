@@ -236,20 +236,78 @@ def _atomic_json_temp(path: str, data: dict) -> str:
     return tmp
 
 
-def _probe_warp_ready(port: int, timeout: int = 60) -> bool:
+def _probe_warp_ready(port: int, timeout: int = 25) -> bool:
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
             proc = subprocess.run(
                 ["curl", "-4", "-s", "--max-time", "5", "-x", f"socks5h://127.0.0.1:{port}",
                  "https://www.cloudflare.com/cdn-cgi/trace"],
-                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10, check=False)
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=8, check=False)
             if b"warp=on" in proc.stdout:
                 return True
         except Exception:
             pass
-        time.sleep(5)
+        time.sleep(3)
     return False
+
+
+def _refresh_core_warp_credential(cred_path: str) -> dict | None:
+    """Register a fresh WireGuard WARP credential from the Cloudflare API as a self-heal fallback."""
+    if not os.path.exists("/usr/local/bin/sing-box"):
+        return None
+    try:
+        kp = subprocess.check_output(["/usr/local/bin/sing-box", "generate", "wg-keypair"], text=True, timeout=10)
+        priv_m = re.search(r"(?:PrivateKey|private_key):\s*(\S+)", kp)
+        pub_m = re.search(r"(?:PublicKey|public_key):\s*(\S+)", kp)
+        if not (priv_m and pub_m):
+            return None
+        priv, pub = priv_m.group(1), pub_m.group(1)
+        import secrets
+        from datetime import datetime, timezone
+        tos = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        payload = json.dumps({
+            "key": pub, "install_id": "", "fcm_token": "", "tos": tos,
+            "model": "PC", "serial_number": secrets.token_hex(8), "locale": "en_US"
+        })
+        proc = subprocess.run(
+            ["curl", "-fsS", "--max-time", "15", "-X", "POST", "https://api.cloudflareclient.com/v0a2158/reg",
+             "-H", "Content-Type: application/json", "-H", "User-Agent: okhttp/3.12.1",
+             "-H", "CF-Client-Version: a-6.11-2223", "--data", payload],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20, check=False)
+        if proc.returncode != 0 or not proc.stdout:
+            return None
+        cfg = json.loads(proc.stdout.decode("utf-8"))["config"]
+        cred = {
+            "priv": priv,
+            "addr4": cfg["interface"]["addresses"]["v4"].split("/")[0],
+            "addr6": (cfg["interface"]["addresses"].get("v6") or "2606:4700:110::2").split("/")[0],
+            "reserved": list(base64.b64decode(cfg["client_id"]))[:3],
+        }
+        _atomic_bytes(cred_path, json.dumps(cred, indent=2).encode("utf-8"), 0o600)
+        return cred
+    except Exception:
+        return None
+
+
+def _inject_warp_cred(cfg: dict, is_xray: bool, cred: dict):
+    if is_xray:
+        for ob in cfg.get("outbounds", []):
+            if ob.get("tag") == "warp":
+                ob["settings"]["secretKey"] = cred["priv"]
+                ob["settings"]["address"] = [cred["addr4"] + "/32", cred["addr6"] + "/128"]
+                ob["settings"]["reserved"] = cred["reserved"]
+    else:
+        for ep in cfg.get("endpoints", []):
+            if ep.get("tag") == "warp-out":
+                ep["private_key"] = cred["priv"]
+                ep["address"] = [cred["addr4"] + "/32", cred["addr6"] + "/128"]
+                ep["peers"][0]["reserved"] = cred["reserved"]
+        for ob in cfg.get("outbounds", []):
+            if ob.get("tag") == "warp-out" and ob.get("type") == "wireguard":
+                ob["private_key"] = cred["priv"]
+                ob["local_address"] = [cred["addr4"] + "/32", cred["addr6"] + "/128"]
+                ob["reserved"] = cred["reserved"]
 
 
 def switch_warp_mode(mode: str):
@@ -264,8 +322,9 @@ def switch_warp_mode(mode: str):
     with open(state_path, encoding="utf-8") as stream:
         state = json.load(stream)
     warp = state.setdefault("warp", {})
-    if mode != "off" and not os.path.isfile(os.path.join(base, "warp.json")):
-        raise SystemExit("未检测到 /etc/aethercore/warp.json，请先在安装时启用原生 WARP")
+    has_any_warp = any(os.path.isfile(os.path.join(base, fn)) for fn in ("warp.json", "warp_sb.json", "warp_xr.json"))
+    if mode != "off" and not has_any_warp:
+        raise SystemExit("未检测到 /etc/aethercore/warp*.json，请先在安装时启用原生 WARP")
 
     next_state = json.loads(json.dumps(state))
     next_warp = next_state.setdefault("warp", {})
@@ -334,6 +393,23 @@ def switch_warp_mode(mode: str):
         if os.path.exists("/usr/local/bin/sing-box"):
             active_services.append(("ac-singbox", ["/usr/local/bin/sing-box", "check"]))
 
+    # Hot-switch a split-credential deployment: inject each core's own
+    # credential into its candidate config so the split takes effect
+    # immediately (not only on the next deploy). A missing or unreadable
+    # split file leaves the config's existing credential alone.
+    if mode != "off":
+        for cfg_path, is_xray, cred_file in (
+            (xr_path, True, os.path.join(base, "warp_xr.json")),
+            (sb_path, False, os.path.join(base, "warp_sb.json")),
+        ):
+            if cfg_path not in candidates or not os.path.isfile(cred_file):
+                continue
+            try:
+                with open(cred_file, encoding="utf-8") as stream:
+                    _inject_warp_cred(candidates[cfg_path], is_xray, json.load(stream))
+            except Exception:
+                print(f"[WARN] {cred_file} 读取失败，沿用配置中已有 WARP 凭据", file=sys.stderr)
+
     # Validate every candidate before touching live configuration.
     temp_paths = {}
     try:
@@ -362,17 +438,21 @@ def switch_warp_mode(mode: str):
         for path, cfg in candidates.items():
             _atomic_bytes(path, json.dumps(cfg, indent=2, ensure_ascii=False).encode("utf-8"))
         _atomic_bytes(state_path, json.dumps(next_state, indent=2, ensure_ascii=False).encode("utf-8"))
-        for service, _ in active_services:
+        for idx, (service, _) in enumerate(active_services):
             active = subprocess.run(["systemctl", "is-active", "--quiet", service], check=False).returncode == 0
             if active:
+                if idx > 0:
+                    time.sleep(2)  # stagger restarts so both cores never handshake the same second
                 subprocess.run(["systemctl", "restart", service], check=True, timeout=45)
                 subprocess.run(["systemctl", "is-active", "--quiet", service], check=True, timeout=10)
         if mode == "off":
-            subprocess.run(["systemctl", "stop", "ac-warp-watchdog"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            # disable --now: a reboot must not revive the watchdog to
+            # restart cores whose WARP was deliberately switched off.
+            subprocess.run(["systemctl", "disable", "--now", "ac-warp-watchdog"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         else:
-            unit_exists = subprocess.run(["systemctl", "list-unit-files", "ac-warp-watchdog.service"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False).returncode == 0
-            if unit_exists and "ac-warp-watchdog.service" in (subprocess.run(["systemctl", "list-unit-files", "ac-warp-watchdog.service"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False).stdout):
-                subprocess.run(["systemctl", "restart", "ac-warp-watchdog"], check=True, timeout=20)
+            unit_check = subprocess.run(["systemctl", "list-unit-files", "ac-warp-watchdog.service"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False)
+            if "ac-warp-watchdog.service" in (unit_check.stdout or ""):
+                subprocess.run(["systemctl", "enable", "--now", "ac-warp-watchdog"], check=True, timeout=20)
                 subprocess.run(["systemctl", "is-active", "--quiet", "ac-warp-watchdog"], check=True, timeout=10)
     except Exception as exc:
         for path, payload in backups.items():
@@ -385,10 +465,32 @@ def switch_warp_mode(mode: str):
         raise SystemExit(f"[ERR] WARP 热切换失败，已尝试回滚原配置: {exc}")
 
     if mode != "off":
-        for port, service in ((40000, "ac-singbox"), (40001, "ac-xray")):
+        targets = (
+            (40000, "ac-singbox", sb_path, False, os.path.join(base, "warp_sb.json")),
+            (40001, "ac-xray", xr_path, True, os.path.join(base, "warp_xr.json")),
+        )
+        for port, service, cfg_path, is_xray, cred_path in targets:
             active = subprocess.run(["systemctl", "is-active", "--quiet", service], check=False).returncode == 0
-            if active and not _probe_warp_ready(port):
-                print(f"[WARN] WARP 探针 {port} 60 秒未通，看门狗将继续尝试恢复", file=sys.stderr)
+            if not active:
+                continue
+            if _probe_warp_ready(port, timeout=25):
+                continue
+            print(f"[WARN] WARP 探针 {port} 首轮未通，正在重启 {service} 重试...", file=sys.stderr)
+            subprocess.run(["systemctl", "restart", service], check=False, timeout=45)
+            time.sleep(3)
+            if _probe_warp_ready(port, timeout=25):
+                continue
+            print(f"[WARN] WARP 探针 {port} 仍未就绪，尝试为 {service} 申请独立新凭据兜底...", file=sys.stderr)
+            new_cred = _refresh_core_warp_credential(cred_path)
+            if new_cred and cfg_path in candidates:
+                _inject_warp_cred(candidates[cfg_path], is_xray, new_cred)
+                _atomic_bytes(cfg_path, json.dumps(candidates[cfg_path], indent=2, ensure_ascii=False).encode("utf-8"))
+                subprocess.run(["systemctl", "restart", service], check=False, timeout=45)
+                time.sleep(3)
+                if _probe_warp_ready(port, timeout=25):
+                    print(f"[OK] {service} 独立新凭据切换并探测恢复成功", file=sys.stderr)
+                    continue
+            print(f"[WARN] WARP 探针 {port} 暂未就绪，Watchdog 将继续后台守护恢复", file=sys.stderr)
 
     print(f"[OK] 原生 WARP 分流已热切换为: {mode}")
 
