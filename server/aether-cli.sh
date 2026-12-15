@@ -37,11 +37,14 @@ show_status() {
     echo "  原生 WARP 出口    : 已关闭 (off)"
   elif [ "$warp_state" != "none" ] && { [ -f "${AC_DIR}/warp.json" ] || [ -f "${AC_DIR}/warp_sb.json" ] || [ -f "${AC_DIR}/warp_xr.json" ]; }; then
     echo "  原生 WARP 模式    : ${warp_state}"
-    if systemctl is-active --quiet ac-singbox 2>/dev/null; then
+    # Probe only cores that actually have their own credential (legacy
+    # single warp.json counts for either core). An absent core must not
+    # show a misleading 待检 line (Xray-only / sing-box-only deploys).
+    if systemctl is-active --quiet ac-singbox 2>/dev/null && { [ -f "${AC_DIR}/warp_sb.json" ] || { [ -f "${AC_DIR}/warp.json" ] && [ ! -f "${AC_DIR}/warp_xr.json" ]; }; }; then
       local wip_sb; wip_sb=$(timeout 4 curl -4 -s --max-time 3 -x "socks5h://127.0.0.1:40000" https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null | awk -F= '/^ip=/{print $2}' || true)
       echo "  WARP (Sing-box)   : ${wip_sb:-待检 (127.0.0.1:40000)}"
     fi
-    if systemctl is-active --quiet ac-xray 2>/dev/null; then
+    if systemctl is-active --quiet ac-xray 2>/dev/null && { [ -f "${AC_DIR}/warp_xr.json" ] || { [ -f "${AC_DIR}/warp.json" ] && [ ! -f "${AC_DIR}/warp_sb.json" ]; }; }; then
       local wip_xr; wip_xr=$(timeout 4 curl -4 -s --max-time 3 -x "socks5h://127.0.0.1:40001" https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null | awk -F= '/^ip=/{print $2}' || true)
       echo "  WARP (Xray)       : ${wip_xr:-待检 (127.0.0.1:40001)}"
     fi

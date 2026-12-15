@@ -100,8 +100,8 @@ function s19a() {
   // calibre was inconsistent. Entering Step 4 now never blocks.
   const v13Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v13Index.includes('?v=1.5.6'), 'No asset may still reference the stale ?v=1.5.6 cache-buster');
-  assert.ok(v13Index.includes('js/wizard.js?v=1.5.39'), 'wizard.js must be referenced with the bumped ?v=1.5.39 cache-buster');
-  assert.ok(v13Index.includes('js/validator.js?v=1.5.39'), 'validator.js must be referenced with the bumped ?v=1.5.39 cache-buster');
+  assert.ok(v13Index.includes('js/wizard.js?v=1.5.40'), 'wizard.js must be referenced with the bumped ?v=1.5.40 cache-buster');
+  assert.ok(v13Index.includes('js/validator.js?v=1.5.40'), 'validator.js must be referenced with the bumped ?v=1.5.40 cache-buster');
   shared.v13Index = v13Index;
 }
 
@@ -114,12 +114,12 @@ function s19c() {
 function s21e() {
   const { v14Index } = shared;
   assert.ok(!v14Index.includes('?v=1.5.8'), 'No asset may still reference the stale ?v=1.5.8 cache-buster');
-  assert.ok(v14Index.includes('js/wizard.js?v=1.5.39'), 'wizard.js must be referenced with the bumped ?v=1.5.39 cache-buster');
-  assert.ok(v14Index.includes('js/validator.js?v=1.5.39'), 'validator.js must be referenced with the bumped ?v=1.5.39 cache-buster');
-  assert.ok(v14Index.includes('js/theme.js?v=1.5.39'), 'theme.js must be referenced with the bumped ?v=1.5.39 cache-buster');
-  assert.ok(v14Index.includes('js/rail.js?v=1.5.39'), 'rail.js must be referenced with the bumped ?v=1.5.39 cache-buster');
-  assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.39'), 'cmdline.js must be referenced with the bumped ?v=1.5.39 cache-buster');
-  assert.ok(v14Index.includes('js/ui.js?v=1.5.39'), 'ui.js must be referenced with the bumped ?v=1.5.39 cache-buster');
+  assert.ok(v14Index.includes('js/wizard.js?v=1.5.40'), 'wizard.js must be referenced with the bumped ?v=1.5.40 cache-buster');
+  assert.ok(v14Index.includes('js/validator.js?v=1.5.40'), 'validator.js must be referenced with the bumped ?v=1.5.40 cache-buster');
+  assert.ok(v14Index.includes('js/theme.js?v=1.5.40'), 'theme.js must be referenced with the bumped ?v=1.5.40 cache-buster');
+  assert.ok(v14Index.includes('js/rail.js?v=1.5.40'), 'rail.js must be referenced with the bumped ?v=1.5.40 cache-buster');
+  assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.40'), 'cmdline.js must be referenced with the bumped ?v=1.5.40 cache-buster');
+  assert.ok(v14Index.includes('js/ui.js?v=1.5.40'), 'ui.js must be referenced with the bumped ?v=1.5.40 cache-buster');
   const v14Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
   assert.ok(v14Changelog.slice(v14Changelog.indexOf('## [Unreleased]'), v14Changelog.indexOf('## [1.4.4]')).includes('Step-1 Validation Blocks Next (v14)'), 'Unreleased section must record the v14 Step-1 fix');
 
@@ -129,8 +129,8 @@ function s25c() {
   // (d) Cache-buster moves with the script change; changelog records it.
   const v18Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v18Index.includes('?v=1.5.11'), 'No asset may still reference the stale ?v=1.5.11 cache-buster');
-  assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.39'), 'cmdline.js must be referenced with the bumped ?v=1.5.39 cache-buster');
-  assert.ok(v18Index.includes('js/ui.js?v=1.5.39'), 'ui.js must be referenced with the bumped ?v=1.5.39 cache-buster');
+  assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.40'), 'cmdline.js must be referenced with the bumped ?v=1.5.40 cache-buster');
+  assert.ok(v18Index.includes('js/ui.js?v=1.5.40'), 'ui.js must be referenced with the bumped ?v=1.5.40 cache-buster');
   const v18Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
   assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('反向导入不再清空已填内容 (v18)'), 'Unreleased section must record the v18 import fix');
   assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('第 4 步只读生效行补齐四项、SNI 不再显示占位符 (v18)'), 'Unreleased section must record the v18 Step-4 fix');
@@ -140,9 +140,9 @@ function s25c() {
 function s25f() {
   const v19Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v19Index.includes('?v=1.5.12'), 'No asset may still reference the stale ?v=1.5.12 cache-buster');
-  assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.39'), 'bash.js must be referenced with the bumped ?v=1.5.39 cache-buster');
-  assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.39'), 'cdn.js must be referenced with the bumped ?v=1.5.39 cache-buster');
-  assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.39'), 'edge.js must be referenced with the bumped ?v=1.5.39 cache-buster');
+  assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.40'), 'bash.js must be referenced with the bumped ?v=1.5.40 cache-buster');
+  assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.40'), 'cdn.js must be referenced with the bumped ?v=1.5.40 cache-buster');
+  assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.40'), 'edge.js must be referenced with the bumped ?v=1.5.40 cache-buster');
   const v19Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
   assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('Reality 密钥自检+持久化 (v19)'), 'Unreleased section must record the v19 Reality fix');
   assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('VMess allowInsecure 改布尔值 (v19)'), 'Unreleased section must record the v19 VMess fix');
@@ -170,7 +170,7 @@ function s48k() {
   assert.ok(v207VerifySrc.includes('AETHER_BASH'), 'the test suite must honour an AETHER_BASH override');
   assert.ok(v207VerifySrc.includes('resolveBash'), 'the test suite must resolve bash (Git Bash / WSL) instead of assuming plain bash');
   const v207Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-  assert.ok(v207Index.includes('?v=1.5.39'), 'wizard cache stamp must be ?v=1.5.39');
+  assert.ok(v207Index.includes('?v=1.5.40'), 'wizard cache stamp must be ?v=1.5.40');
   assert.ok(!v207Index.includes('?v=1.5.22'), 'no stale ?v=1.5.22 reference may remain');
   assert.ok(v203Unreleased.includes('aether update 回滚不再删自己的备份 (v20.7)'), 'Unreleased section must record the v20.7 rollback item');
   assert.ok(v203Unreleased.includes('服务端 APP_RULES 与前端 WARP 域名表对齐 (v20.7)'), 'Unreleased section must record the v20.7 APP_RULES item');
@@ -188,7 +188,7 @@ function s48k() {
 function s49e() {
   const { v203Unreleased } = shared;
   const v208Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-  assert.ok(v208Index.includes('?v=1.5.39'), 'wizard cache stamp must be ?v=1.5.39');
+  assert.ok(v208Index.includes('?v=1.5.40'), 'wizard cache stamp must be ?v=1.5.40');
   assert.ok(!v208Index.includes('?v=1.5.23'), 'no stale ?v=1.5.23 reference may remain');
   assert.ok(v203Unreleased.includes('VLESS Reality 流控下拉框去掉“无”，Vision 写死 (v20.8)'), 'Unreleased section must record the v20.8 flow item');
   assert.ok(v203Unreleased.includes('第 4 步卡片底部摘要改端口后立即更新 (v20.8)'), 'Unreleased section must record the v20.8 summary item');
@@ -200,7 +200,7 @@ function s49e() {
 function s50b() {
   const { v203Unreleased } = shared;
   const v209Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-  assert.ok(v209Index.includes('?v=1.5.39'), 'wizard cache stamp must be ?v=1.5.39');
+  assert.ok(v209Index.includes('?v=1.5.40'), 'wizard cache stamp must be ?v=1.5.40');
   assert.ok(!v209Index.includes('?v=1.5.24'), 'no stale ?v=1.5.24 reference may remain');
   assert.ok(v203Unreleased.includes('aether warp 热切换不再因校验临时文件缺 .json 后缀失败 (v20.9)'), 'Unreleased section must record the v20.9 warp-switch item');
   assert.ok(v203Unreleased.includes('部署完先验 WARP 出口再报完成 (v20.9)'), 'Unreleased section must record the v20.9 WARP-readiness item');
@@ -226,13 +226,13 @@ function s52e() {
   assert.ok(v203Unreleased.includes('第 5 步节点链接也不从词中断开 (v20.11-fix)'), 'Unreleased section must record the v20.11-fix node-uri item');
   assert.ok(v203Unreleased.includes('第 5 步节点链接只在 / & ? = 处断行 (v20.11-fix2)'), 'Unreleased section must record the v20.11-fix2 node-link wbr item');
   assert.ok(v203Unreleased.includes('第 5 步节点链接长段按 16 字符切块、只在 <wbr> 处断行 (v20.11-fix3)'), 'Unreleased section must record the v20.11-fix3 node-link chunk item');
-  assert.ok(v2011Index.includes('?v=1.5.39'), 'the cache stamp must be ?v=1.5.39 after the v20.11-fix3 change');
+  assert.ok(v2011Index.includes('?v=1.5.40'), 'the cache stamp must be ?v=1.5.40 after the v20.11-fix3 change');
 
 }
 
 function s55c() {
   const { v203Unreleased, v209Index } = shared;
-  assert.ok(v209Index.includes('?v=1.5.39'), 'wizard cache stamp must be ?v=1.5.39');
+  assert.ok(v209Index.includes('?v=1.5.40'), 'wizard cache stamp must be ?v=1.5.40');
   assert.ok(!v209Index.includes('?v=1.5.26'), 'no stale ?v=1.5.26 reference may remain');
   assert.ok(v203Unreleased.includes('WARP 双核凭据隔离，热切换不再同钥抢握手 (v20.12)'), 'Unreleased section must record the v20.12 split-credential item');
   assert.ok(v203Unreleased.includes('热切换失败自愈：重启不行就重签独立凭据 (v20.12)'), 'Unreleased section must record the v20.12 self-heal item');
@@ -275,7 +275,7 @@ function s61c() {
 function s62b() {
   const { v203Unreleased, v209Index } = shared;
   // Bookkeeping: stamp and changelog.
-  assert.ok(v209Index.includes('?v=1.5.39'), 'wizard cache stamp must be ?v=1.5.39');
+  assert.ok(v209Index.includes('?v=1.5.40'), 'wizard cache stamp must be ?v=1.5.40');
   assert.ok(!v209Index.includes('?v=1.5.36'), 'no stale ?v=1.5.36 reference may remain');
   assert.ok(v203Unreleased.includes('aether del 补清 Swap 与 BBR/TFO sysctl 残留 (v20.17)'), 'Unreleased section must record the v20.17 del-cleanup item');
   assert.ok(v203Unreleased.includes('三处小边角：Socks5 回环导出、AC_SUB 强校验、Mihomo 文案补齐 (v20.16)'), 'Unreleased section must record the v20.16 edge-fixes item');
@@ -294,11 +294,11 @@ function s64() {
   const guideMd = fs.readFileSync(path.join(ROOT, 'docs/GUIDE.md'), 'utf8');
   const guidePage = fs.readFileSync(path.join(ROOT, 'docs/index.html'), 'utf8');
   const headings = [...guideMd.matchAll(/^## (.+)$/gm)].map((m) => m[1].replace(/`/g, ''));
-  assert.equal(headings.length, 7, 'GUIDE.md must keep its 7 top-level sections');
+  assert.equal(headings.length, 8, 'GUIDE.md must keep its 8 top-level sections');
   for (const heading of headings) {
     assert.ok(guidePage.includes(heading), `docs/index.html is missing GUIDE.md section: ${heading}`);
   }
-  for (const phrase of ['自动过滤', 'Clash Meta / Mihomo', 'aethercore-hop']) {
+  for (const phrase of ['自动过滤', 'Clash Meta / Mihomo', 'aethercore-hop', '部署命令即配置存档', '来源闸门', 'Socks5 连不上']) {
     assert.ok(guidePage.includes(phrase), `docs/index.html is missing key phrase: ${phrase}`);
   }
   assert.ok(guidePage.includes('href="../web/index.html"'), 'docs page must link back to the console');

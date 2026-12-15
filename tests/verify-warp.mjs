@@ -272,4 +272,60 @@ function s55a() {
   assert.ok(!v212CliSrc.includes('已配置 (127.0.0.1:${probe_port} 探针待检)'), 'the old single-port "configured, probe pending" misreport must be gone');
 }
 
-export const blocks = [[5, 1, s05], [34, 1, s34], [48, 2, s48b], [48, 7, s48g], [50, 1, s50a], [51, 1, s51a], [55, 1, s55a]];
+function s65() {
+  // §65 (v20.21): Xray-only WARP corner. A fresh Xray-only deploy
+  // installs no sing-box binary, but direct Cloudflare API registration
+  // generated the WireGuard keypair via sing-box — first registration
+  // silently degraded to the wgcf download path and the apply_cfg.py
+  // re-register self-heal returned None. Key generation now falls back
+  // to stdlib python3 X25519 in both places; status probes only cores
+  // that hold their own credential. Generation assertions only — this
+  // is not real-machine proof.
+  const mkState = (protos, cfgs) => {
+    const st = AC.defaultState();
+    st.serverIp = '203.0.113.10';
+    st.selectedProtocols = protos;
+    st.protoConfig = cfgs;
+    st.features.warp.enabled = true;
+    st.features.warp.mode = 'selective';
+    st.features.warp.apps = ['openai'];
+    st.features.warp.watchdog = true;
+    st.features.cert.type = 'selfsign';
+    AC.state = st;
+    return AC.generators.bash.generate(st);
+  };
+  const xrCfg = { port: 443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'a1b2c3d4e5f6' };
+  const sbCfg = { port: 1443, uuid: AC.uuid(), dest: 'www.apple.com:443', sni: 'www.apple.com', shortId: 'a1b2c3d4e5f6' };
+  const xrOnlySh = mkState(['xr-vless-reality'], { 'xr-vless-reality': xrCfg });
+  assert.ok(xrOnlySh.includes("kp=$(python3 - << 'PYKP'"), 'deploy script must carry the python3 keypair fallback');
+  assert.ok(xrOnlySh.includes('121665'), 'fallback must implement RFC 7748 X25519 (a24=121665)');
+  assert.ok(xrOnlySh.includes('register_one_warp "${AC_DIR}/warp_xr.json" "Xray"'), 'Xray-only deploy must register the Xray credential');
+  assert.ok(xrOnlySh.includes('rm -f "${AC_DIR}/warp_sb.json"'), 'Xray-only deploy must remove any stale sing-box credential');
+  assert.ok(!xrOnlySh.includes('register_one_warp "${AC_DIR}/warp_sb.json"'), 'Xray-only deploy must not register a sing-box credential');
+  assert.ok(xrOnlySh.includes('wait_warp_ready 40001 ac-xray'), 'Xray-only deploy must wait on the Xray probe port');
+  assert.ok(!xrOnlySh.includes('wait_warp_ready 40000'), 'Xray-only deploy must not wait on the sing-box probe port');
+  lintBashScript(xrOnlySh, 'v2121-warp-xr-only');
+  const sbOnlySh = mkState(['sb-vless-reality'], { 'sb-vless-reality': sbCfg });
+  assert.ok(sbOnlySh.includes('register_one_warp "${AC_DIR}/warp_sb.json" "Sing-box"'), 'sing-box-only deploy still registers its own credential');
+  assert.ok(sbOnlySh.includes('wait_warp_ready 40000 ac-singbox'), 'sing-box-only deploy waits on the sing-box probe port');
+  assert.ok(!sbOnlySh.includes('wait_warp_ready 40001'), 'sing-box-only deploy must not wait on the Xray probe port');
+  lintBashScript(sbOnlySh, 'v2121-warp-sb-only');
+  const dualSh = mkState(['xr-vless-reality', 'sb-vless-reality'],
+    { 'xr-vless-reality': xrCfg, 'sb-vless-reality': sbCfg });
+  assert.ok(dualSh.includes('wait_warp_ready 40001 ac-xray') && dualSh.includes('wait_warp_ready 40000 ac-singbox'),
+    'dual-core deploy waits on both probe ports');
+  // Server side: re-register self-heal no longer requires sing-box.
+  const cfgSrc = fs.readFileSync(path.join(ROOT, 'server/apply_cfg.py'), 'utf8');
+  assert.ok(cfgSrc.includes('def _wg_keypair_fallback()'), 'apply_cfg.py must define the stdlib keypair fallback');
+  assert.ok(cfgSrc.includes('def _x25519('), 'apply_cfg.py must implement RFC 7748 X25519');
+  assert.ok(!cfgSrc.includes('if not os.path.exists("/usr/local/bin/sing-box"):\n        return None'),
+    're-register must not give up when the sing-box binary is absent');
+  // CLI status: probe only cores holding their own credential.
+  const cliSrc = fs.readFileSync(path.join(ROOT, 'server/aether-cli.sh'), 'utf8');
+  assert.ok(cliSrc.includes('[ -f "${AC_DIR}/warp_sb.json" ] || { [ -f "${AC_DIR}/warp.json" ] && [ ! -f "${AC_DIR}/warp_xr.json" ]; }'),
+    'status must gate the sing-box probe on its own credential');
+  assert.ok(cliSrc.includes('[ -f "${AC_DIR}/warp_xr.json" ] || { [ -f "${AC_DIR}/warp.json" ] && [ ! -f "${AC_DIR}/warp_sb.json" ]; }'),
+    'status must gate the Xray probe on its own credential');
+}
+
+export const blocks = [[5, 1, s05], [34, 1, s34], [48, 2, s48b], [48, 7, s48g], [50, 1, s50a], [51, 1, s51a], [55, 1, s55a], [65, 1, s65]];

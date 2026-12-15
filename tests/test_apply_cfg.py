@@ -415,9 +415,57 @@ class WarpSplitCredentialTests(unittest.TestCase):
         sig = inspect.signature(apply_cfg._probe_warp_ready)
         self.assertEqual(sig.parameters["timeout"].default, 25)
 
-    def test_refresh_returns_none_without_singbox_binary(self):
-        with mock.patch("apply_cfg.os.path.exists", return_value=False):
-            self.assertIsNone(apply_cfg._refresh_core_warp_credential("/tmp/x/warp_sb.json"))
+    def test_x25519_rfc7748_vectors(self):
+        # RFC 7748 Alice keypair + one iterated round.
+        alice_priv = bytes.fromhex(
+            "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a")
+        self.assertEqual(
+            apply_cfg._x25519(alice_priv, (9).to_bytes(32, "little")).hex(),
+            "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a")
+        k = bytes([9] + [0] * 31)
+        self.assertEqual(
+            apply_cfg._x25519(k, k).hex(),
+            "422c8e7a6227d7bca1350b3e2bb7279f7897b87bb6854b783c60e80311ae3079")
+
+    def test_wg_keypair_fallback_format_and_clamp(self):
+        priv, pub = apply_cfg._wg_keypair_fallback()
+        priv_b, pub_b = base64.b64decode(priv), base64.b64decode(pub)
+        self.assertEqual(len(priv_b), 32)
+        self.assertEqual(len(pub_b), 32)
+        # Stored private key is pre-clamped, and the registered public
+        # key is exactly what a core derives from it.
+        self.assertEqual(priv_b[0] & 7, 0)
+        self.assertEqual(priv_b[31] & 128, 0)
+        self.assertTrue(priv_b[31] & 64)
+        self.assertEqual(apply_cfg._x25519(priv_b, (9).to_bytes(32, "little")), pub_b)
+
+    def test_refresh_without_singbox_binary_uses_fallback_keypair(self):
+        # Xray-only box: no sing-box binary, re-register self-heal must
+        # still work via the stdlib keypair fallback (v20.21).
+        reg = json.dumps({"config": {
+            "interface": {"addresses": {"v4": "172.16.5.6/32", "v6": "2606:4700:110::9/128"}},
+            "client_id": base64.b64encode(bytes([7, 8, 9, 10])).decode(),
+        }})
+        with tempfile.TemporaryDirectory() as tmp:
+            cred_path = os.path.join(tmp, "warp_xr.json")
+            real_exists = os.path.exists
+            with mock.patch("apply_cfg.os.path.exists",
+                            side_effect=lambda p: False if p == "/usr/local/bin/sing-box" else real_exists(p)), \
+                    mock.patch("apply_cfg.subprocess.run") as run:
+                run.return_value = mock.Mock(returncode=0, stdout=reg.encode())
+                cred = apply_cfg._refresh_core_warp_credential(cred_path)
+            self.assertIsNotNone(cred)
+            priv_b = base64.b64decode(cred["priv"])
+            self.assertEqual(len(priv_b), 32)
+            self.assertEqual(priv_b[0] & 7, 0)
+            # The public key sent to Cloudflare derives from the stored
+            # private key.
+            sent = run.call_args[0][0]
+            payload = json.loads(sent[sent.index("--data") + 1])
+            expected_pub = base64.b64encode(
+                apply_cfg._x25519(priv_b, (9).to_bytes(32, "little"))).decode()
+            self.assertEqual(payload["key"], expected_pub)
+            self.assertEqual(os.stat(cred_path).st_mode & 0o777, 0o600)
 
     def test_refresh_registers_and_writes_0600_credential(self):
         reg = json.dumps({"config": {

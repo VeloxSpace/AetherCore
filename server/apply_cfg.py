@@ -252,17 +252,74 @@ def _probe_warp_ready(port: int, timeout: int = 25) -> bool:
     return False
 
 
+def _x25519(scalar: bytes, u_coord: bytes) -> bytes:
+    """RFC 7748 X25519. Pure stdlib: python3 is a base dependency, so
+    WARP key generation never needs the sing-box binary (an Xray-only
+    deployment does not install one)."""
+    p = 2 ** 255 - 19
+    k = bytearray(scalar)
+    k[0] &= 248
+    k[31] &= 127
+    k[31] |= 64
+    n = int.from_bytes(k, "little")
+    x1 = int.from_bytes(u_coord, "little") & ((1 << 255) - 1)
+    x2, z2, x3, z3, swap = 1, 0, x1, 1, 0
+    for t in range(254, -1, -1):
+        bit = (n >> t) & 1
+        swap ^= bit
+        if swap:
+            x2, x3 = x3, x2
+            z2, z3 = z3, z2
+        swap = bit
+        a = (x2 + z2) % p
+        aa = a * a % p
+        b = (x2 - z2) % p
+        bb = b * b % p
+        e = (aa - bb) % p
+        c = (x3 + z3) % p
+        d = (x3 - z3) % p
+        da = d * a % p
+        cb = c * b % p
+        x3 = (da + cb) ** 2 % p
+        z3 = x1 * (da - cb) ** 2 % p
+        x2 = aa * bb % p
+        z2 = e * (aa + 121665 * e) % p
+    if swap:
+        x2, x3 = x3, x2
+        z2, z3 = z3, z2
+    return (x2 * pow(z2, p - 2, p) % p).to_bytes(32, "little")
+
+
+def _wg_keypair_fallback() -> tuple[str, str]:
+    """WireGuard keypair (base64 priv, pub) without any core binary.
+    The stored private key is pre-clamped so the public key registered
+    with Cloudflare matches what the core derives from it."""
+    import secrets
+    priv = bytearray(secrets.token_bytes(32))
+    priv[0] &= 248
+    priv[31] &= 127
+    priv[31] |= 64
+    pub = _x25519(bytes(priv), (9).to_bytes(32, "little"))
+    return base64.b64encode(bytes(priv)).decode(), base64.b64encode(pub).decode()
+
+
 def _refresh_core_warp_credential(cred_path: str) -> dict | None:
     """Register a fresh WireGuard WARP credential from the Cloudflare API as a self-heal fallback."""
-    if not os.path.exists("/usr/local/bin/sing-box"):
-        return None
     try:
-        kp = subprocess.check_output(["/usr/local/bin/sing-box", "generate", "wg-keypair"], text=True, timeout=10)
-        priv_m = re.search(r"(?:PrivateKey|private_key):\s*(\S+)", kp)
-        pub_m = re.search(r"(?:PublicKey|public_key):\s*(\S+)", kp)
-        if not (priv_m and pub_m):
-            return None
-        priv, pub = priv_m.group(1), pub_m.group(1)
+        priv = pub = None
+        if os.path.exists("/usr/local/bin/sing-box"):
+            try:
+                kp = subprocess.check_output(["/usr/local/bin/sing-box", "generate", "wg-keypair"], text=True, timeout=10)
+                priv_m = re.search(r"(?:PrivateKey|private_key):\s*(\S+)", kp)
+                pub_m = re.search(r"(?:PublicKey|public_key):\s*(\S+)", kp)
+                if priv_m and pub_m:
+                    priv, pub = priv_m.group(1), pub_m.group(1)
+            except Exception:
+                priv = pub = None
+        if not (priv and pub):
+            # Xray-only boxes have no sing-box binary; generate the
+            # keypair with stdlib python3 instead of giving up.
+            priv, pub = _wg_keypair_fallback()
         import secrets
         from datetime import datetime, timezone
         tos = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
