@@ -10,10 +10,20 @@ umask 077
 AC_DIR="/etc/aethercore"
 AC_HOME="/opt/aethercore"
 
+# Unit existence without a pipe. `list-unit-files | grep -q` under
+# pipefail randomly reports failure: grep exits on first match,
+# systemctl takes SIGPIPE, and the pipeline status flips — services
+# were silently skipped in status/restart (VPS-proven 2026-12-15).
+unit_exists() {
+  local load_state
+  load_state=$(systemctl show -p LoadState --value "$1" 2>/dev/null) || return 1
+  [ -n "$load_state" ] && [ "$load_state" != "not-found" ]
+}
+
 show_status() {
   echo "=== AetherCore 服务状态 ==="
   for svc in ac-xray ac-singbox ac-argo ac-sub ac-warp-watchdog; do
-    if systemctl list-unit-files 2>/dev/null | grep -q "^${svc}.service"; then
+    if unit_exists "$svc"; then
       printf "  %-17s : %s\n" "$svc" "$(systemctl is-active "$svc" 2>/dev/null || echo inactive)"
     fi
   done
@@ -147,7 +157,7 @@ update_program() {
   fi
   local failed=0 s
   for s in ac-xray ac-singbox ac-argo ac-sub ac-warp-watchdog; do
-    systemctl list-unit-files 2>/dev/null | grep -q "^${s}.service" || continue
+    unit_exists "$s" || continue
     systemctl is-active --quiet "$s" || { echo "[WARN] $s 更新后未运行，请检查 systemctl status $s"; failed=1; }
   done
   if [ "$failed" -ne 0 ]; then
@@ -275,7 +285,7 @@ PYRESET
   restart)
     failed=0
     for s in ac-xray ac-singbox ac-argo ac-sub ac-warp-watchdog; do
-      systemctl list-unit-files 2>/dev/null | grep -q "^${s}.service" || continue
+      unit_exists "$s" || continue
       if systemctl restart "$s" && systemctl is-active --quiet "$s"; then echo "[OK] $s"; else echo "[ERR] $s 重启失败"; failed=1; fi
     done
     [ "$failed" -eq 0 ] || exit 1 ;;
@@ -318,8 +328,15 @@ PYRESET
     # for hypothetical shared installs; switching deployment method
     # or script means the cert and cores go with del, not stay behind.
     rm -f /usr/local/bin/cloudflared
-    if command -v crontab &>/dev/null && crontab -l 2>/dev/null | grep -q 'acme.sh'; then
-      crontab -l 2>/dev/null | grep -v 'acme.sh' | crontab - 2>/dev/null || true
+    # Capture first, match on the variable: `crontab -l | grep -q`
+    # has the same SIGPIPE-under-pipefail hazard as unit_exists above.
+    if command -v crontab &>/dev/null; then
+      cron_lines=$(crontab -l 2>/dev/null || true)
+      case "$cron_lines" in
+        *acme.sh*)
+          printf '%s\n' "$cron_lines" | grep -v 'acme.sh' | crontab - 2>/dev/null || true
+          ;;
+      esac
     fi
     rm -rf "$HOME/.acme.sh" /usr/local/share/aethercore
     # Deploy may also have created /swapfile (with an /etc/fstab entry

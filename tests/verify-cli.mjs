@@ -216,4 +216,32 @@ function s62a() {
   }
 }
 
-export const blocks = [[10, 3, s10c], [20, 1, s20], [35, 1, s35], [36, 1, s36], [44, 2, s44b], [46, 2, s46b], [48, 1, s48a], [59, 2, s59b], [62, 1, s62a]];
+function s63a() {
+  // §63 (v20.19): no `producer | grep -q` under pipefail in the CLI.
+  // grep -q exits on first match, the producer takes SIGPIPE, and
+  // pipefail flips the pipeline status at random — status dropped
+  // lines and restart silently skipped services yet returned 0
+  // (VPS-proven 2026-12-15). Unit existence goes through the
+  // pipe-free unit_exists() LoadState check; del captures crontab
+  // output into a variable before matching.
+  const v219Cli = fs.readFileSync(path.join(ROOT, 'server/aether-cli.sh'), 'utf8');
+  const v219Code = v219Cli.split('\n').filter((ln) => !ln.trim().startsWith('#')).join('\n');
+  assert.ok(!v219Code.includes('list-unit-files'), 'aether-cli.sh must not pipe list-unit-files into grep (SIGPIPE under pipefail)');
+  assert.ok(!v219Code.includes('| grep -q'), 'aether-cli.sh must contain no `| grep -q` pipeline (SIGPIPE under pipefail)');
+  assert.ok(v219Cli.includes('unit_exists() {')
+    && v219Cli.includes('systemctl show -p LoadState --value "$1"')
+    && v219Cli.includes('[ "$load_state" != "not-found" ]'),
+    'unit_exists must check LoadState without a pipe');
+  assert.equal((v219Code.match(/unit_exists "\$s" \|\| continue/g) || []).length, 2,
+    'update health check and restart must both gate on unit_exists');
+  assert.ok(v219Code.includes('if unit_exists "$svc"; then'), 'status must gate on unit_exists');
+  assert.ok(v219Code.includes('cron_lines=$(crontab -l 2>/dev/null || true)')
+    && v219Code.includes('case "$cron_lines" in'),
+    'del must capture crontab output before matching acme.sh');
+  if (BASH) {
+    const chk = spawnSync(BASH.cmd, BASH.args, { input: v219Cli, encoding: 'utf8' });
+    assert.equal(chk.status, 0, `aether-cli.sh: bash -n failed: ${chk.stderr}`);
+  }
+}
+
+export const blocks = [[10, 3, s10c], [20, 1, s20], [35, 1, s35], [36, 1, s36], [44, 2, s44b], [46, 2, s46b], [48, 1, s48a], [59, 2, s59b], [62, 1, s62a], [63, 1, s63a]];
