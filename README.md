@@ -11,7 +11,7 @@
 [![Cores](https://img.shields.io/badge/Cores-Xray%20%2B%20Sing--box-0f172a?style=flat-square)](#18-种精选协议全覆盖)
 [![Platform](https://img.shields.io/badge/OS-Debian%20%7C%20Ubuntu%20%7C%20RHEL-334155?style=flat-square)](#系统与架构兼容性)
 
-[**在线编排控制台 (Web Console)**](https://veloxspace.github.io/AetherCore/) · [**核心架构**](#核心架构与技术特性) · [**系统兼容性**](#系统与架构兼容性) · [**协议矩阵**](#18-种精选协议全覆盖) · [**运维 CLI**](#aether-命令行运维) · [**English Overview**](#english-overview)
+[**在线编排控制台 (Web Console)**](https://veloxspace.github.io/AetherCore/) · [**使用说明**](https://veloxspace.github.io/AetherCore/docs/) · [**核心架构**](#核心架构与技术特性) · [**系统兼容性**](#系统与架构兼容性) · [**协议矩阵**](#18-种精选协议全覆盖) · [**运维 CLI**](#aether-命令行运维) · [**English Overview**](#english-overview)
 
 </div>
 
