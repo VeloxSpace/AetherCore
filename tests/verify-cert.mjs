@@ -143,7 +143,7 @@ function s15() {
   v8Manual.domain = '';
   assert.equal(AC.hasRealCert(v8Manual), false, 'hasRealCert must be false for manual without a domain');
   const v8Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(v8Changelog.slice(v8Changelog.indexOf('## [Unreleased]'), v8Changelog.indexOf('## [1.4.4]')).includes('Certificate Fingerprint (`pcs=`)'), 'Unreleased section must record the v8 pcs / ALPN / Naive fix');
+  assert.ok(v8Changelog.slice(v8Changelog.indexOf('## [Unreleased]'), v8Changelog.indexOf('## [1.4.4]')).includes('pcs='), 'Unreleased section must record the v8 pcs / ALPN / Naive fix');
 
   shared.v8Links = v8Links;
 }
@@ -168,7 +168,7 @@ function s32() {
   assert.ok(v203CertSh.indexOf('stored_domain="$(cat') < v203CertSh.indexOf('echo "$acme_domain" > "${AC_DIR}/cert_domain"'), 'stored domain must be read before the new domain is written');
   assert.ok(!v203CertSh.includes('[ "$(cat "${AC_DIR}/cert_domain" 2>/dev/null)" = "$acme_domain" ]'), 'reuse check must not compare cert_domain against itself after overwriting it');
   const v203CertChangelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(v203CertChangelog.slice(v203CertChangelog.indexOf('## [Unreleased]'), v203CertChangelog.indexOf('## [1.4.4]')).includes('证书复用先读旧域名 (v20.3)'), 'Unreleased section must record the v20.3 cert reuse fix');
+  assert.ok(v203CertChangelog.slice(v203CertChangelog.indexOf('## [Unreleased]'), v203CertChangelog.indexOf('## [1.4.4]')).includes('cert reuse reads the old domain first (v20.3)'), 'Unreleased section must record the v20.3 cert reuse fix');
 
   shared.v203CertSh = v203CertSh;
 }
@@ -194,7 +194,7 @@ function s33() {
   assert.ok(v203SelfSh.includes('-checkhost \'www.cloudflare.com\' 2>/dev/null | grep -q "does match certificate"'), 'self-signed reuse check must grep -checkhost output for the positive verdict');
   assert.ok(!v203SelfSh.includes('-checkhost \'www.cloudflare.com\' 2>/dev/null &&'), 'self-signed reuse check must not use bare -checkhost as a condition');
   const v203CheckhostChangelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(v203CheckhostChangelog.slice(v203CheckhostChangelog.indexOf('## [Unreleased]'), v203CheckhostChangelog.indexOf('## [1.4.4]')).includes('证书复用 -checkhost 改 grep 判据 (v20.3)'), 'Unreleased section must record the v20.3 -checkhost fix');
+  assert.ok(v203CheckhostChangelog.slice(v203CheckhostChangelog.indexOf('## [Unreleased]'), v203CheckhostChangelog.indexOf('## [1.4.4]')).includes('cert reuse `-checkhost` grep guard (v20.3)'), 'Unreleased section must record the v20.3 -checkhost fix');
 
 }
 

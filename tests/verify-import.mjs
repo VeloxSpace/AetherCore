@@ -200,7 +200,7 @@ function s44a() {
   AC.state = AC.defaultState();
   assert.ok(AC.generators.cmdline.importCommand(v204OldCmd).ok, 'single-command AC_CFG import must still succeed');
   assert.equal(AC.state.features.argo.port, 8880, 'a lone old command must still import as itself');
-  assert.ok(v203Unreleased.includes('反向导入取最后一条命令，aether cmd 找不到时的提示改对 (v20.4)'), 'Unreleased section must record the v20.4 import fix');
+  assert.ok(v203Unreleased.includes('Reverse import takes the last command (v20.4)'), 'Unreleased section must record the v20.4 import fix');
 
 }
 

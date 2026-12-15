@@ -35,7 +35,7 @@ function s03() {
 
 function s09d() {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
-  assert.ok(indexHtml.includes('width="16" height="15"'), 'Footer logo PNG must declare explicit HTML size');
+  assert.ok(indexHtml.includes('width="17" height="15"'), 'Footer logo PNG must declare explicit HTML size');
   assert.ok(indexHtml.includes('width="14" height="14"'), 'Footer social SVGs must declare explicit HTML size');
 
 }
@@ -327,12 +327,12 @@ function s46d() {
   assert.strictEqual(AC.state.serverIp, '203.0.113.10', 'switching presets must keep the VPS IP');
   assert.strictEqual(AC.state.domain, 'node.example.com', 'switching presets must keep the domain');
   assert.equal(AC.validate(AC.state).errors.length, 0, 'stealth preset after reset must still validate');
-  assert.ok(v203Unreleased.includes('端口跳跃清理只删带标记的规则 (v20.5)'), 'Unreleased section must record the v20.5 port-hop cleanup item');
-  assert.ok(v203Unreleased.includes('aether del 只删自己装的 cloudflared 与 acme.sh (v20.5)'), 'Unreleased section must record the v20.5 del ownership item');
-  assert.ok(v203Unreleased.includes('本地 ZIP 部署不再混用远程 main 的服务端与 CLI (v20.5)'), 'Unreleased section must record the v20.5 local-ZIP item');
-  assert.ok(v203Unreleased.includes('切预设先重置功能配置 (v20.5)'), 'Unreleased section must record the v20.5 preset reset item');
-  assert.ok(v203Unreleased.includes('install.sh 错误函数定义移到校验之前 (v20.5)'), 'Unreleased section must record the v20.5 install.sh item');
-  assert.ok(v203Unreleased.includes('订阅 429 提示更友好 (v20.5)'), 'Unreleased section must record the v20.5 friendlier 429 item');
+  assert.ok(v203Unreleased.includes('Port-hop cleanup by marker only (v20.5)'), 'Unreleased section must record the v20.5 port-hop cleanup item');
+  assert.ok(v203Unreleased.includes('`aether del` ownership guards (v20.5)'), 'Unreleased section must record the v20.5 del ownership item');
+  assert.ok(v203Unreleased.includes('Local ZIP deploys stay local (v20.5)'), 'Unreleased section must record the v20.5 local-ZIP item');
+  assert.ok(v203Unreleased.includes('Preset switch resets feature config (v20.5)'), 'Unreleased section must record the v20.5 preset reset item');
+  assert.ok(v203Unreleased.includes('`install.sh` error helpers defined first (v20.5)'), 'Unreleased section must record the v20.5 install.sh item');
+  assert.ok(v203Unreleased.includes('subscription 429 response adds `retry_after_seconds: 60` (v20.5)'), 'Unreleased section must record the v20.5 friendlier 429 item');
 
 }
 

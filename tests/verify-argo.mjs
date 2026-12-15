@@ -203,9 +203,9 @@ function s22() {
   }
   const v15Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v15Index.includes('?v=1.5.9'), 'No asset may still reference the stale ?v=1.5.9 cache-buster');
-  assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.42'), 'registry.js must be referenced with the bumped ?v=1.5.42 cache-buster');
+  assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.43'), 'registry.js must be referenced with the bumped ?v=1.5.43 cache-buster');
   const v15Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(v15Changelog.slice(v15Changelog.indexOf('## [Unreleased]'), v15Changelog.indexOf('## [1.4.4]')).includes('CDN Preferred IP Only Lands on Argo (v15)'), 'Unreleased section must record the v15 CDN/Argo fix');
+  assert.ok(v15Changelog.slice(v15Changelog.indexOf('## [Unreleased]'), v15Changelog.indexOf('## [1.4.4]')).includes('Preferred IP lands on Argo only (v15)'), 'Unreleased section must record the v15 CDN/Argo fix');
 
 }
 
@@ -220,14 +220,14 @@ function s30() {
   assert.ok(v203Html.includes('id="f-argo-service-url"'), 'fixed Argo section must have the Service URL field');
   assert.ok(v203Html.includes('http://127.0.0.1:8880'), 'Service URL must default to http://127.0.0.1:<carrier port>, never https');
   assert.ok(v203Html.includes('id="btn-copy-argo-url"'), 'Service URL must have a copy button');
-  assert.ok(v203Html.includes('?v=1.5.42'), 'cache stamp must be 1.5.42 after the v20.23 rebase');
+  assert.ok(v203Html.includes('?v=1.5.43'), 'cache stamp must be 1.5.43 after the v20.23 rebase');
   const v203Ui = fs.readFileSync(path.join(ROOT, 'web/js/ui.js'), 'utf8');
   assert.ok(v203Ui.includes("setVal('f-argo-service-url', 'http://127.0.0.1:'"), 'form fill must sync the Service URL with the Argo port');
   assert.ok(v203Ui.includes("urlInp.value = 'http://127.0.0.1:' + syncedPort"), 'carrier switch must sync the Service URL with the new port');
   const v203App = fs.readFileSync(path.join(ROOT, 'web/js/app.js'), 'utf8');
   assert.ok(v203App.includes('btn-copy-argo-url'), 'copy button must be wired to copyText');
   const v203Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(v203Changelog.slice(v203Changelog.indexOf('## [Unreleased]'), v203Changelog.indexOf('## [1.4.4]')).includes('固定隧道 Service URL 直接给出来复制 (v20.3)'), 'Unreleased section must record the v20.3 Service URL fix');
+  assert.ok(v203Changelog.slice(v203Changelog.indexOf('## [Unreleased]'), v203Changelog.indexOf('## [1.4.4]')).includes('Fixed-tunnel Service URL shown with copy button (v20.3)'), 'Unreleased section must record the v20.3 Service URL fix');
 
   shared.v203Ui = v203Ui;
 }
@@ -254,7 +254,7 @@ function s41() {
   assert.ok(v203Index.includes('固定隧道（自有域名 + Token · 支持 WS / XHTTP）'), 'fixed tunnel label must list only WS / XHTTP');
   assert.ok(!v203Index.includes('支持 WS / XHTTP / gRPC'), 'fixed tunnel label must not list gRPC any more');
   assert.ok(!v203Ui.includes('XHTTP / gRPC') && !v203Ui.includes('XHTTP 与 gRPC'), 'Argo hints must not list gRPC as a carrier any more');
-  assert.ok(v203Unreleased.includes('gRPC 不再作为 Argo 承载 (v20.3)'), 'Unreleased section must record the v20.3 gRPC removal item');
+  assert.ok(v203Unreleased.includes('gRPC is not an Argo carrier (v20.3)'), 'Unreleased section must record the v20.3 gRPC removal item');
 
 }
 
@@ -271,7 +271,7 @@ function s43() {
   assert.ok(v204Validator.includes('但第 2 步未选择任何支持 Argo 的协议（VMess+WS / VLESS+WS / XHTTP）。'), 'validator must list only VMess+WS / VLESS+WS / XHTTP as Argo carriers');
   assert.ok(!v204Validator.includes('XHTTP / gRPC'), 'validator must not list gRPC as an Argo carrier any more');
   assert.ok(v204Validator.includes('当前所选 XHTTP 不支持临时 Argo'), 'temp-tunnel message must name only XHTTP');
-  assert.ok(v203Unreleased.includes('Argo 校验文案去掉 gRPC (v20.4)'), 'Unreleased section must record the v20.4 validator wording item');
+  assert.ok(v203Unreleased.includes('Argo validation wording drops gRPC (v20.4)'), 'Unreleased section must record the v20.4 validator wording item');
 
 }
 

@@ -175,10 +175,10 @@ function s24() {
   const v17PlainGlob = AC.getProto('xr-xhttp-tls').buildLink({ port: 8444, uuid: AC.uuid(), security: 'none', path: '/xhttp' }, v17Glob);
   assert.ok(v17PlainGlob.includes('flow=xtls-rprx-vision') && v17PlainGlob.includes('encryption=__XR_VLESS_ENC__'), 'Plain XHTTP with global ML-KEM must keep flow + ML-KEM encryption');
   const v17Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM 加密档 (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
+  assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM tier (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
   const v17Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v17Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-  assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.42'), 'cdn.js must be referenced with the bumped ?v=1.5.42 cache-buster');
+  assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.43'), 'cdn.js must be referenced with the bumped ?v=1.5.43 cache-buster');
 
 }
 
@@ -341,8 +341,8 @@ function s45() {
   assert.strictEqual(v205SbInBare.tls.server_name, 'www.cloudflare.com', 'SB-VMess-WS inbound server_name must fall back to www.cloudflare.com with no domain');
   assert.strictEqual(JSON.parse(AC.base64Decode(v205SbProto.buildLink(v205SbState.protoConfig['sb-vmess-ws'], v205SbState).slice(8))).sni, 'www.cloudflare.com', 'SB-VMess-WS link SNI must fall back to www.cloudflare.com too');
   assert.ok(!certSource.includes("id === 'sb-vmess-ws'"), 'cert.js must not carry a sb-vmess-ws special case any more (needsCert covers it)');
-  assert.ok(v203Unreleased.includes('VMess 加密改回 auto (v20.5)'), 'Unreleased section must record the v20.5 VMess cipher item');
-  assert.ok(v203Unreleased.includes('SB-VMess-WS 自签 SNI 与证书对齐 (v20.5)'), 'Unreleased section must record the v20.5 SB-VMess-WS self-signed item');
+  assert.ok(v203Unreleased.includes('VMess cipher back to auto (v20.5)'), 'Unreleased section must record the v20.5 VMess cipher item');
+  assert.ok(v203Unreleased.includes('SB-VMess-WS SNI alignment (v20.5)'), 'Unreleased section must record the v20.5 SB-VMess-WS self-signed item');
 
 }
 

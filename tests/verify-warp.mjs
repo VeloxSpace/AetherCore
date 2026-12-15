@@ -60,7 +60,7 @@ function s34() {
   const v203WarpSb = AC.generators.bash.buildSingboxServerConfig(v203WarpState);
   assert.ok(v203WarpSb.route.rules.some((r) => r.outbound === 'warp-out' && r.domain_suffix && r.domain_suffix.includes('geller-pa.googleapis.com')), 'sing-box WARP rule must include the vx Gemini domains');
   const v203WarpChangelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(v203WarpChangelog.slice(v203WarpChangelog.indexOf('## [Unreleased]'), v203WarpChangelog.indexOf('## [1.4.4]')).includes('Gemini 与 Google/Play 分流域名按 vx 补满 (v20.3)'), 'Unreleased section must record the v20.3 WARP domain merge');
+  assert.ok(v203WarpChangelog.slice(v203WarpChangelog.indexOf('## [Unreleased]'), v203WarpChangelog.indexOf('## [1.4.4]')).includes('Gemini and Google/Play WARP domain lists completed (v20.3)'), 'Unreleased section must record the v20.3 WARP domain merge');
 
 }
 
@@ -175,8 +175,8 @@ function s51a() {
   // restarts the core, retries 25s, then re-registers an independent
   // credential for that core before warning (see §55).
   assert.ok(v209CfgSrc.includes('if _probe_warp_ready(port, timeout=25):'), 'v20.12: the hot switch must probe each WARP port in 25-second rounds');
-  assert.ok(v203Unreleased.includes('WARP 就绪检查先探满 60 秒再重启，最多重启两次 (v20.10)'), 'Unreleased section must record the v20.10 readiness item');
-  assert.ok(v203Unreleased.includes('看门狗分核探两个端口、只重启坏核；热切换后也验出口 (v20.10)'), 'Unreleased section must record the v20.10 watchdog item');
+  assert.ok(v203Unreleased.includes('WARP readiness waits 60s per round (v20.10)'), 'Unreleased section must record the v20.10 readiness item');
+  assert.ok(v203Unreleased.includes('Watchdog per-core probes (v20.10)'), 'Unreleased section must record the v20.10 watchdog item');
 }
 
 function s55a() {

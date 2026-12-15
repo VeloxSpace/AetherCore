@@ -146,9 +146,9 @@ function s23() {
   assert.ok(!v16HopSh.includes('50000'), 'Generated DNAT script must not reference the old 50000 end');
   const v16Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v16Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-  assert.ok(v16Index.includes('js/state.js?v=1.5.42'), 'state.js must be referenced with the bumped ?v=1.5.42 cache-buster');
+  assert.ok(v16Index.includes('js/state.js?v=1.5.43'), 'state.js must be referenced with the bumped ?v=1.5.43 cache-buster');
   const v16Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-Hop Default Range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
+  assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-hop default range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
 
 }
 
@@ -204,7 +204,7 @@ function s29() {
   assert.ok(v202Sh.includes('systemctl restart "$svc"'), 'start_service must restart the service so a re-run deploy applies the new config');
   assert.ok(!v202Sh.includes('enable --now'), 'start_service must not use enable --now, which is a no-op on an already-running service');
   const v202Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(v202Changelog.slice(v202Changelog.indexOf('## [Unreleased]'), v202Changelog.indexOf('## [1.4.4]')).includes('重部署必须重启服务 (v20.2)'), 'Unreleased section must record the v20.2 redeploy-restart fix');
+  assert.ok(v202Changelog.slice(v202Changelog.indexOf('## [Unreleased]'), v202Changelog.indexOf('## [1.4.4]')).includes('Redeploy restarts services (v20.2)'), 'Unreleased section must record the v20.2 redeploy-restart fix');
 
 }
 
@@ -297,8 +297,8 @@ function s47() {
   assert.ok(!v206CfgSrc.includes('json.load(open('), 'apply_cfg.py must not read JSON through an unclosed open() any more');
   assert.ok(v206CfgSrc.includes('with open(raw_path, encoding="utf-8") as f:'), 'raw_cfg.json must be read with a closing with block');
   assert.ok(v206CfgSrc.includes('with open(vars_path, encoding="utf-8") as f:'), 'sub vars.json must be read with a closing with block');
-  assert.ok(v203Unreleased.includes('端口跳跃创建不再留无标记规则 (v20.6)'), 'Unreleased section must record the v20.6 port-hop creation item');
-  assert.ok(v203Unreleased.includes('apply_cfg.py 读 JSON 文件改 with open (v20.6)'), 'Unreleased section must record the v20.6 file-handle item');
+  assert.ok(v203Unreleased.includes('Port-hop rules always marked (v20.6)'), 'Unreleased section must record the v20.6 port-hop creation item');
+  assert.ok(v203Unreleased.includes('`apply_cfg.py` file handling (v20.6)'), 'Unreleased section must record the v20.6 file-handle item');
 
 }
 

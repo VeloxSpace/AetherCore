@@ -70,7 +70,7 @@ function s20() {
   assert.ok(v13Del.includes('rm -rf /usr/local/xray /usr/local/bin/xray'), 'del must remove Xray unconditionally');
   assert.ok(v13Del.includes('rm -f /usr/local/bin/sing-box'), 'del must remove Sing-box unconditionally');
   assert.ok(v13Cli.includes('aether restart         重启全部服务'), 'CLI help must already list aether restart (no new CLI logic was added for it)');
-  assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changelog.indexOf('## [1.4.4]')).includes('Ops-Command Lists Complete'), 'Unreleased section must record the v13 ops-list / del fix');
+  assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changelog.indexOf('## [1.4.4]')).includes('Ops-command lists completed (v13)'), 'Unreleased section must record the v13 ops-list / del fix');
 
 }
 
@@ -100,7 +100,7 @@ function s35() {
   const v203Readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
   assert.ok(v203Readme.includes('aether cmd'), 'README ops list must include aether cmd');
   const v203CmdChangelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(v203CmdChangelog.slice(v203CmdChangelog.indexOf('## [Unreleased]'), v203CmdChangelog.indexOf('## [1.4.4]')).includes('部署命令存服务器上，`aether cmd` 随时调出来 (v20.3)'), 'Unreleased section must record the v20.3 aether cmd item');
+  assert.ok(v203CmdChangelog.slice(v203CmdChangelog.indexOf('## [Unreleased]'), v203CmdChangelog.indexOf('## [1.4.4]')).includes('Deploy command saved server-side (v20.3)'), 'Unreleased section must record the v20.3 aether cmd item');
 
   shared.v203IndexHtml = v203IndexHtml;
   shared.v203AetherCli = v203AetherCli;
@@ -185,7 +185,7 @@ function s59b() {
       assert.equal(chk.status, 0, `${label}: bash -n failed: ${chk.stderr}`);
     }
   }
-  assert.ok(v203Unreleased.includes('所有权标记全删，aether del 彻底卸载不留尾巴 (v20.14)'), 'Unreleased section must record the v20.14 marker-removal item');
+  assert.ok(v203Unreleased.includes('Ownership markers removed, thorough uninstall (v20.14)'), 'Unreleased section must record the v20.14 marker-removal item');
 }
 
 function s62a() {

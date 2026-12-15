@@ -140,7 +140,7 @@ function s14() {
     }
   }
   const v7Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(v7Changelog.slice(v7Changelog.indexOf('## [Unreleased]'), v7Changelog.indexOf('## [1.4.4]')).includes('Self-Signed Subscriptions Serve HTTP'), 'Unreleased section must record the v7 subscription fix');
+  assert.ok(v7Changelog.slice(v7Changelog.indexOf('## [Unreleased]'), v7Changelog.indexOf('## [1.4.4]')).includes('Self-signed subscriptions serve HTTP'), 'Unreleased section must record the v7 subscription fix');
 
   shared.v7State = v7State;
   shared.certSource = certSource;
@@ -191,8 +191,8 @@ function s26() {
   }
   const v191Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v191Index.includes('?v=1.5.15'), 'No asset may still reference the stale ?v=1.5.15 cache-buster');
-  assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.42'), 'reality.js must be referenced with the bumped ?v=1.5.42 cache-buster');
-  assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.42'), 'reality-tls.js must be referenced with the bumped ?v=1.5.42 cache-buster');
+  assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.43'), 'reality.js must be referenced with the bumped ?v=1.5.43 cache-buster');
+  assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.43'), 'reality-tls.js must be referenced with the bumped ?v=1.5.43 cache-buster');
 
 
 }
@@ -246,7 +246,7 @@ function s31() {
   assert.ok(v203SubSh.includes('SUB_OK=1'), 'self-check must record success across retries');
   assert.ok(!v203SubSh.includes('curl -fsSk "${SUB_SCHEME}://127.0.0.1:${SUB_PORT}/${SUB_TOKEN}/base64" -o /dev/null && log_info'), 'self-check must not be the old single curl that always loses the startup race');
   const v203SubChangelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(v203SubChangelog.slice(v203SubChangelog.indexOf('## [Unreleased]'), v203SubChangelog.indexOf('## [1.4.4]')).includes('订阅自检改重试 (v20.3)'), 'Unreleased section must record the v20.3 subscription self-check retry');
+  assert.ok(v203SubChangelog.slice(v203SubChangelog.indexOf('## [Unreleased]'), v203SubChangelog.indexOf('## [1.4.4]')).includes('Subscription self-check retries (v20.3)'), 'Unreleased section must record the v20.3 subscription self-check retry');
 
 }
 
@@ -262,7 +262,7 @@ function s38b() {
   assert.ok(v203AetherCli.includes('openssl rand -hex 24'), 'sub-reset must generate a 48-hex-char token too');
   const v203TailsChangelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
   const v203Unreleased = v203TailsChangelog.slice(v203TailsChangelog.indexOf('## [Unreleased]'), v203TailsChangelog.indexOf('## [1.4.4]'));
-  for (const item of ['第 5 步快捷按钮补齐 update / sub-reset / restart (v20.3)', 'CDN 预设改名 Argo 优选 IP (v20.3)', '汇总栏加 IP 优先一行；系统调优行不再换行 (v20.3)', '侧栏红框改名“配置有误”；订阅服务按 IP 限速 (v20.3)', 'sing-box Reality 公钥派生去掉不存在的 --private-key 尝试 (v20.3)']) {
+  for (const item of ['Step 5 shortcut buttons (v20.3)', 'CDN preset renamed Argo preferred IP (v20.3)', 'summary rail IP-preference row and one-line tuning row (v20.3)', 'rail error title renamed and subscription rate limit 60/min per IP (v20.3)', 'Reality public-key derivation via `xray x25519 -i` only (v20.3)']) {
     assert.ok(v203Unreleased.includes(item), `Unreleased section must record the v20.3 tails item: ${item}`);
   }
   shared.v203Unreleased = v203Unreleased;
@@ -294,7 +294,7 @@ function s40() {
   assert.strictEqual(v203SbSubJson.route.default_domain_resolver, 'local', 'Generated sing-box subscription must set route.default_domain_resolver to local');
   assert.ok(!('independent_cache' in v203SbSubJson.dns), 'Generated sing-box subscription must not contain dns.independent_cache');
   assert.ok(v203SbSubJson.outbounds.some(function(o) { return o.type === 'naive' && o.server === 'node.example.com'; }), 'Generated sing-box subscription must still include the domain-addressed Naive outbound this fix is for');
-  assert.ok(v203Unreleased.includes('sing-box 订阅加 default_domain_resolver，修 1.14 桌面导入失败 (v20.3)'), 'Unreleased section must record the v20.3 sing-box default_domain_resolver item');
+  assert.ok(v203Unreleased.includes('Sing-box subscription `default_domain_resolver` (v20.3)'), 'Unreleased section must record the v20.3 sing-box default_domain_resolver item');
 
 }
 
@@ -321,7 +321,7 @@ function s42() {
   const v203AnyLink = v203AnyLinks.find((n) => n.id === 'sb-any-reality');
   assert.ok(v203AnyLink && v203AnyLink.link.includes('anytls://') && v203AnyLink.link.includes('security=reality'), 'single-node links must still carry the Any-Reality link');
   assert.ok(typeof AC.getProto('sb-any-reality').buildSingboxClient === 'function', 'Any-Reality must stay in the sing-box subscription');
-  assert.ok(v203Unreleased.includes('Any-Reality 不再进 Clash 订阅 (v20.3)'), 'Unreleased section must record the v20.3 Any-Reality removal item');
+  assert.ok(v203Unreleased.includes('Any-Reality excluded from Clash subscription (v20.3)'), 'Unreleased section must record the v20.3 Any-Reality removal item');
 
 }
 
