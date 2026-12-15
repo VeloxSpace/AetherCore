@@ -91,13 +91,13 @@
     },
     buildLink: function(c, s) {
       return 'socks://' + AC.base64Encode((c.username || 'aether') + ':' + c.password) + '@' +
-        AC.formatHostPort(AC.directHost(s), c.port) + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-Socks5'));
+        AC.formatHostPort(c.listen === '127.0.0.1' ? '127.0.0.1' : AC.directHost(s), c.port) + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-Socks5'));
     },
     buildClash: function(c, s) {
-      return { name: AC.nodeLabel(s, 'XR-Socks5'), type: 'socks5', server: AC.directHost(s), port: Number(c.port), username: c.username || 'aether', password: c.password, udp: true };
+      return { name: AC.nodeLabel(s, 'XR-Socks5'), type: 'socks5', server: c.listen === '127.0.0.1' ? '127.0.0.1' : AC.directHost(s), port: Number(c.port), username: c.username || 'aether', password: c.password, udp: true };
     },
     buildSingboxClient: function(c, s) {
-      return { tag: AC.nodeLabel(s, 'XR-Socks5'), type: 'socks', server: AC.directHost(s), server_port: Number(c.port), username: c.username || 'aether', password: c.password };
+      return { tag: AC.nodeLabel(s, 'XR-Socks5'), type: 'socks', server: c.listen === '127.0.0.1' ? '127.0.0.1' : AC.directHost(s), server_port: Number(c.port), username: c.username || 'aether', password: c.password };
     }
   });
 })(typeof window !== 'undefined' ? window : global);

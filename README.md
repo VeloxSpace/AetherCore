@@ -29,7 +29,7 @@
 | **原生 WireGuard WARP** | 零 `warp-svc` 守护进程，直连 Cloudflare `v0a2158` API 注册（内置 `wgcf` 自动降级） | 自动适配 Sing-box `< 1.11` (`outbounds`) 与 `>= 1.11` (`endpoints`)，内置双核独立探针 (`40000`/`40001`) 与 `ac-warp-watchdog` 断线自愈 |
 | **11 项精细应用分流** | 支持 ChatGPT/OpenAI、Gemini（可选 `prefer_ipv6` 优先解析）、Claude、Netflix、Disney+、TikTok、YouTube、Meta、X/Reddit、Prime/Spotify、Google/Play 及自定义域名 | 支持 `selective` / `ipv4_warp` / `ipv6_warp` / `all` / `custom` 五种模式，配合 `aether warp` 热切换 |
 | **Argo 隧道防呆单点承载** | 支持临时隧道 (`trycloudflare.com`，VPS 重启由 `ac-argo-sync` 自动刷新订阅域名) 与固定隧道 (`--token-file`)，支持 `HTTP/2` / `QUIC` 切换 | 精准绑定单一承载节点并自动剥离本地 TLS；关闭隧道时自动恢复节点 TLS 并刷新订阅 |
-| **双轨安全订阅服务端** | 内置独立订阅托管服务 (`ac-sub`)，提供 `Base64` / `Nodes` / `Clash Meta YAML` / `Sing-box JSON` 四端格式 | 192-bit 随机 Bearer Token + 每 IP `60 req/min` 限流；CA 证书环境自动启用 HTTPS，自签环境显式降级 HTTP 确保客户端兼容 |
+| **双轨安全订阅服务端** | 内置独立订阅托管服务 (`ac-sub`)，提供 `Base64` / `Nodes` / `Clash Meta / Mihomo YAML` / `Sing-box JSON` 四端格式 | 192-bit 随机 Bearer Token + 每 IP `60 req/min` 限流；CA 证书环境自动启用 HTTPS，自签环境显式降级 HTTP 确保客户端兼容 |
 | **后量子加密与免域名 HTTPS** | 支持 Xray VLESS `ML-KEM-768` (`xray vlessenc`)、自签 P-384 `pcs=` 指纹钉扎及 `sslip.io` / `acme.sh` (HTTP-01 / CF / AliDNS) | 无域名 VPS 亦可使用 `sslip.io` 签发受信任 Let's Encrypt P-384 证书 |
 | **双向命令无损还原** | 一行部署命令 (`AC_CFG`) 与完整离线脚本双模式生成；支持将历史 `AC_CFG` 或 `AC_PROTOS` 命令反向导入面板 | 跨机器迁移、二次增量调参无需从头填写 |
 | **生产级自愈与彻底卸载** | 1GB SWAP 防 OOM、内存自适应 BBR + TFO、DNAT UDP 端口跳跃、升级前配置预检回滚 | 升级失败自动回滚；卸载 (`aether del`) 一次删净内核、cloudflared、acme.sh 与全部配置，不留尾巴 |
@@ -67,7 +67,7 @@
 
 > **说明**：
 > - `NaiveProxy` 要求使用 CA 受信任证书（`sslip.io`、`acme.sh` 或带域名的手动证书），自签证书环境下将被面板拦截。
-> - 客户端 `Sing-box` 配置导出会自动跳过其内核暂不支持的 XHTTP 与 `ML-KEM-768` 节点，确保订阅可整包直接加载；`XHTTP` 与后量子特性由 `Xray-core` / `Mihomo (Clash Meta)` / `Throne` 完整支持。
+> - 客户端 `Sing-box` 配置导出会自动跳过其内核暂不支持的 XHTTP 与 `ML-KEM-768` 节点，确保订阅可整包直接加载；`XHTTP` 与后量子特性由 `Xray-core` / `Clash Meta / Mihomo` / `Throne` 完整支持。
 
 ---
 
@@ -132,7 +132,7 @@ aether del             # 彻底卸载清理
   - **One-Process-Per-Core**: Merges all selected Xray or Sing-box inbounds into single `ac-xray` and `ac-singbox` instances.
   - **Zero-Daemon Native WARP**: Direct Cloudflare WireGuard registration (with `wgcf` fallback), auto-adapting Sing-box `< 1.11` outbounds and `>= 1.11` endpoints, 11 preset app groups + `prefer_ipv6` Gemini DNS routing, dual isolated SOCKS5 probes (`40000`/`40001`), and `ac-warp-watchdog` auto-healing.
   - **18 Protocols & Bidirectional Configs**: VLESS (`Reality` / `XHTTP-TCP` / `XHTTP-UDP H3` / `WS` / `gRPC`), `Hysteria2`, `TUIC v5`, `AnyTLS`, `Any-Reality`, `VMess-WS`, `Trojan`, `NaiveProxy`, `Shadowsocks 2022`, and `Socks5`. Generates compact `AC_CFG` one-liners or full scripts and re-imports saved commands back into the UI.
-  - **Zero-Domain TLS & Rate-Limited Subscriptions**: P-384 `sslip.io` / `acme.sh` certificates, `trycloudflare.com` / fixed Argo tunnels, and a 192-bit token-protected subscription server (`Base64`, `Clash Meta`, `Sing-box`).
+  - **Zero-Domain TLS & Rate-Limited Subscriptions**: P-384 `sslip.io` / `acme.sh` certificates, `trycloudflare.com` / fixed Argo tunnels, and a 192-bit token-protected subscription server (`Base64`, `Clash Meta / Mihomo`, `Sing-box`).
 
 ---
 

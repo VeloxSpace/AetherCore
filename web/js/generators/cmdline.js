@@ -363,12 +363,12 @@
       if (!envErr && kv.AC_ARGO_PORT && (!/^\d+$/.test(kv.AC_ARGO_PORT) || !isPort(Number(kv.AC_ARGO_PORT)))) {
         envErr = 'AC_ARGO_PORT 端口无效：' + kv.AC_ARGO_PORT + '（需在 1–65535 之间）';
       }
-      if (!envErr && kv.AC_SUB && /^\d+$/.test(kv.AC_SUB) && !isPort(Number(kv.AC_SUB))) {
-        envErr = 'AC_SUB 端口无效：' + kv.AC_SUB + '（需在 1–65535 之间）';
+      if (!envErr && kv.AC_SUB && kv.AC_SUB !== 'off' && kv.AC_SUB !== 'on' && !(/^\d+$/.test(kv.AC_SUB) && isPort(Number(kv.AC_SUB)))) {
+        envErr = 'AC_SUB 无效：' + kv.AC_SUB + '（可选 off / on / 1–65535 之间的端口）';
       }
       if (envErr) return { ok: false, error: envErr };
 
-      if (foundProtos.length === 0 && !kv.AC_WARP && !kv.AC_ARGO) {
+      if (foundProtos.length === 0 && !kv.AC_WARP && !kv.AC_ARGO && !kv.AC_SUB) {
         if (unknownProtos.length > 0) {
           return { ok: false, error: '未识别的协议：' + unknownProtos.join('、') + '。示例：AC_PROTOS="xr-vless-reality:443,sb-hysteria2:8443"' };
         }
@@ -445,7 +445,7 @@
       }
       if (kv.AC_SUB) {
         s.features.sub.enabled = kv.AC_SUB !== 'off';
-        if (parseInt(kv.AC_SUB, 10) > 0) s.features.sub.port = parseInt(kv.AC_SUB, 10);
+        if (/^\d+$/.test(kv.AC_SUB)) s.features.sub.port = Number(kv.AC_SUB);
       }
       return { ok: true, source: 'AetherCore 环境变量' };
     }

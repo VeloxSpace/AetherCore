@@ -391,6 +391,9 @@
           // No inbound is deployed for a protocol gated off by the
           // certificate (Naive under self-signed), so no port either.
           if (id === 'sb-naive' && !AC.hasRealCert(state)) return;
+          // A loopback-only Socks5 inbound is unreachable from outside;
+          // opening its port would only leave a useless firewall rule.
+          if (id === 'xr-socks5' && (state.protoConfig[id] || {}).listen === '127.0.0.1') return;
           var port = Number((state.protoConfig[id] || {}).port || p.defaultPort);
           var isArgoLocal = AC.isArgoProto(p, state.protoConfig[id] || {}, state);
           if (isArgoLocal) return;

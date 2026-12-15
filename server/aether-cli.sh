@@ -55,7 +55,7 @@ show_sub() {
   port=$(python3 -c "import json;print(json.load(open('/etc/aethercore/state.json'))['sub']['port'])" 2>/dev/null || echo "25500")
   if [ -z "$tok" ]; then echo "[ERR] 订阅 Token 缺失, 请执行 aether sub-reset 重新生成"; exit 1; fi
   echo "Base64 订阅 : ${scheme}://${host}:${port}/${tok}/base64"
-  echo "Clash Meta  : ${scheme}://${host}:${port}/${tok}/clash.yaml"
+  echo "Clash Meta / Mihomo : ${scheme}://${host}:${port}/${tok}/clash.yaml"
   echo "Sing-box    : ${scheme}://${host}:${port}/${tok}/singbox.json"
   if [ "$scheme" = "http" ]; then
     echo "提示: 自签证书订阅走 HTTP，客户端可直接拉取，无需允许不安全证书"
