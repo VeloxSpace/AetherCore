@@ -39,11 +39,24 @@
         lines.push('    cp -f "${AC_DIR}/certs/acme/${acme_domain}/fullchain.pem" "${AC_DIR}/certs/fullchain.pem"');
         lines.push('    cp -f "${AC_DIR}/certs/acme/${acme_domain}/key.pem" "${AC_DIR}/certs/key.pem"');
         lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');
-        // Re-register renewal: switching away ran acme.sh --remove, so
-        // without this the restored cert would never auto-renew. Same
-        // paths/reloadcmd as issuance; failure (acme.sh storage gone)
-        // must not break the deploy — the archive cert is already live.
+        // Re-register renewal: switching away ran acme.sh --remove,
+        // which renames the domain conf to <domain>.conf.removed.
+        // --install-cert alone then creates a minimal conf (install
+        // paths only, no Le_Domain/Le_Webroot/Le_NextRenewTime) that
+        // cron never renews (VPS-proven 2026-12-15). So first move
+        // the removed conf back — but only when the current conf is
+        // missing or is that minimal one (no Le_Domain), never over
+        // a real current conf. Then --install-cert updates install
+        // paths/reloadcmd in the restored conf. Failure must not
+        // break the deploy — the archive cert is already live.
         lines.push('    if [ -f "$HOME/.acme.sh/acme.sh" ]; then');
+        lines.push('      local _ac_sfx _ac_conf');
+        lines.push('      for _ac_sfx in _ecc ""; do');
+        lines.push('        _ac_conf="$HOME/.acme.sh/${acme_domain}${_ac_sfx}/${acme_domain}.conf"');
+        lines.push('        if [ -f "${_ac_conf}.removed" ] && { [ ! -f "$_ac_conf" ] || ! grep -q "^Le_Domain=" "$_ac_conf" 2>/dev/null; }; then');
+        lines.push('          mv -f "${_ac_conf}.removed" "$_ac_conf" 2>/dev/null || true');
+        lines.push('        fi');
+        lines.push('      done');
         lines.push('      ("$HOME/.acme.sh/acme.sh" --install-cert -d "$acme_domain" --ecc \\');
         lines.push('        --cert-file "${AC_DIR}/certs/leaf.pem" --key-file "${AC_DIR}/certs/key.pem" \\');
         lines.push('        --fullchain-file "${AC_DIR}/certs/cert.pem" \\');
