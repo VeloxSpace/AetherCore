@@ -72,18 +72,19 @@
 
   AC.registerProto({
     id: 'xr-socks5', name: 'Socks5 (账号认证)', core: 'xray', transport: 'tcp', icon: 'server',
-    description: '标准 Socks5 入站（落地解锁、本地转发与中转常用）',
-    tags: [['light', '通用']],
+    description: '纯明文协议，严禁直连过墙；仅限中转落地、本地转发与链式代理',
+    tags: [['light', '通用'], ['warn', '明文·慎用']],
     supportsPortHop: false, supportsArgo: false, supportsCDN: false,
     needsCert: false, needsDomain: false, defaultPort: 10808,
     fields: [
       { id: 'port', label: '监听端口', type: 'number', default: 10808 },
+      { id: 'listen', label: '监听地址', type: 'select', options: ['0.0.0.0', '127.0.0.1'], default: '0.0.0.0' },
       { id: 'username', label: '用户名', type: 'text', default: 'aether' },
       { id: 'password', label: '密码', type: 'text', gen: 'password' }
     ],
     buildInbound: function(c) {
       return {
-        tag: 'xr-socks5', listen: '0.0.0.0', port: Number(c.port), protocol: 'socks',
+        tag: 'xr-socks5', listen: c.listen === '127.0.0.1' ? '127.0.0.1' : '0.0.0.0', port: Number(c.port), protocol: 'socks',
         settings: { auth: 'password', accounts: [{ user: c.username || 'aether', pass: c.password }], udp: true },
         sniffing: { enabled: true, destOverride: ['http', 'tls'] }
       };

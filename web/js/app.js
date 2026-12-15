@@ -37,9 +37,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
   document.querySelectorAll('.preset-card').forEach(function(card) {
     card.addEventListener('click', function() {
-      AetherCore.applyPreset(card.dataset.preset);
+      var presetResult = AetherCore.togglePreset(card.dataset.preset);
       UI.syncFormFromState();
-      AetherCore.toast('已应用模板：' + AetherCore.presets[card.dataset.preset].name);
+      AetherCore.toast((presetResult === 'deselected' ? '已取消模板：' : '已应用模板：') + AetherCore.presets[card.dataset.preset].name);
     });
   });
 

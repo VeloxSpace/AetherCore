@@ -18,18 +18,25 @@
         if (ob) { outbounds.push(ob); tags.push(ob.tag); }
       });
 
-      var primary = tags.length > 0 ? tags[0] : 'direct';
+      // XHTTP-only selections export no sing-box outbound at all.
+      // The empty config must not keep the remote DNS server
+      // detouring direct (silent DNS leak); drop it and resolve
+      // locally only, selector/urltest already fall back to direct.
+      var hasNodes = tags.length > 0;
+      var primary = hasNodes ? tags[0] : 'direct';
       var selectorList = tags.concat(['auto-select', 'direct']);
 
       var cfg = {
         log: { level: 'info', timestamp: true },
         dns: {
-          servers: [
+          servers: hasNodes ? [
             { tag: 'remote', type: 'tls', server: '8.8.8.8', detour: primary },
             { tag: 'local', type: 'https', server: '223.5.5.5', path: '/dns-query' }
+          ] : [
+            { tag: 'local', type: 'https', server: '223.5.5.5', path: '/dns-query' }
           ],
-          rules: [{ rule_set: 'geosite-cn', server: 'local' }],
-          final: 'remote'
+          rules: hasNodes ? [{ rule_set: 'geosite-cn', server: 'local' }] : [],
+          final: hasNodes ? 'remote' : 'local'
         },
         inbounds: [
           { type: 'mixed', tag: 'mixed-in', listen: '127.0.0.1', listen_port: 2080 },

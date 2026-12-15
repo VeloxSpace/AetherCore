@@ -136,6 +136,18 @@
     return true;
   };
 
+  // Clicking the selected scenario again only clears the selection;
+  // settings the preset applied (and any later edits) stay as they are.
+  AC.togglePreset = function(key) {
+    if (!AC.presets[key]) return false;
+    if (AC.state.preset === key) {
+      AC.state.preset = '';
+      return 'deselected';
+    }
+    AC.applyPreset(key);
+    return 'selected';
+  };
+
   AC.getProto = function(id) { return (AC.protocols || []).find(function(p) { return p.id === id; }); };
   AC.directHost = function(state) { var s = state || AC.state; return s.serverIp || '__VPS_IP__'; };
   AC.certDomain = function(state) {

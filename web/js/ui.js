@@ -69,7 +69,9 @@ var UI = (function() {
     setVal('f-sub-token', s.features.sub.token);
 
     document.querySelectorAll('.preset-card').forEach(function(btn) {
-      btn.classList.toggle('active', btn.dataset.preset === s.preset);
+      var presetActive = btn.dataset.preset === s.preset;
+      btn.classList.toggle('active', presetActive);
+      btn.setAttribute('aria-pressed', presetActive ? 'true' : 'false');
     });
 
     renderProtoGrids();
@@ -205,7 +207,7 @@ var UI = (function() {
       function toggleCard() {
         var idx = AetherCore.state.selectedProtocols.indexOf(p.id);
         if (naiveLocked && idx < 0) {
-          AetherCore.toast('搭载此协议需要先到TLS证书管理选真证书再回来勾选此协议。', true);
+          AetherCore.toast('搭载此协议先到第一页绑定域名', true);
           return;
         }
         if (idx >= 0) AetherCore.state.selectedProtocols.splice(idx, 1);
@@ -327,6 +329,7 @@ var UI = (function() {
 
       var extraNotes = [];
       if (p.cipher) extraNotes.push('加密方式：' + p.cipher);
+      if (id === 'xr-socks5') extraNotes.push('注意：Socks5 为纯明文协议（账号密码也明文传输），严禁从国内直连过墙；仅限中转落地、本地转发与链式代理。监听地址选 127.0.0.1 可只对本机开放。');
       if (AetherCore.isArgoProto(p, cfg, AetherCore.state)) {
         extraNotes.push('当前已绑定至 Argo 隧道承载节点（服务端已自动脱去 TLS，本地监听端口同步给 cloudflared）');
         if ((p.fields || []).some(function(f) { return f.id === 'sni'; })) {

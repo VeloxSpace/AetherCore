@@ -157,6 +157,10 @@
       errors.push('NaiveProxy 需真证书（sslip.io / ACME / 带域名手动证书）才能使用；当前为自签证书，请改选证书或取消 NaiveProxy。');
     }
 
+    if (s.selectedProtocols.indexOf('xr-socks5') >= 0) {
+      warnings.push('Socks5 为纯明文协议，严禁直连过墙（握手与流量全明文，最易被识别封锁）；仅限中转落地、本地转发与链式代理。');
+    }
+
     if (s.features.argo.enabled) {
       var argoPort = AC.getArgoPort(s);
       if (!Number.isInteger(argoPort) || argoPort < 1 || argoPort > 65535) {

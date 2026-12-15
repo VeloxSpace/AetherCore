@@ -170,7 +170,7 @@ var Wizard = (function() {
       tok = encodeURIComponent(tok);
       var items = [
         ['Base64 通用', subScheme + '://' + subHost + ':' + port + '/' + tok + '/base64'],
-        ['Clash Meta', subScheme + '://' + subHost + ':' + port + '/' + tok + '/clash.yaml'],
+        ['Clash Meta / Mihomo', subScheme + '://' + subHost + ':' + port + '/' + tok + '/clash.yaml'],
         ['Sing-box', subScheme + '://' + subHost + ':' + port + '/' + tok + '/singbox.json']
       ];
       aggLinksBox.innerHTML = items.map(function(row) {

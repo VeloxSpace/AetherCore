@@ -14,7 +14,7 @@
         if (!p) return false;
         return !!p.needsCert;
       });
-      if (!needsCert && !state.features.sub.enabled && state.features.cert.type === 'selfsign') return 'rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem" "${AC_DIR}/cert_sha256"\n# 跳过证书生成\n';
+      if (!needsCert && !state.features.sub.enabled && state.features.cert.type === 'selfsign') return 'stored_domain="$(cat "${AC_DIR}/cert_domain" 2>/dev/null || true)"\n' + acmeRemoveLine() + '\nrm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem" "${AC_DIR}/cert_sha256"\n# 跳过证书生成\n';
 
       var cert = state.features.cert;
       var domain = state.domain || 'www.cloudflare.com';
@@ -74,12 +74,14 @@
         lines.push('  mkdir -p "${AC_DIR}/certs/acme/${acme_domain}"');
         lines.push('  cp -f "${AC_DIR}/certs/cert.pem" "${AC_DIR}/certs/fullchain.pem" "${AC_DIR}/certs/key.pem" "${AC_DIR}/certs/acme/${acme_domain}/"');
       } else if (cert.type === 'manual' && cert.certPath && cert.keyPath) {
+        lines.push('  ' + acmeRemoveLine());
         lines.push('  [ -f ' + AC.shellQuote(cert.certPath) + ' ] && [ -f ' + AC.shellQuote(cert.keyPath) + ' ] || log_error "手动证书路径不存在"');
         lines.push('  install -m 644 ' + AC.shellQuote(cert.certPath) + ' "${AC_DIR}/certs/cert.pem" && install -m 600 ' + AC.shellQuote(cert.keyPath) + ' "${AC_DIR}/certs/key.pem"');
         lines.push('  cp -f "${AC_DIR}/certs/cert.pem" "${AC_DIR}/certs/fullchain.pem"');
         if (state.domain) lines.push("  printf '%s\\n' " + AC.shellQuote(state.domain) + ' > "${AC_DIR}/cert_domain"');
         else lines.push('  rm -f "${AC_DIR}/cert_domain"');
       } else {
+        lines.push('  ' + acmeRemoveLine());
         lines.push('  rm -f "${AC_DIR}/cert_domain" "${AC_DIR}/certs/fullchain.pem"');
         var ipSan = ' && { if [[ "$VPS_IP" == *:* || "$VPS_IP" =~ ^[0-9]+(\\.[0-9]+){3}$ ]]; then openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkip "$VPS_IP" 2>/dev/null | grep -q "does match certificate"; fi; }';
         lines.push('  if [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkhost ' + AC.shellQuote(domain) + ' 2>/dev/null | grep -q "does match certificate"' + ipSan + ' && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
@@ -111,4 +113,16 @@
       return lines.join('\n');
     }
   };
+
+  // Switching away from ACME must also stop acme.sh renewing the old
+  // domain: its 60-day cron would rewrite the real cert over the
+  // self-signed/manual one and restart the cores. Gated on the
+  // owns-acme marker so a domain the user manages with the same
+  // acme.sh outside AetherCore is left alone. The v20.12 archive
+  // keeps the cert, so switching back needs no re-issue.
+  function acmeRemoveLine() {
+    return 'if [ -n "$stored_domain" ] && [ -f /usr/local/share/aethercore/owns-acme ] && [ -f "$HOME/.acme.sh/acme.sh" ]; then ' +
+      '"$HOME/.acme.sh/acme.sh" --remove -d "$stored_domain" >/dev/null 2>&1 || true; ' +
+      '"$HOME/.acme.sh/acme.sh" --remove -d "$stored_domain" --ecc >/dev/null 2>&1 || true; fi';
+  }
 })(typeof window !== 'undefined' ? window : global);
