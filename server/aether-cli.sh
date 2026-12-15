@@ -177,7 +177,7 @@ upgrade_cores() {
   esac
 
   if [[ "$target" == all || "$target" == xray ]]; then
-    if [ -x /usr/local/bin/xray ] && [ -f /usr/local/share/aethercore/owns-xray ]; then
+    if [ -x /usr/local/bin/xray ]; then
       work=$(mktemp -d /tmp/ac-xray-upgrade.XXXXXX)
       backup="/usr/local/xray.ac-backup.$$"
       if ! ver=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/XTLS/Xray-core/releases/latest" 2>/dev/null | sed -n 's#.*/tag/\(v[0-9][^/]*\)$#\1#p') || [ -z "$ver" ]; then rm -rf "$work"; echo "[ERR] 获取 Xray 版本失败"; return 1; fi
@@ -198,12 +198,12 @@ upgrade_cores() {
       rm -rf "$backup" "$work"
       echo "[OK] Xray 已升级至 ${ver}，服务健康检查通过"
     elif [[ "$target" == xray ]]; then
-      echo "[ERR] Xray 未安装或不是由 AetherCore 管理，拒绝覆盖外部内核"; return 1
+      echo "[ERR] Xray 未安装，无法升级"; return 1
     fi
   fi
 
   if [[ "$target" == all || "$target" == singbox ]]; then
-    if [ -x /usr/local/bin/sing-box ] && [ -f /usr/local/share/aethercore/owns-singbox ]; then
+    if [ -x /usr/local/bin/sing-box ]; then
       work=$(mktemp -d /tmp/ac-singbox-upgrade.XXXXXX)
       backup="${work}/sing-box.old"
       if ! ver=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/SagerNet/sing-box/releases/latest" 2>/dev/null | sed -n 's#.*/tag/v\([0-9][^/]*\)$#\1#p') || [ -z "$ver" ]; then rm -rf "$work"; echo "[ERR] 获取 Sing-box 版本失败"; return 1; fi
@@ -225,7 +225,7 @@ upgrade_cores() {
       rm -rf "$work"
       echo "[OK] Sing-box 已升级至 v${ver}，服务健康检查通过"
     elif [[ "$target" == singbox ]]; then
-      echo "[ERR] Sing-box 未安装或不是由 AetherCore 管理，拒绝覆盖外部内核"; return 1
+      echo "[ERR] Sing-box 未安装，无法升级"; return 1
     fi
   fi
 }
@@ -307,25 +307,21 @@ PYRESET
       ufw reload 2>/dev/null || firewall-cmd --reload 2>/dev/null || true
     fi
     rm -rf /etc/aethercore /opt/aethercore /usr/local/bin/aether /usr/local/bin/ac-warp-watchdog.sh /usr/local/bin/ac-argo-sync.sh /var/log/aethercore
-    if [ -f /usr/local/share/aethercore/owns-xray ]; then rm -rf /usr/local/xray /usr/local/bin/xray /usr/local/share/aethercore/owns-xray; fi
-    if [ -f /usr/local/share/aethercore/owns-singbox ]; then rm -f /usr/local/bin/sing-box /usr/local/share/aethercore/owns-singbox; fi
-    # v13: del used to leave three things behind — the cloudflared binary
-    # (installed by the Argo deploy step), the acme.sh install (it holds
-    # the DNS API token and its renewal cron), and the marker dir.
-    # v20.5: cloudflared and acme.sh are only removed when AetherCore
-    # installed them (owns-cloudflared / owns-acme markers, same pattern
-    # as owns-xray / owns-singbox). A pre-existing cloudflared (e.g.
-    # shared with another tool) or a pre-existing ~/.acme.sh keeps
-    # working after del; only the marker dir itself goes, and only when
-    # empty (rmdir), so nothing unmarked is ever deleted here.
-    if [ -f /usr/local/share/aethercore/owns-cloudflared ]; then rm -f /usr/local/bin/cloudflared /usr/local/share/aethercore/owns-cloudflared; fi
-    if [ -f /usr/local/share/aethercore/owns-acme ]; then
-      if command -v crontab &>/dev/null && crontab -l 2>/dev/null | grep -q 'acme.sh'; then
-        crontab -l 2>/dev/null | grep -v 'acme.sh' | crontab - 2>/dev/null || true
-      fi
-      rm -rf "$HOME/.acme.sh" /usr/local/share/aethercore/owns-acme
+    rm -rf /usr/local/xray /usr/local/bin/xray
+    rm -f /usr/local/bin/sing-box
+    # del is a thorough uninstall (owner decision 2026-12-15): every
+    # component AetherCore may have installed goes unconditionally —
+    # kernels, the cloudflared binary, the acme.sh install (it holds
+    # the DNS API token and its renewal cron; the cron lines go too,
+    # otherwise cron keeps calling a deleted script), and the legacy
+    # marker dir from older installs. No ownership-marker protection
+    # for hypothetical shared installs; switching deployment method
+    # or script means the cert and cores go with del, not stay behind.
+    rm -f /usr/local/bin/cloudflared
+    if command -v crontab &>/dev/null && crontab -l 2>/dev/null | grep -q 'acme.sh'; then
+      crontab -l 2>/dev/null | grep -v 'acme.sh' | crontab - 2>/dev/null || true
     fi
-    rmdir /usr/local/share/aethercore 2>/dev/null || true
+    rm -rf "$HOME/.acme.sh" /usr/local/share/aethercore
     echo "[OK] AetherCore 已完整卸载（服务、DNAT 跳跃与放行端口均已清理）" ;;
   *)
     echo "======================================="

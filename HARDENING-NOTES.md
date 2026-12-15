@@ -76,7 +76,7 @@
 - Core upgrades stage new binaries, pre-check configs, verify service health, and restore previous binaries on failure.
 - Alpine/OpenRC is rejected explicitly; the service model requires a running systemd environment.
 - Required dependency installation failures are no longer silently ignored.
-- Core ownership markers prevent overwriting/removing unowned Xray/Sing-box binaries. Uninstall removes only firewall rules AetherCore recorded as newly created, with manager-specific tracking.
+- No ownership markers: deploy/upgrade overwrite and uninstall removes core binaries unconditionally (owner decision 2026-12-15). Uninstall removes only firewall rules AetherCore recorded as newly created, with manager-specific tracking.
 - Argo/subscription file updates use private atomic writes. `aether sub-reset` updates both runtime state and the saved compact config.
 - Persisted the detected VPS IP for stable subscription URLs, including IPv6 bracket formatting.
 - Added `AC_REF` source pinning. Local ZIP installs use bundled JS generators and retain local-source mode; `AC_FORCE_REMOTE=1` explicitly switches to remote modules.
@@ -110,4 +110,4 @@ No live VPS deployment, Xray/Sing-box binary config check, browser rendering, or
 
 For a local ZIP install, extract the package and run `AC_CFG='…' bash ./install.sh` from the extracted directory so the bundled generator modules are used. For remote bootstrap, pin `AC_REF` to the reviewed commit SHA after publishing the modified source; the convenience default remains `main`.
 
-Before testing on an existing VPS, back up `/etc/aethercore`, the current core binaries/configs, systemd unit files, and firewall state. Older AetherCore installations without ownership markers will leave their core binaries in place on uninstall rather than risk deleting a third-party binary.
+Before testing on an existing VPS, back up `/etc/aethercore`, the current core binaries/configs, systemd unit files, and firewall state. Uninstall deletes core binaries, cloudflared and `~/.acme.sh` unconditionally, including anything that pre-dated AetherCore at those paths.

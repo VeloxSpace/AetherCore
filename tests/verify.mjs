@@ -857,8 +857,8 @@ assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changel
 // calibre was inconsistent. Entering Step 4 now never blocks.
 const v13Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v13Index.includes('?v=1.5.6'), 'No asset may still reference the stale ?v=1.5.6 cache-buster');
-assert.ok(v13Index.includes('js/wizard.js?v=1.5.33'), 'wizard.js must be referenced with the bumped ?v=1.5.33 cache-buster');
-assert.ok(v13Index.includes('js/validator.js?v=1.5.33'), 'validator.js must be referenced with the bumped ?v=1.5.33 cache-buster');
+assert.ok(v13Index.includes('js/wizard.js?v=1.5.34'), 'wizard.js must be referenced with the bumped ?v=1.5.34 cache-buster');
+assert.ok(v13Index.includes('js/validator.js?v=1.5.34'), 'validator.js must be referenced with the bumped ?v=1.5.34 cache-buster');
 const v13AcmeState = AC.defaultState();
 v13AcmeState.serverIp = '203.0.113.10';
 v13AcmeState.selectedProtocols = ['xr-vless-reality'];
@@ -878,8 +878,9 @@ assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changel
 // `aether restart` (already in the CLI + its help text, no new logic)
 // must be in both lists. (c) `aether del` left the cloudflared binary,
 // the ~/.acme.sh install (DNS API token + renewal cron) and the marker
-// dir behind — all three must now be cleaned, while unmarked
-// third-party kernels stay protected by the owns-* guards.
+// dir behind — all three must now be cleaned. (v20.14 removed the
+// whole ownership-marker family: del deletes everything
+// unconditionally, no marker guards anywhere — see §59.)
 const v13Card = v13Index.slice(v13Index.indexOf('部署后常用运维命令'), v13Index.indexOf('</section>', v13Index.indexOf('部署后常用运维命令')));
 const v13CardOrder = ['aether status', 'aether nodes', 'aether sub', 'aether sub-reset', 'aether warp selective', 'aether update', 'aether upgrade', 'aether restart', 'aether cmd', 'aether del'];
 let v13Prev = -1;
@@ -908,10 +909,11 @@ const v13Del = v13Cli.slice(v13Cli.indexOf('del|uninstall)'), v13Cli.indexOf('[O
 assert.ok(v13Del.includes('rm -f /usr/local/bin/cloudflared'), 'del must remove the cloudflared binary');
 assert.ok(v13Del.includes('rm -rf "$HOME/.acme.sh"'), 'del must remove the ~/.acme.sh install (DNS API token)');
 assert.ok(v13Del.includes("grep -v 'acme.sh'"), 'del must also drop the acme.sh renewal cron entry');
-assert.ok(v13Del.includes('rmdir /usr/local/share/aethercore'), 'del must remove the marker dir when empty');
-assert.ok(!v13Del.includes('rm -rf /usr/local/share/aethercore'), 'del must not rm -rf the marker dir (unmarked files must survive)');
-assert.ok(v13Del.includes("if [ -f /usr/local/share/aethercore/owns-xray ]"), 'del must still guard xray removal behind the owns-xray marker');
-assert.ok(v13Del.includes("if [ -f /usr/local/share/aethercore/owns-singbox ]"), 'del must still guard sing-box removal behind the owns-singbox marker');
+assert.ok(v13Del.includes('rm -rf "$HOME/.acme.sh" /usr/local/share/aethercore'), 'del must rm -rf the legacy marker dir');
+assert.ok(!v13Del.includes('rmdir /usr/local/share/aethercore'), 'del must not leave the marker dir behind when non-empty');
+assert.ok(!v13Del.includes('owns-'), 'del must not guard any removal behind ownership markers');
+assert.ok(v13Del.includes('rm -rf /usr/local/xray /usr/local/bin/xray'), 'del must remove Xray unconditionally');
+assert.ok(v13Del.includes('rm -f /usr/local/bin/sing-box'), 'del must remove Sing-box unconditionally');
 assert.ok(v13Cli.includes('aether restart         重启全部服务'), 'CLI help must already list aether restart (no new CLI logic was added for it)');
 assert.ok(v12Changelog.slice(v12Changelog.indexOf('## [Unreleased]'), v12Changelog.indexOf('## [1.4.4]')).includes('Ops-Command Lists Complete'), 'Unreleased section must record the v13 ops-list / del fix');
 
@@ -1002,12 +1004,12 @@ assert.ok(v14UiSrc.includes("line += ' · 监听端口：' + listenPort"), 'Step
 // Cache-buster: every script change moves it; nothing may still point
 // at the v13 version.
 assert.ok(!v14Index.includes('?v=1.5.8'), 'No asset may still reference the stale ?v=1.5.8 cache-buster');
-assert.ok(v14Index.includes('js/wizard.js?v=1.5.33'), 'wizard.js must be referenced with the bumped ?v=1.5.33 cache-buster');
-assert.ok(v14Index.includes('js/validator.js?v=1.5.33'), 'validator.js must be referenced with the bumped ?v=1.5.33 cache-buster');
-assert.ok(v14Index.includes('js/theme.js?v=1.5.33'), 'theme.js must be referenced with the bumped ?v=1.5.33 cache-buster');
-assert.ok(v14Index.includes('js/rail.js?v=1.5.33'), 'rail.js must be referenced with the bumped ?v=1.5.33 cache-buster');
-assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.33'), 'cmdline.js must be referenced with the bumped ?v=1.5.33 cache-buster');
-assert.ok(v14Index.includes('js/ui.js?v=1.5.33'), 'ui.js must be referenced with the bumped ?v=1.5.33 cache-buster');
+assert.ok(v14Index.includes('js/wizard.js?v=1.5.34'), 'wizard.js must be referenced with the bumped ?v=1.5.34 cache-buster');
+assert.ok(v14Index.includes('js/validator.js?v=1.5.34'), 'validator.js must be referenced with the bumped ?v=1.5.34 cache-buster');
+assert.ok(v14Index.includes('js/theme.js?v=1.5.34'), 'theme.js must be referenced with the bumped ?v=1.5.34 cache-buster');
+assert.ok(v14Index.includes('js/rail.js?v=1.5.34'), 'rail.js must be referenced with the bumped ?v=1.5.34 cache-buster');
+assert.ok(v14Index.includes('js/generators/cmdline.js?v=1.5.34'), 'cmdline.js must be referenced with the bumped ?v=1.5.34 cache-buster');
+assert.ok(v14Index.includes('js/ui.js?v=1.5.34'), 'ui.js must be referenced with the bumped ?v=1.5.34 cache-buster');
 const v14Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v14Changelog.slice(v14Changelog.indexOf('## [Unreleased]'), v14Changelog.indexOf('## [1.4.4]')).includes('Step-1 Validation Blocks Next (v14)'), 'Unreleased section must record the v14 Step-1 fix');
 
@@ -1127,7 +1129,7 @@ for (const id of ['xr-xhttp-tls', 'xr-vless-ws', 'xr-vless-grpc', 'xr-vmess-ws',
 }
 const v15Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v15Index.includes('?v=1.5.9'), 'No asset may still reference the stale ?v=1.5.9 cache-buster');
-assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.33'), 'registry.js must be referenced with the bumped ?v=1.5.33 cache-buster');
+assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.34'), 'registry.js must be referenced with the bumped ?v=1.5.34 cache-buster');
 const v15Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v15Changelog.slice(v15Changelog.indexOf('## [Unreleased]'), v15Changelog.indexOf('## [1.4.4]')).includes('CDN Preferred IP Only Lands on Argo (v15)'), 'Unreleased section must record the v15 CDN/Argo fix');
 
@@ -1159,7 +1161,7 @@ const v16HopSh = AC.features.portHop.generate(v16Hop);
 assert.ok(!v16HopSh.includes('50000'), 'Generated DNAT script must not reference the old 50000 end');
 const v16Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v16Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v16Index.includes('js/state.js?v=1.5.33'), 'state.js must be referenced with the bumped ?v=1.5.33 cache-buster');
+assert.ok(v16Index.includes('js/state.js?v=1.5.34'), 'state.js must be referenced with the bumped ?v=1.5.34 cache-buster');
 const v16Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-Hop Default Range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
 
@@ -1264,7 +1266,7 @@ const v17Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM 加密档 (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
 const v17Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v17Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.33'), 'cdn.js must be referenced with the bumped ?v=1.5.33 cache-buster');
+assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.34'), 'cdn.js must be referenced with the bumped ?v=1.5.34 cache-buster');
 
 // 25. v18: reverse import keeps filled Step-1 fields; the Step-4
 // read-only line is four items on direct nodes and never shows
@@ -1440,8 +1442,8 @@ assert.ok(!v18Hy2Html.includes('SNI：'), 'A protocol with no SNI field must sho
 // (d) Cache-buster moves with the script change; changelog records it.
 const v18Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v18Index.includes('?v=1.5.11'), 'No asset may still reference the stale ?v=1.5.11 cache-buster');
-assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.33'), 'cmdline.js must be referenced with the bumped ?v=1.5.33 cache-buster');
-assert.ok(v18Index.includes('js/ui.js?v=1.5.33'), 'ui.js must be referenced with the bumped ?v=1.5.33 cache-buster');
+assert.ok(v18Index.includes('js/generators/cmdline.js?v=1.5.34'), 'cmdline.js must be referenced with the bumped ?v=1.5.34 cache-buster');
+assert.ok(v18Index.includes('js/ui.js?v=1.5.34'), 'ui.js must be referenced with the bumped ?v=1.5.34 cache-buster');
 const v18Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('反向导入不再清空已填内容 (v18)'), 'Unreleased section must record the v18 import fix');
 assert.ok(v18Changelog.slice(v18Changelog.indexOf('## [Unreleased]'), v18Changelog.indexOf('## [1.4.4]')).includes('第 4 步只读生效行补齐四项、SNI 不再显示占位符 (v18)'), 'Unreleased section must record the v18 Step-4 fix');
@@ -1536,9 +1538,9 @@ assert.ok(v19Sh.includes('复用已保存的 Sing-box Reality 密钥'), 'Deploy 
 // (d) Cache-buster moves with the script change; changelog records it.
 const v19Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v19Index.includes('?v=1.5.12'), 'No asset may still reference the stale ?v=1.5.12 cache-buster');
-assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.33'), 'bash.js must be referenced with the bumped ?v=1.5.33 cache-buster');
-assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.33'), 'cdn.js must be referenced with the bumped ?v=1.5.33 cache-buster');
-assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.33'), 'edge.js must be referenced with the bumped ?v=1.5.33 cache-buster');
+assert.ok(v19Index.includes('js/generators/bash.js?v=1.5.34'), 'bash.js must be referenced with the bumped ?v=1.5.34 cache-buster');
+assert.ok(v19Index.includes('js/protocols/xray/cdn.js?v=1.5.34'), 'cdn.js must be referenced with the bumped ?v=1.5.34 cache-buster');
+assert.ok(v19Index.includes('js/protocols/singbox/edge.js?v=1.5.34'), 'edge.js must be referenced with the bumped ?v=1.5.34 cache-buster');
 const v19Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('Reality 密钥自检+持久化 (v19)'), 'Unreleased section must record the v19 Reality fix');
 assert.ok(v19Changelog.slice(v19Changelog.indexOf('## [Unreleased]'), v19Changelog.indexOf('## [1.4.4]')).includes('VMess allowInsecure 改布尔值 (v19)'), 'Unreleased section must record the v19 VMess fix');
@@ -1575,8 +1577,8 @@ for (const id of v191Reality.selectedProtocols) {
 }
 const v191Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(!v191Index.includes('?v=1.5.15'), 'No asset may still reference the stale ?v=1.5.15 cache-buster');
-assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.33'), 'reality.js must be referenced with the bumped ?v=1.5.33 cache-buster');
-assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.33'), 'reality-tls.js must be referenced with the bumped ?v=1.5.33 cache-buster');
+assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.34'), 'reality.js must be referenced with the bumped ?v=1.5.34 cache-buster');
+assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.34'), 'reality-tls.js must be referenced with the bumped ?v=1.5.34 cache-buster');
 
 
 // §27 (v20): VMess scy/cipher/security pinned to aes-128-gcm; link keeps
@@ -1692,7 +1694,7 @@ const v203Html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.ok(v203Html.includes('id="f-argo-service-url"'), 'fixed Argo section must have the Service URL field');
 assert.ok(v203Html.includes('http://127.0.0.1:8880'), 'Service URL must default to http://127.0.0.1:<carrier port>, never https');
 assert.ok(v203Html.includes('id="btn-copy-argo-url"'), 'Service URL must have a copy button');
-assert.ok(v203Html.includes('?v=1.5.33'), 'cache stamp must be 1.5.33 after the v20.12 rebase');
+assert.ok(v203Html.includes('?v=1.5.34'), 'cache stamp must be 1.5.34 after the v20.12 rebase');
 const v203Ui = fs.readFileSync(path.join(ROOT, 'web/js/ui.js'), 'utf8');
 assert.ok(v203Ui.includes("setVal('f-argo-service-url', 'http://127.0.0.1:'"), 'form fill must sync the Service URL with the Argo port');
 assert.ok(v203Ui.includes("urlInp.value = 'http://127.0.0.1:' + syncedPort"), 'carrier switch must sync the Service URL with the new port');
@@ -2063,10 +2065,10 @@ assert.ok(v203Unreleased.includes('SB-VMess-WS 自签 SNI 与证书对齐 (v20.5
 // (1) Port-hop cleanup must only delete rules carrying the aethercore-hop
 // mark: the by-port fallback (grep "to:.*:<port>") deleted any other
 // service's DNAT rule that forwarded to the same target port (e.g. Hy2
-// on 8443) on redeploy, hop-off, or aether del. (2) aether del must only
-// remove cloudflared / acme.sh it installed itself: both are now guarded
-// by owns-cloudflared / owns-acme markers, same pattern as owns-xray /
-// owns-singbox. (3) A local-ZIP deploy must use the ZIP's own server/CLI
+// on 8443) on redeploy, hop-off, or aether del. (2) aether del used to
+// remove cloudflared / acme.sh only behind ownership markers — v20.14
+// removed the whole marker family, del now deletes everything
+// unconditionally (see §59). (3) A local-ZIP deploy must use the ZIP's own server/CLI
 // instead of pulling remote main. (4) Switching presets must reset
 // feature configs to defaults first. (5) install.sh must define
 // log_error before the AC_REF check calls it. (6) The 429 body must say
@@ -2092,14 +2094,11 @@ assert.ok(v205Del.includes('aethercore-hop'), 'aether del must still clean marke
 assert.ok(!v205Del.includes('to:.*:'), 'aether del must not delete DNAT rules by target port either');
 assert.ok(!v205Del.includes('old_hops'), 'aether del must not read hop_ports.txt any more');
 const v205ArgoSrc = fs.readFileSync(path.join(JS_DIR, 'features/argo.js'), 'utf8');
-assert.ok(v205ArgoSrc.includes('owns-cloudflared'), 'argo deploy must record the owns-cloudflared marker when it downloads cloudflared');
-assert.ok(v205ArgoSrc.indexOf('owns-cloudflared') > v205ArgoSrc.indexOf('cloudflared-linux-${CF_ARCH}'), 'owns-cloudflared must be written by the install step, not unconditionally');
-assert.ok(certSource.includes('owns-acme'), 'cert deploy must record the owns-acme marker when it installs acme.sh');
-assert.ok(certSource.indexOf('owns-acme') > certSource.indexOf('get.acme.sh'), 'owns-acme must be written by the install step');
-assert.ok(v205Del.includes('if [ -f /usr/local/share/aethercore/owns-cloudflared ]'), 'del must guard cloudflared removal behind the owns-cloudflared marker');
-assert.ok(v205Del.includes('if [ -f /usr/local/share/aethercore/owns-acme ]'), 'del must guard acme.sh removal behind the owns-acme marker');
-assert.ok(v205Del.indexOf('rm -f /usr/local/bin/cloudflared') > v205Del.indexOf('owns-cloudflared'), 'cloudflared removal must sit inside the owns-cloudflared guard');
-assert.ok(v205Del.indexOf('rm -rf "$HOME/.acme.sh"') > v205Del.indexOf('owns-acme'), 'acme.sh removal must sit inside the owns-acme guard');
+assert.ok(!v205ArgoSrc.includes('owns-'), 'argo deploy must not write ownership markers');
+assert.ok(!certSource.includes('owns-'), 'cert deploy must not write ownership markers');
+assert.ok(!v205Del.includes('owns-'), 'del must not guard cloudflared/acme.sh removal behind ownership markers');
+assert.ok(v205Del.includes('rm -f /usr/local/bin/cloudflared'), 'del must remove cloudflared unconditionally');
+assert.ok(v205Del.includes('rm -rf "$HOME/.acme.sh"'), 'del must remove the acme.sh install unconditionally');
 const v205SubSrvSrc = fs.readFileSync(path.join(JS_DIR, 'generators/sub-server.js'), 'utf8');
 assert.ok(v205SubSrvSrc.includes('AC_LOCAL_SOURCE'), 'deploy script must use the local ZIP server/CLI when AC_LOCAL_SOURCE points at it');
 assert.ok(v205SubSrvSrc.includes('source_mode'), 'deploy script must respect a local source_mode instead of pulling remote main');
@@ -2318,7 +2317,7 @@ const v207VerifySrc = fs.readFileSync(path.join(ROOT, 'tests/verify.mjs'), 'utf8
 assert.ok(v207VerifySrc.includes('AETHER_BASH'), 'the test suite must honour an AETHER_BASH override');
 assert.ok(v207VerifySrc.includes('resolveBash'), 'the test suite must resolve bash (Git Bash / WSL) instead of assuming plain bash');
 const v207Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(v207Index.includes('?v=1.5.33'), 'wizard cache stamp must be ?v=1.5.33');
+assert.ok(v207Index.includes('?v=1.5.34'), 'wizard cache stamp must be ?v=1.5.34');
 assert.ok(!v207Index.includes('?v=1.5.22'), 'no stale ?v=1.5.22 reference may remain');
 assert.ok(v203Unreleased.includes('aether update 回滚不再删自己的备份 (v20.7)'), 'Unreleased section must record the v20.7 rollback item');
 assert.ok(v203Unreleased.includes('服务端 APP_RULES 与前端 WARP 域名表对齐 (v20.7)'), 'Unreleased section must record the v20.7 APP_RULES item');
@@ -2437,7 +2436,7 @@ const v208Script = AC.generators.bash.generate(AC.state);
 assert.ok(!v208Script.includes('old.example.com'), 'the generated state.json must not carry a stale fixed Argo domain after switching to temp');
 assert.ok(!v208Script.includes('old-token'), 'the generated state.json must not carry a stale fixed Argo token after switching to temp');
 const v208Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(v208Index.includes('?v=1.5.33'), 'wizard cache stamp must be ?v=1.5.33');
+assert.ok(v208Index.includes('?v=1.5.34'), 'wizard cache stamp must be ?v=1.5.34');
 assert.ok(!v208Index.includes('?v=1.5.23'), 'no stale ?v=1.5.23 reference may remain');
 assert.ok(v203Unreleased.includes('VLESS Reality 流控下拉框去掉“无”，Vision 写死 (v20.8)'), 'Unreleased section must record the v20.8 flow item');
 assert.ok(v203Unreleased.includes('第 4 步卡片底部摘要改端口后立即更新 (v20.8)'), 'Unreleased section must record the v20.8 summary item');
@@ -2491,7 +2490,7 @@ const v209NoWarpSh = AC.generators.bash.generate(AC.state);
 assert.ok(!v209NoWarpSh.includes('wait_warp_ready 40001'), 'a deployment with WARP off must not probe the Xray WARP endpoint');
 assert.ok(!v209NoWarpSh.includes('wait_warp_ready 40000'), 'a deployment with WARP off must not probe the sing-box WARP endpoint');
 const v209Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-assert.ok(v209Index.includes('?v=1.5.33'), 'wizard cache stamp must be ?v=1.5.33');
+assert.ok(v209Index.includes('?v=1.5.34'), 'wizard cache stamp must be ?v=1.5.34');
 assert.ok(!v209Index.includes('?v=1.5.24'), 'no stale ?v=1.5.24 reference may remain');
 assert.ok(v203Unreleased.includes('aether warp 热切换不再因校验临时文件缺 .json 后缀失败 (v20.9)'), 'Unreleased section must record the v20.9 warp-switch item');
 assert.ok(v203Unreleased.includes('部署完先验 WARP 出口再报完成 (v20.9)'), 'Unreleased section must record the v20.9 WARP-readiness item');
@@ -2685,7 +2684,7 @@ assert.ok(v203Unreleased.includes('第 4 步卡片摘要改走稳定 id、搜索
 assert.ok(v203Unreleased.includes('第 5 步节点链接也不从词中断开 (v20.11-fix)'), 'Unreleased section must record the v20.11-fix node-uri item');
 assert.ok(v203Unreleased.includes('第 5 步节点链接只在 / & ? = 处断行 (v20.11-fix2)'), 'Unreleased section must record the v20.11-fix2 node-link wbr item');
 assert.ok(v203Unreleased.includes('第 5 步节点链接长段按 16 字符切块、只在 <wbr> 处断行 (v20.11-fix3)'), 'Unreleased section must record the v20.11-fix3 node-link chunk item');
-assert.ok(v2011Index.includes('?v=1.5.33'), 'the cache stamp must be ?v=1.5.33 after the v20.11-fix3 change');
+assert.ok(v2011Index.includes('?v=1.5.34'), 'the cache stamp must be ?v=1.5.34 after the v20.11-fix3 change');
 
 
 // ---- Faithful DOM (for §53) ----
@@ -3370,7 +3369,7 @@ if (BASH) {
   console.warn('[WARN] no bash found (set AETHER_BASH); skipping bash -n syntax check for v212-cert-archive');
 }
 // Bookkeeping: stamp and changelog.
-assert.ok(v209Index.includes('?v=1.5.33'), 'wizard cache stamp must be ?v=1.5.33');
+assert.ok(v209Index.includes('?v=1.5.34'), 'wizard cache stamp must be ?v=1.5.34');
 assert.ok(!v209Index.includes('?v=1.5.26'), 'no stale ?v=1.5.26 reference may remain');
 assert.ok(v203Unreleased.includes('WARP 双核凭据隔离，热切换不再同钥抢握手 (v20.12)'), 'Unreleased section must record the v20.12 split-credential item');
 assert.ok(v203Unreleased.includes('热切换失败自愈：重启不行就重签独立凭据 (v20.12)'), 'Unreleased section must record the v20.12 self-heal item');
@@ -3495,7 +3494,8 @@ const v213NormalSub = JSON.parse(AC.generators.singboxSub.generate(AC.state));
 const v213RemoteDns = v213NormalSub.dns.servers.find((s) => s.tag === 'remote');
 assert.ok(v213RemoteDns && v213RemoteDns.detour !== 'direct', 'normal sing-box subscription must keep remote DNS detouring via the first node');
 assert.equal(v213NormalSub.dns.final, 'remote', 'normal sing-box subscription must keep remote as final resolver');
-// (5) acme --remove on selfsign/manual switch, gated on owns-acme.
+// (5) acme --remove on selfsign/manual switch. (v20.14 dropped the
+// ownership-marker gate — see §58; existing installs never have it.)
 const v213CertState = (type, protos) => {
   const st = AC.defaultState();
   st.serverIp = '203.0.113.10';
@@ -3507,7 +3507,7 @@ const v213CertState = (type, protos) => {
 const v213SelfsignSh = AC.features.cert.generate(v213CertState('selfsign', ['xr-trojan']));
 assert.ok(v213SelfsignSh.includes('--remove -d "$stored_domain"'), 'selfsign switch must remove the old domain from acme.sh renewal');
 assert.ok(v213SelfsignSh.includes('--remove -d "$stored_domain" --ecc'), 'selfsign switch must remove the ECC variant too');
-assert.ok(v213SelfsignSh.includes('[ -f /usr/local/share/aethercore/owns-acme ]'), 'acme --remove must be gated on the owns-acme marker');
+assert.ok(!v213SelfsignSh.includes('owns-'), 'acme --remove must not be gated on an ownership marker (existing installs never have it)');
 assert.ok(v213SelfsignSh.indexOf('--remove') < v213SelfsignSh.indexOf('rm -f "${AC_DIR}/cert_domain"'), 'acme --remove must run before cert_domain is deleted');
 const v213ManualState = v213CertState('manual', ['xr-trojan']);
 v213ManualState.features.cert.certPath = '/root/cert.pem';
@@ -3584,9 +3584,80 @@ assert.equal((v209Index.match(/class="preset-check"/g) || []).length, 4, 'each s
 const v213CssSrc = fs.readFileSync(path.join(ROOT, 'web/css/components.css'), 'utf8');
 assert.ok(v213CssSrc.includes('.preset-check {'), 'preset check box style must exist');
 assert.ok(v213CssSrc.includes('.preset-card.active .preset-check'), 'active scenario must fill its check box');
+// §58 (v20.14): three cert gaps from the 2026-12-15 VPS test.
+// (1) acme --remove must fire on existing installs: no ownership gate
+// in any switch-away fragment (selfsign / manual / no-cert skip), and
+// the ACME branch writes no marker either (§59 removes the family).
+const v214AcmeSh = AC.features.cert.generate(v213AcmeState);
+assert.ok(!v214AcmeSh.includes('owns-'), 'ACME fragment must not write ownership markers');
+for (const [label, frag] of [['manual', AC.features.cert.generate(v213ManualState)], ['skip', v213SkipSh]]) {
+  assert.ok(frag.includes('--remove -d "$stored_domain"'), `${label} switch must remove the old domain from acme.sh renewal`);
+  assert.ok(!frag.includes('owns-'), `${label} acme --remove must not be gated on an ownership marker`);
+}
+// (2) Archive restore re-registers renewal: the restore block emits
+// --install-cert (ecc + plain, same reloadcmd as issuance) before the
+// reuse return, so switching back after --remove renews again.
+assert.ok(v214AcmeSh.indexOf('--install-cert') > -1
+  && v214AcmeSh.indexOf('--install-cert') < v214AcmeSh.indexOf('Reusing existing valid certificate'),
+  'archive restore must emit --install-cert before the reuse return');
+assert.equal(v214AcmeSh.split('--reloadcmd "systemctl restart ac-xray ac-singbox ac-sub').length - 1, 4,
+  'restore and issuance must each register the reloadcmd (ecc + plain)');
+// (3) Archive restore also triggers on domain mismatch, not only when
+// fullchain.pem is missing; archive completeness still required.
+assert.ok(v214AcmeSh.includes('{ [ ! -f "${AC_DIR}/certs/fullchain.pem" ] || [ "$stored_domain" != "$acme_domain" ]; }'),
+  'archive restore must trigger on missing fullchain OR domain mismatch');
+assert.ok(v214AcmeSh.includes('[ -f "${AC_DIR}/certs/acme/${acme_domain}/cert.pem" ]')
+  && v214AcmeSh.includes('[ -f "${AC_DIR}/certs/acme/${acme_domain}/fullchain.pem" ]')
+  && v214AcmeSh.includes('[ -f "${AC_DIR}/certs/acme/${acme_domain}/key.pem" ]'),
+  'archive restore must still require the full archive trio');
+if (BASH) {
+  for (const [label, frag] of [['v214-acme', v214AcmeSh], ['v214-manual', AC.features.cert.generate(v213ManualState)]]) {
+    const chk = spawnSync(BASH.cmd, BASH.args, { input: frag, encoding: 'utf8' });
+    assert.equal(chk.status, 0, `${label}: bash -n failed: ${chk.stderr}`);
+  }
+}
+// §59 (v20.14): ownership-marker family removed entirely (owner
+// decision 2026-12-15). del is a thorough uninstall: kernels,
+// cloudflared, acme.sh + cron and the legacy marker dir all go
+// unconditionally; deploy/upgrade no longer refuse to overwrite
+// unmarked binaries. No marker is written or read anywhere.
+const v214KernelState = AC.defaultState();
+v214KernelState.serverIp = '203.0.113.10';
+v214KernelState.selectedProtocols = ['xr-vless-reality', 'sb-hysteria2'];
+const v214KernelSh = AC.features.kernel.generate(v214KernelState);
+assert.ok(v214KernelSh.includes('install_xray()') && v214KernelSh.includes('install_singbox()'), 'kernel fragment must install both cores');
+assert.ok(!v214KernelSh.includes('owns-'), 'kernel fragment must not write or check ownership markers');
+assert.ok(!v214KernelSh.includes('拒绝覆盖'), 'kernel install must not refuse to overwrite unmarked binaries');
+const v214ArgoState = AC.defaultState();
+v214ArgoState.serverIp = '203.0.113.10';
+v214ArgoState.features.argo.enabled = true;
+const v214ArgoSh = AC.features.argo.generate(v214ArgoState);
+assert.ok(v214ArgoSh.includes('setup_argo()') && v214ArgoSh.includes('cloudflared-linux-'), 'argo fragment must install cloudflared');
+assert.ok(!v214ArgoSh.includes('owns-'), 'argo fragment must not write ownership markers');
+for (const rel of ['features/kernel.js', 'features/argo.js', 'features/cert.js']) {
+  assert.ok(!fs.readFileSync(path.join(JS_DIR, rel), 'utf8').includes('owns-'), `${rel} must not reference ownership markers`);
+}
+const v214Cli = fs.readFileSync(path.join(ROOT, 'server/aether-cli.sh'), 'utf8');
+assert.ok(!v214Cli.includes('owns-'), 'CLI must not reference ownership markers');
+assert.ok(v214Cli.includes('if [ -x /usr/local/bin/xray ]; then'), 'aether upgrade must upgrade Xray whenever the binary exists');
+assert.ok(v214Cli.includes('if [ -x /usr/local/bin/sing-box ]; then'), 'aether upgrade must upgrade Sing-box whenever the binary exists');
+assert.ok(!v214Cli.includes('拒绝覆盖外部内核'), 'aether upgrade must not refuse unmarked kernels');
+const v214Del = v214Cli.slice(v214Cli.indexOf('del|uninstall)'), v214Cli.indexOf('[OK] AetherCore 已完整卸载'));
+for (const frag of ['rm -rf /usr/local/xray /usr/local/bin/xray', 'rm -f /usr/local/bin/sing-box',
+    'rm -f /usr/local/bin/cloudflared', "grep -v 'acme.sh'", 'rm -rf "$HOME/.acme.sh" /usr/local/share/aethercore']) {
+  assert.ok(v214Del.includes(frag), `del must unconditionally run: ${frag}`);
+}
+if (BASH) {
+  for (const [label, frag] of [['v214-kernel', v214KernelSh], ['v214-argo', v214ArgoSh]]) {
+    const chk = spawnSync(BASH.cmd, BASH.args, { input: frag, encoding: 'utf8' });
+    assert.equal(chk.status, 0, `${label}: bash -n failed: ${chk.stderr}`);
+  }
+}
+assert.ok(v203Unreleased.includes('所有权标记全删，aether del 彻底卸载不留尾巴 (v20.14)'), 'Unreleased section must record the v20.14 marker-removal item');
 // Bookkeeping: stamp and changelog.
-assert.ok(v209Index.includes('?v=1.5.33'), 'wizard cache stamp must be ?v=1.5.33');
-assert.ok(!v209Index.includes('?v=1.5.32'), 'no stale ?v=1.5.32 reference may remain');
+assert.ok(v209Index.includes('?v=1.5.34'), 'wizard cache stamp must be ?v=1.5.34');
+assert.ok(!v209Index.includes('?v=1.5.33'), 'no stale ?v=1.5.33 reference may remain');
+assert.ok(v203Unreleased.includes('证书三处缺口：--remove 去闸门、归档恢复重注册续签、异域名走归档 (v20.14)'), 'Unreleased section must record the v20.14 cert-gaps item');
 assert.ok(v203Unreleased.includes('反向导入三道闸门，别人的指令导不进来 (v20.13)'), 'Unreleased section must record the v20.13 import-gates item');
 assert.ok(v203Unreleased.includes('Socks5 留着但加防呆护栏 (v20.13)'), 'Unreleased section must record the v20.13 socks5 item');
 assert.ok(v203Unreleased.includes('切自签/手动证书时停掉 acme.sh 续签 (v20.13)'), 'Unreleased section must record the v20.13 acme-remove item');

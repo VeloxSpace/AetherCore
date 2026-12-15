@@ -16,4 +16,4 @@ Please include steps to reproduce, affected files/versions, and any relevant log
 - Keep `/etc/aethercore` and `/var/log/aethercore` private; AetherCore uses a `077` umask and mode `0600` for generated secrets/configuration files.
 - Subscription endpoints are HTTPS-only. Self-signed deployments require clients to trust the generated certificate. Do not proxy or downgrade subscription URLs to plain HTTP.
 - Pin bootstrap source downloads with `AC_REF` to a reviewed commit SHA for production use. The default `main` ref is convenient but mutable.
-- Uninstall removes Xray and Sing-box binaries only when AetherCore ownership markers exist. Older installs without markers may leave their core binaries behind rather than risk deleting a third-party installation.
+- Uninstall (`aether del`) is thorough and unconditional: it removes the Xray/Sing-box/cloudflared binaries, the `~/.acme.sh` install (including its DNS API token and renewal cron), and all AetherCore configuration. Deploying likewise overwrites any pre-existing binaries at those paths. Do not deploy on a host where those components are shared with something you need to keep.

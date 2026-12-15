@@ -32,7 +32,7 @@
 | **双轨安全订阅服务端** | 内置独立订阅托管服务 (`ac-sub`)，提供 `Base64` / `Nodes` / `Clash Meta YAML` / `Sing-box JSON` 四端格式 | 192-bit 随机 Bearer Token + 每 IP `60 req/min` 限流；CA 证书环境自动启用 HTTPS，自签环境显式降级 HTTP 确保客户端兼容 |
 | **后量子加密与免域名 HTTPS** | 支持 Xray VLESS `ML-KEM-768` (`xray vlessenc`)、自签 P-384 `pcs=` 指纹钉扎及 `sslip.io` / `acme.sh` (HTTP-01 / CF / AliDNS) | 无域名 VPS 亦可使用 `sslip.io` 签发受信任 Let's Encrypt P-384 证书 |
 | **双向命令无损还原** | 一行部署命令 (`AC_CFG`) 与完整离线脚本双模式生成；支持将历史 `AC_CFG` 或 `AC_PROTOS` 命令反向导入面板 | 跨机器迁移、二次增量调参无需从头填写 |
-| **生产级自愈与所有权隔离** | 1GB SWAP 防 OOM、内存自适应 BBR + TFO、DNAT UDP 端口跳跃、升级前配置预检回滚、独立所有权标记 (`owns-*`) | 升级失败自动回滚；卸载 (`aether del`) 仅清理 AetherCore 自有组件，不误伤系统既有二进制 |
+| **生产级自愈与彻底卸载** | 1GB SWAP 防 OOM、内存自适应 BBR + TFO、DNAT UDP 端口跳跃、升级前配置预检回滚 | 升级失败自动回滚；卸载 (`aether del`) 一次删净内核、cloudflared、acme.sh 与全部配置，不留尾巴 |
 
 ---
 
@@ -116,7 +116,7 @@ aether del             # 彻底卸载清理
 
 ## 安全与架构说明
 
-- **所有权严格边界**：安装器会在 `/usr/local/share/aethercore/` 下写入 `owns-xray`、`owns-singbox`、`owns-cloudflared`、`owns-acme` 标记；执行 `aether upgrade` 或 `aether del` 时仅管理带标记的组件，不会覆盖或误删宿主机上原有的外部二进制。
+- **彻底接管与彻底卸载**：部署直接接管 `/usr/local/bin/xray`、`/usr/local/bin/sing-box`、`/usr/local/bin/cloudflared` 与 `~/.acme.sh`（已有同名组件会被覆盖）；`aether del` 无条件删净全部组件与配置。装之前请确认机器上没有要保留的共享内核或 acme.sh。
 - **订阅 TLS 适配策略**：实测主流客户端（Throne / Clash Verge / Sing-box GUI 等）拉取远程订阅时均不提供跳过证书校验开关；因此在无 CA 证书的自签部署场景下，`ac-sub` 自动回落至纯 HTTP + 192-bit 随机路径鉴权，保证订阅在全客户端一次拉取成功。
 - **安全漏洞披露**：如发现安全漏洞，请勿直接公开提交 Issue，欢迎通过 Telegram 私下联系作者 [@Velox95](https://t.me/Velox95)。详见 [SECURITY.md](SECURITY.md)。
 

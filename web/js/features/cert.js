@@ -31,11 +31,30 @@
           lines.push('  echo "$acme_domain" > "${AC_DIR}/cert_domain"');
         }
         lines.push('  local acme_email=' + AC.shellQuote(cert.email || 'ac@aethercore.dev') + ';')
-        lines.push('  if [ ! -f "${AC_DIR}/certs/fullchain.pem" ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/cert.pem" ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/fullchain.pem" ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/key.pem" ]; then');
+        // Restore from the archive when the live cert is gone OR belongs
+        // to a different domain; same-domain live certs fall through to
+        // the reuse check below, so no quota is burned either way.
+        lines.push('  if { [ ! -f "${AC_DIR}/certs/fullchain.pem" ] || [ "$stored_domain" != "$acme_domain" ]; } && [ -f "${AC_DIR}/certs/acme/${acme_domain}/cert.pem" ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/fullchain.pem" ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/key.pem" ]; then');
         lines.push('    cp -f "${AC_DIR}/certs/acme/${acme_domain}/cert.pem" "${AC_DIR}/certs/cert.pem"');
         lines.push('    cp -f "${AC_DIR}/certs/acme/${acme_domain}/fullchain.pem" "${AC_DIR}/certs/fullchain.pem"');
         lines.push('    cp -f "${AC_DIR}/certs/acme/${acme_domain}/key.pem" "${AC_DIR}/certs/key.pem"');
         lines.push('    chmod 600 "${AC_DIR}/certs/key.pem"');
+        // Re-register renewal: switching away ran acme.sh --remove, so
+        // without this the restored cert would never auto-renew. Same
+        // paths/reloadcmd as issuance; failure (acme.sh storage gone)
+        // must not break the deploy — the archive cert is already live.
+        lines.push('    if [ -f "$HOME/.acme.sh/acme.sh" ]; then');
+        lines.push('      ("$HOME/.acme.sh/acme.sh" --install-cert -d "$acme_domain" --ecc \\');
+        lines.push('        --cert-file "${AC_DIR}/certs/leaf.pem" --key-file "${AC_DIR}/certs/key.pem" \\');
+        lines.push('        --fullchain-file "${AC_DIR}/certs/cert.pem" \\');
+        lines.push('        --reloadcmd "systemctl restart ac-xray ac-singbox ac-sub 2>/dev/null || true" || \\');
+        lines.push('      "$HOME/.acme.sh/acme.sh" --install-cert -d "$acme_domain" \\');
+        lines.push('        --cert-file "${AC_DIR}/certs/leaf.pem" --key-file "${AC_DIR}/certs/key.pem" \\');
+        lines.push('        --fullchain-file "${AC_DIR}/certs/cert.pem" \\');
+        lines.push('        --reloadcmd "systemctl restart ac-xray ac-singbox ac-sub 2>/dev/null || true") >/dev/null 2>&1 || true');
+        lines.push('      cp -f "${AC_DIR}/certs/cert.pem" "${AC_DIR}/certs/fullchain.pem"');
+        lines.push('      chmod 600 "${AC_DIR}/certs/key.pem"');
+        lines.push('    fi');
         lines.push('    stored_domain="$acme_domain"');
         lines.push('  fi');
         lines.push('  if [ -f "${AC_DIR}/certs/fullchain.pem" ] && [ -f "${AC_DIR}/certs/cert.pem" ] && [ -f "${AC_DIR}/certs/key.pem" ] && [ "$stored_domain" = "$acme_domain" ] && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkend 604800 2>/dev/null && openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -checkhost "$acme_domain" 2>/dev/null | grep -q "does match certificate" && [ "$(openssl x509 -in "${AC_DIR}/certs/cert.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "${AC_DIR}/certs/key.pem" -pubout 2>/dev/null)" ]; then');
@@ -45,7 +64,6 @@
         lines.push('  fi');
         lines.push('  if [ ! -f "$HOME/.acme.sh/acme.sh" ]; then');
         lines.push('    curl -fsSL https://get.acme.sh | sh -s email=' + AC.shellQuote(cert.email || 'ac@aethercore.dev') + ' --no-profile;');
-        lines.push('    [ -f "$HOME/.acme.sh/acme.sh" ] && install -d -m 700 /usr/local/share/aethercore && touch /usr/local/share/aethercore/owns-acme && chmod 600 /usr/local/share/aethercore/owns-acme;');
         lines.push('  fi');
         lines.push('  "$HOME/.acme.sh/acme.sh" --set-default-ca --server letsencrypt >/dev/null 2>&1 || true');
         if (cert.type === 'acme' && cert.provider === 'cf') {
@@ -116,12 +134,15 @@
 
   // Switching away from ACME must also stop acme.sh renewing the old
   // domain: its 60-day cron would rewrite the real cert over the
-  // self-signed/manual one and restart the cores. Gated on the
-  // owns-acme marker so a domain the user manages with the same
-  // acme.sh outside AetherCore is left alone. The v20.12 archive
-  // keeps the cert, so switching back needs no re-issue.
+  // self-signed/manual one and restart the cores. No ownership-marker
+  // gate: stored_domain is AetherCore's own record that it manages that
+  // domain's cert, and the marker only existed when a deploy freshly
+  // installed acme.sh, which left every existing install unprotected
+  // (VPS-proven 2026-12-15; the whole marker family was removed the
+  // same day — del uninstalls everything unconditionally). The
+  // archive keeps the cert, so switching back needs no re-issue.
   function acmeRemoveLine() {
-    return 'if [ -n "$stored_domain" ] && [ -f /usr/local/share/aethercore/owns-acme ] && [ -f "$HOME/.acme.sh/acme.sh" ]; then ' +
+    return 'if [ -n "$stored_domain" ] && [ -f "$HOME/.acme.sh/acme.sh" ]; then ' +
       '"$HOME/.acme.sh/acme.sh" --remove -d "$stored_domain" >/dev/null 2>&1 || true; ' +
       '"$HOME/.acme.sh/acme.sh" --remove -d "$stored_domain" --ecc >/dev/null 2>&1 || true; fi';
   }

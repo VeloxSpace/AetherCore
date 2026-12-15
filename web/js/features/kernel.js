@@ -51,8 +51,6 @@
         lines = lines.concat([
           'install_xray() {',
           '  log_step "安装 Xray-core"',
-          '  install -d -m 700 /usr/local/share/aethercore',
-          '  if { [ -e /usr/local/bin/xray ] || [ -d /usr/local/xray ]; } && [ ! -f /usr/local/share/aethercore/owns-xray ]; then log_error "检测到非 AetherCore 管理的 Xray，拒绝覆盖"; fi',
           '  local ver="' + (state.xrayVersion || 'latest') + '"',
           '  [[ "$ver" == latest || "$ver" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]] || log_error "Xray 版本格式无效"',
           '  if [ "$ver" = "latest" ]; then',
@@ -68,7 +66,6 @@
           '  cp -f /usr/local/xray/*.dat /usr/local/share/xray/ 2>/dev/null || true',
           '  rm -f /tmp/ac-xray.zip',
           '  echo "$ver" > "${AC_DIR}/xray_version"',
-          '  touch /usr/local/share/aethercore/owns-xray && chmod 600 /usr/local/share/aethercore/owns-xray',
           '  log_info "Xray ${ver} 安装成功"',
           '}',
           ''
@@ -79,8 +76,6 @@
         lines = lines.concat([
           'install_singbox() {',
           '  log_step "安装 Sing-box"',
-          '  install -d -m 700 /usr/local/share/aethercore',
-          '  if [ -e /usr/local/bin/sing-box ] && [ ! -f /usr/local/share/aethercore/owns-singbox ]; then log_error "检测到非 AetherCore 管理的 Sing-box，拒绝覆盖"; fi',
           '  local ver="' + (state.singboxVersion || 'latest') + '"',
           '  [[ "$ver" == latest || "$ver" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]] || log_error "Sing-box 版本格式无效"',
           '  if [ "$ver" = "latest" ]; then',
@@ -96,7 +91,6 @@
           '  install -m 755 "/tmp/${pkg}/sing-box" /usr/local/bin/sing-box',
           '  rm -rf /tmp/ac-sb.tar.gz "/tmp/${pkg}"',
           '  echo "v${ver}" > "${AC_DIR}/singbox_version"',
-          '  touch /usr/local/share/aethercore/owns-singbox && chmod 600 /usr/local/share/aethercore/owns-singbox',
           '  log_info "Sing-box v${ver} 安装成功"',
           '}',
           ''
