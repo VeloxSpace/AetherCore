@@ -147,7 +147,7 @@ aether cmd              # 打印上次部署命令，可粘贴回网页控制台
 aether del              # 彻底卸载：无条件删净服务、DNAT、放行端口、目录、双核、cloudflared、acme.sh、swap 与 sysctl 调优行
 ```
 
-`aether del` 是**无条件彻底卸载**，不做所有权区分：5 个服务与单元、DNAT 跳跃规则、防火墙放行端口、`/etc/aethercore` 与 `/opt/aethercore`、Xray / Sing-box / cloudflared 二进制、acme.sh 及其续签 cron、部署创建的 `/swapfile` 与 fstab 行、写入 `/etc/sysctl.conf` 的五项 BBR/TFO 调优行，全部删除。机器上若有与其它服务共享的同名组件，也会一并被删——这与部署时的整机接管是同一取舍，部署前请先确认。Cloudflare 账号侧的固定隧道对象不在删除范围内，需自行到 Cloudflare 后台处理。
+`aether del` 是**无条件彻底卸载**，不做所有权区分：5 个服务与单元、DNAT 跳跃规则、防火墙放行端口、`/etc/aethercore` 与 `/opt/aethercore`、Xray / Sing-box / cloudflared 二进制、acme.sh 及其续签 cron、部署创建的 `/swapfile` 与 fstab 行、写入 `/etc/sysctl.conf` 的五项 BBR/TFO 调优行与 `vm.swappiness` 行（swappiness 同时恢复为默认 60），全部删除。机器上若有与其它服务共享的同名组件，也会一并被删——这与部署时的整机接管是同一取舍，部署前请先确认。Cloudflare 账号侧的固定隧道对象不在删除范围内，需自行到 Cloudflare 后台处理。
 
 ---
 

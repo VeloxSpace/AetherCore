@@ -344,7 +344,10 @@ PYRESET
     rm -rf "$HOME/.acme.sh" /usr/local/share/aethercore
     # Deploy may also have created /swapfile (with an /etc/fstab entry
     # and vm.swappiness=10) and appended five BBR/TFO keys to
-    # /etc/sysctl.conf. Remove those too. Every step is best-effort so
+    # /etc/sysctl.conf. Remove those too — including any
+    # vm.swappiness line in sysctl.conf, otherwise the sysctl -p
+    # below reapplies 10 over the runtime 60 (VPS-proven 2026-12-16).
+    # Every step is best-effort so
     # uninstall never aborts midway. Pre-AetherCore sysctl values were
     # overwritten at deploy time and are not restored; only
     # AetherCore's lines are removed. Runtime congestion-control and
@@ -353,7 +356,7 @@ PYRESET
     rm -f /swapfile 2>/dev/null || true
     sed -i '\#^/swapfile[[:space:]]#d' /etc/fstab 2>/dev/null || true
     sysctl -w vm.swappiness=60 >/dev/null 2>&1 || true
-    sed -i '/net.core.default_qdisc/d; /net.ipv4.tcp_congestion_control/d; /net.ipv4.tcp_fastopen/d; /net.core.rmem_max/d; /net.core.wmem_max/d' /etc/sysctl.conf 2>/dev/null || true
+    sed -i '/net.core.default_qdisc/d; /net.ipv4.tcp_congestion_control/d; /net.ipv4.tcp_fastopen/d; /net.core.rmem_max/d; /net.core.wmem_max/d; /vm.swappiness/d' /etc/sysctl.conf 2>/dev/null || true
     sysctl -p >/dev/null 2>&1 || true
     echo "[OK] AetherCore 已完整卸载（服务、DNAT 跳跃与放行端口均已清理）" ;;
   *)

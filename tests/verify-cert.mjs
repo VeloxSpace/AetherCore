@@ -289,7 +289,7 @@ function s58() {
     'restore and issuance must each register the reloadcmd (ecc + plain)');
   // (3) Archive restore also triggers on domain mismatch, not only when
   // fullchain.pem is missing; archive completeness still required.
-  assert.ok(v214AcmeSh.includes('{ [ ! -f "${AC_DIR}/certs/fullchain.pem" ] || [ "$stored_domain" != "$acme_domain" ]; }'),
+  assert.ok(v214AcmeSh.includes('if [ ! -f "${AC_DIR}/certs/fullchain.pem" ] || [ "$stored_domain" != "$acme_domain" ]; then _ac_restore=1; fi'),
     'archive restore must trigger on missing fullchain OR domain mismatch');
   assert.ok(v214AcmeSh.includes('[ -f "${AC_DIR}/certs/acme/${acme_domain}/cert.pem" ]')
     && v214AcmeSh.includes('[ -f "${AC_DIR}/certs/acme/${acme_domain}/fullchain.pem" ]')
@@ -326,4 +326,29 @@ function s60() {
   }
 }
 
-export const blocks = [[9, 7, s09g], [9, 13, s09m], [9, 15, s09o], [10, 2, s10b], [10, 6, s10f], [15, 1, s15], [32, 1, s32], [33, 1, s33], [48, 4, s48d], [55, 2, s55b], [56, 4, s56d], [58, 1, s58], [60, 1, s60]];
+function s66b() {
+  const { v213AcmeState } = shared;
+  // §66 (v20.22): manual cert same-domain switch back to ACME.
+  // Manual deploy ran --remove (conf -> .conf.removed) and installed
+  // the manual cert as fullchain.pem with cert_domain still equal to
+  // the target, so neither old restore trigger fired and the reuse
+  // check kept the manual cert live with renewal never re-registered.
+  // Archive restore must also trigger when renewal is deregistered
+  // (.conf.removed present, current conf missing/minimal).
+  const v222AcmeSh = AC.features.cert.generate(v213AcmeState);
+  assert.ok(v222AcmeSh.includes('local _ac_restore=0 _ac_sfx _ac_conf'), 'restore decision must be computed before the archive block');
+  assert.ok(v222AcmeSh.includes('if [ "$_ac_restore" -eq 0 ] && [ -f "$HOME/.acme.sh/acme.sh" ]; then'),
+    'deregistered-renewal check must run when the classic triggers did not fire');
+  assert.ok(v222AcmeSh.includes('if [ -f "${_ac_conf}.removed" ] && { [ ! -f "$_ac_conf" ] || ! grep -q "^Le_Domain=" "$_ac_conf" 2>/dev/null; }; then _ac_restore=1; fi'),
+    'deregistered renewal (.conf.removed + missing/minimal conf) must trigger archive restore');
+  assert.ok(v222AcmeSh.includes('if [ "$_ac_restore" -eq 1 ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/cert.pem" ]'),
+    'archive block must gate on the computed restore decision');
+  assert.ok(v222AcmeSh.indexOf('_ac_restore=1; fi') < v222AcmeSh.indexOf('Reusing existing valid certificate'),
+    'restore decision must precede the reuse return');
+  if (BASH) {
+    const chk = spawnSync(BASH.cmd, BASH.args, { input: v222AcmeSh, encoding: 'utf8' });
+    assert.equal(chk.status, 0, `v222-acme: bash -n failed: ${chk.stderr}`);
+  }
+}
+
+export const blocks = [[9, 7, s09g], [9, 13, s09m], [9, 15, s09o], [10, 2, s10b], [10, 6, s10f], [15, 1, s15], [32, 1, s32], [33, 1, s33], [48, 4, s48d], [55, 2, s55b], [56, 4, s56d], [58, 1, s58], [60, 1, s60], [66, 2, s66b]];

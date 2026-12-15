@@ -199,7 +199,7 @@ function s62a() {
     'rm -f /swapfile 2>/dev/null || true',
     "sed -i '\\#^/swapfile[[:space:]]#d' /etc/fstab 2>/dev/null || true",
     'sysctl -w vm.swappiness=60 >/dev/null 2>&1 || true',
-    "sed -i '/net.core.default_qdisc/d; /net.ipv4.tcp_congestion_control/d; /net.ipv4.tcp_fastopen/d; /net.core.rmem_max/d; /net.core.wmem_max/d' /etc/sysctl.conf 2>/dev/null || true",
+    "sed -i '/net.core.default_qdisc/d; /net.ipv4.tcp_congestion_control/d; /net.ipv4.tcp_fastopen/d; /net.core.rmem_max/d; /net.core.wmem_max/d; /vm.swappiness/d' /etc/sysctl.conf 2>/dev/null || true",
     'sysctl -p >/dev/null 2>&1 || true'
   ]) {
     assert.ok(v217Del.includes(frag), `del swap/sysctl cleanup must run: ${frag}`);
@@ -244,4 +244,16 @@ function s63a() {
   }
 }
 
-export const blocks = [[10, 3, s10c], [20, 1, s20], [35, 1, s35], [36, 1, s36], [44, 2, s44b], [46, 2, s46b], [48, 1, s48a], [59, 2, s59b], [62, 1, s62a], [63, 1, s63a]];
+function s66a() {
+  // §66 (v20.22): del must delete the vm.swappiness line from
+  // sysctl.conf too — runtime sysctl -w 60 alone was undone by the
+  // sysctl -p reload reapplying the persisted 10 (VPS-proven
+  // 2026-12-16 with a real /swapfile).
+  const v222Cli = fs.readFileSync(path.join(ROOT, 'server/aether-cli.sh'), 'utf8');
+  const v222Del = v222Cli.slice(v222Cli.indexOf('del|uninstall)'), v222Cli.indexOf('[OK] AetherCore 已完整卸载'));
+  assert.ok(v222Del.includes('/vm.swappiness/d'), 'del sysctl.conf cleanup must delete the vm.swappiness line');
+  assert.ok(v222Del.indexOf('/vm.swappiness/d') < v222Del.indexOf('\n    sysctl -p'),
+    'swappiness line must be deleted before sysctl -p reloads sysctl.conf');
+}
+
+export const blocks = [[10, 3, s10c], [20, 1, s20], [35, 1, s35], [36, 1, s36], [44, 2, s44b], [46, 2, s46b], [48, 1, s48a], [59, 2, s59b], [62, 1, s62a], [63, 1, s63a], [66, 1, s66a]];

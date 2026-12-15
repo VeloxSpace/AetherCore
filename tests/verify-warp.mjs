@@ -133,7 +133,7 @@ function s50a() {
   assert.ok(v209WarpSh.indexOf('wait_warp_ready 40000 ac-singbox') > v209WarpSh.indexOf('start_service ac-singbox'), 'the sing-box WARP probe must run after the sing-box service starts');
   assert.ok(v209WarpSh.indexOf('wait_warp_ready 40001 ac-xray') < v209WarpSh.indexOf('log_step "AetherCore 部署完成"'), 'the WARP probes must run before the deploy reports completion');
   assert.ok(v209WarpSh.includes('*warp=on*'), 'the readiness probe must judge the WARP exit by warp=on in the trace output');
-  assert.ok(v209WarpSh.includes('log_warn "WARP 探针 ${port} 60 秒未通，重启 ${svc} 后重试"'), 'a persistently failing WARP probe must restart the core and retry');
+  assert.ok(v209WarpSh.includes('log_warn "WARP 探针 ${port} 第 ${attempt} 轮 60 秒未通，重启 ${svc} 后重试（共 3 轮）"'), 'a persistently failing WARP probe must restart the core and retry');
   assert.ok(v209WarpSh.includes('Watchdog 将继续尝试恢复"\n  return 0'), 'the WARP readiness helper must return 0 even when the probe never succeeds (never fail the deploy)');
   lintBashScript(v209WarpSh, 'v209-warp-ready');
   const v209NoWarpState = AC.defaultState();

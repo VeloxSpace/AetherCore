@@ -186,4 +186,22 @@ function s52c() {
 
 }
 
-export const blocks = [[9, 1, s09a], [9, 9, s09i], [18, 1, s18a], [19, 2, s19b], [21, 1, s21a], [48, 10, s48j], [52, 3, s52c]];
+function s66c() {
+  // §66 (v20.22): Argo carrier XHTTP with TLS mode none — none strips
+  // origin TLS only (Argo already does), the client still speaks TLS
+  // to the Cloudflare edge and the link keeps security=tls, identical
+  // to auto under Argo. Validator must warn so none is not mistaken
+  // for plaintext; auto/tls must not warn.
+  const v222State = AC.defaultState();
+  v222State.selectedProtocols = ['xr-xhttp-tls'];
+  v222State.protoConfig['xr-xhttp-tls'] = Object.assign({}, v222State.protoConfig['xr-xhttp-tls'], { security: 'none' });
+  v222State.features.argo = { enabled: true, type: 'fixed', protocol: 'http2', targetProto: 'xr-xhttp-tls', port: 8444, domain: 'argo.example.com', token: 'x'.repeat(40) };
+  const v222Diag = AC.validate(v222State);
+  assert.ok(v222Diag.warnings.some((w) => w.includes('TLS 模式为 none') && w.includes('security=tls')),
+    'Argo XHTTP carrier with security=none must warn that edge TLS stays');
+  v222State.protoConfig['xr-xhttp-tls'].security = 'auto';
+  assert.ok(!AC.validate(v222State).warnings.some((w) => w.includes('TLS 模式为 none')),
+    'Argo XHTTP carrier with security=auto must not warn');
+}
+
+export const blocks = [[9, 1, s09a], [9, 9, s09i], [18, 1, s18a], [19, 2, s19b], [21, 1, s21a], [48, 10, s48j], [52, 3, s52c], [66, 3, s66c]];

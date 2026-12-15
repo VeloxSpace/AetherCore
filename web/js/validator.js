@@ -193,6 +193,15 @@
             warnings.push('已指定「' + activeNames + '」脱 TLS 走 Argo 隧道；其余协议（' + restNames + '）自动保留 TLS（直连 / 数字域名 / CDN）。');
           }
         }
+        // XHTTP carrier with TLS mode none: none only strips origin
+        // TLS (Argo already does that); the client still speaks TLS
+        // to the Cloudflare edge, so the share link/subscription
+        // keeps security=tls + SNI — identical to auto under Argo.
+        // Warn so the none setting is not mistaken for plaintext.
+        var xhttpCarrier = argoMatches.find(function(p) { return p.id === 'xr-xhttp-tls'; });
+        if (xhttpCarrier && (s.protoConfig['xr-xhttp-tls'] || {}).security === 'none') {
+          warnings.push('XHTTP 承载节点 TLS 模式为 none：none 只去掉源站 TLS（Argo 本来就脱 TLS），客户端到 Cloudflare 边缘仍走 TLS，链接与订阅仍写 security=tls，与 auto 在 Argo 下效果相同；想直连明文请关 Argo。');
+        }
       }
       if (s.features.argo.type === 'fixed') {
         if (!s.features.argo.domain || !s.features.argo.token) {

@@ -34,7 +34,23 @@
         // Restore from the archive when the live cert is gone OR belongs
         // to a different domain; same-domain live certs fall through to
         // the reuse check below, so no quota is burned either way.
-        lines.push('  if { [ ! -f "${AC_DIR}/certs/fullchain.pem" ] || [ "$stored_domain" != "$acme_domain" ]; } && [ -f "${AC_DIR}/certs/acme/${acme_domain}/cert.pem" ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/fullchain.pem" ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/key.pem" ]; then');
+        // One more restore trigger: renewal was deregistered (conf
+        // renamed to .conf.removed, current conf missing/minimal) while
+        // a same-domain live cert exists. That is the manual-cert
+        // same-domain corner: switching to manual ran --remove and
+        // installed the manual cert as fullchain.pem with
+        // cert_domain still equal to the target, so without this the
+        // reuse check below kept the manual cert live and renewal was
+        // never re-registered (manual cert expiry = silent outage).
+        lines.push('  local _ac_restore=0 _ac_sfx _ac_conf');
+        lines.push('  if [ ! -f "${AC_DIR}/certs/fullchain.pem" ] || [ "$stored_domain" != "$acme_domain" ]; then _ac_restore=1; fi');
+        lines.push('  if [ "$_ac_restore" -eq 0 ] && [ -f "$HOME/.acme.sh/acme.sh" ]; then');
+        lines.push('    for _ac_sfx in _ecc ""; do');
+        lines.push('      _ac_conf="$HOME/.acme.sh/${acme_domain}${_ac_sfx}/${acme_domain}.conf"');
+        lines.push('      if [ -f "${_ac_conf}.removed" ] && { [ ! -f "$_ac_conf" ] || ! grep -q "^Le_Domain=" "$_ac_conf" 2>/dev/null; }; then _ac_restore=1; fi');
+        lines.push('    done');
+        lines.push('  fi');
+        lines.push('  if [ "$_ac_restore" -eq 1 ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/cert.pem" ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/fullchain.pem" ] && [ -f "${AC_DIR}/certs/acme/${acme_domain}/key.pem" ]; then');
         lines.push('    cp -f "${AC_DIR}/certs/acme/${acme_domain}/cert.pem" "${AC_DIR}/certs/cert.pem"');
         lines.push('    cp -f "${AC_DIR}/certs/acme/${acme_domain}/fullchain.pem" "${AC_DIR}/certs/fullchain.pem"');
         lines.push('    cp -f "${AC_DIR}/certs/acme/${acme_domain}/key.pem" "${AC_DIR}/certs/key.pem"');
@@ -50,7 +66,6 @@
         // paths/reloadcmd in the restored conf. Failure must not
         // break the deploy — the archive cert is already live.
         lines.push('    if [ -f "$HOME/.acme.sh/acme.sh" ]; then');
-        lines.push('      local _ac_sfx _ac_conf');
         lines.push('      for _ac_sfx in _ecc ""; do');
         lines.push('        _ac_conf="$HOME/.acme.sh/${acme_domain}${_ac_sfx}/${acme_domain}.conf"');
         lines.push('        if [ -f "${_ac_conf}.removed" ] && { [ ! -f "$_ac_conf" ] || ! grep -q "^Le_Domain=" "$_ac_conf" 2>/dev/null; }; then');

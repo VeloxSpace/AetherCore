@@ -270,7 +270,7 @@ aether upgrade          # 仅升级 Xray / Sing-box 内核二进制（支持升�
 aether restart          # 重启全部托管服务 (ac-xray / ac-singbox / ac-argo / ac-sub / ac-warp-watchdog)
 aether cmd              # 打印上次部署命令，可粘贴回网页控制台反向导入还原修改
 aether del              # 彻底卸载：无条件删净服务、DNAT、放行端口、目录、双核、cloudflared、acme.sh、swap 与 sysctl 调优行</code></pre></div>
-<p><code>aether del</code> 是<strong>无条件彻底卸载</strong>，不做所有权区分：5 个服务与单元、DNAT 跳跃规则、防火墙放行端口、<code>/etc/aethercore</code> 与 <code>/opt/aethercore</code>、Xray / Sing-box / cloudflared 二进制、acme.sh 及其续签 cron、部署创建的 <code>/swapfile</code> 与 fstab 行、写入 <code>/etc/sysctl.conf</code> 的五项 BBR/TFO 调优行，全部删除。机器上若有与其它服务共享的同名组件，也会一并被删——这与部署时的整机接管是同一取舍，部署前请先确认。Cloudflare 账号侧的固定隧道对象不在删除范围内，需自行到 Cloudflare 后台处理。</p>
+<p><code>aether del</code> 是<strong>无条件彻底卸载</strong>，不做所有权区分：5 个服务与单元、DNAT 跳跃规则、防火墙放行端口、<code>/etc/aethercore</code> 与 <code>/opt/aethercore</code>、Xray / Sing-box / cloudflared 二进制、acme.sh 及其续签 cron、部署创建的 <code>/swapfile</code> 与 fstab 行、写入 <code>/etc/sysctl.conf</code> 的五项 BBR/TFO 调优行与 <code>vm.swappiness</code> 行（swappiness 同时恢复为默认 60），全部删除。机器上若有与其它服务共享的同名组件，也会一并被删——这与部署时的整机接管是同一取舍，部署前请先确认。Cloudflare 账号侧的固定隧道对象不在删除范围内，需自行到 Cloudflare 后台处理。</p>
 <hr>
 <h2 id="sec-7">七、状态查看与排障指令</h2>
 <p>先用 <code>aether status</code> 看全貌（服务状态、内核版本、WARP 双口探针一次看全），需要深挖时再用下表逐项核对。以下指令都在 VPS 上以 root 执行，可直接复制：</p>

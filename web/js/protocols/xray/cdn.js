@@ -43,6 +43,11 @@
     },
     buildLink: function(c, s) {
       var useArgo = AC.isArgoProto(this, c, s);
+      // plainTcp only when NOT behind Argo: under Argo the client
+      // still speaks TLS to the Cloudflare edge even with
+      // security=none (none strips origin TLS only, which Argo
+      // already does), so the link keeps security=tls + SNI.
+      // Validator warns about this combination.
       var plainTcp = c.security === 'none' && !useArgo;
       var vision = AC.isXhttpVision(this, c);
       var mlkem = AC.mlkemFor(this, c, s);
