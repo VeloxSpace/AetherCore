@@ -3,6 +3,7 @@
    ====================================================== */
 
 :root {
+  color-scheme: light;
   --bg-page: #f6f8fb;
   --bg-surface: #ffffff;
   --bg-subtle: #f1f5f9;
@@ -42,6 +43,7 @@
 }
 
 html[data-theme="dark"] {
+  color-scheme: dark;
   --bg-page: #0f141e;
   --bg-surface: #171e2c;
   --bg-subtle: #1f283a;

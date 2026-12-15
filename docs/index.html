@@ -198,6 +198,8 @@ a:hover{text-decoration:underline}
   text-align:left;padding:10px 13px;border-bottom:1px solid var(--border-strong);white-space:nowrap}
 .doc-card td{padding:11px 13px;border-bottom:1px solid var(--border);color:var(--text-secondary);
   vertical-align:top;line-height:1.62}
+.doc-card td code{white-space:nowrap}
+.doc-card td .cmd-cell code{white-space:normal;word-break:break-all}
 .doc-card tbody tr:last-child td{border-bottom:none}
 .doc-card tbody tr:hover td{background:var(--accent-soft)}
 .tier-tag{display:inline-block;font-size:.71rem;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:5px}
@@ -340,7 +342,7 @@ a:hover{text-decoration:underline}
 <div class="layout">
   <aside class="toc">
     <div class="toc-search-wrap">
-      <input type="search" id="doc-search" class="toc-search" placeholder="筛选关键字，如 WARP / Argo / Socks5">
+      <input type="text" id="doc-search" class="toc-search" placeholder="筛选：WARP / Argo / Socks5">
       <button type="button" id="doc-search-clear" class="toc-search-clear" aria-label="清除搜索">&times;</button>
     </div>
     <div class="toc-title">目录导航</div>
@@ -494,6 +496,7 @@ a:hover{text-decoration:underline}
         <div class="step-block" id="step-5">
           <div class="step-head"><span class="step-pill">STEP 5</span><h3>第 5 步：命令与订阅</h3></div>
           <ul class="clean-list">
+            <li><strong>前两项为真实部署交付物（后四项仅为结构预览）</strong>：第 5 步右侧「节点链接 / Clash Meta / Mihomo / Sing-box / 聚合订阅」四个标签仅展示客户端格式模板（含待生成的服务器 IP、密钥与 Token 占位符），不可直接复制导入。真实可用链接与订阅请在 VPS 运行完脚本后看终端输出，或执行 <code>aether nodes</code> / <code>aether sub</code> 获取。</li>
             <li><strong>推荐部署方式</strong>：复制 <strong>「极简一行 SSH 命令」</strong> 贴到 VPS 终端直接回车运行（支持切换 <code>curl</code> / <code>wget</code>）。运行完成后终端会自动输出全部节点链接与最终订阅 URL。这一行命令同时就是你的配置存档，保存好它，日后反向导入即可还原整套拓扑。</li>
             <li>若服务器拉取 GitHub Raw 较慢，可切换 <strong>「完整独立部署脚本」</strong> 标签，直接复制或下载脚本上传运行。</li>
             <li>部署命令与订阅链接都含敏感信息（订阅 Token 在链接路径里），<strong>不要贴到公开场合；截图分享前先打码</strong>。</li>

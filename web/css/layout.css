@@ -93,6 +93,9 @@
 
 .diag-mobile-only { display: none; }
 
+@media (min-width: 961px) {
+  .rail-col { max-height: calc(100vh - 156px); overflow-y: auto; scrollbar-width: thin; }
+}
 @media (max-width: 960px) {
   .workbench { grid-template-columns: 1fr; padding-bottom: 92px; }
   .rail-col { position: static; }
@@ -104,7 +107,7 @@
   .brand { min-width: 0; }
   .brand-mark { width: 30px; height: 30px; flex-shrink: 0; }
   .brand-title { font-size: 0.98rem; }
-  .brand-sub { font-size: 0.68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56vw; }
+  .brand-sub { display: none; }
   .theme-btn { flex-shrink: 0; padding: 0 10px; height: 32px; font-size: 0.76rem; }
   .stepper-inner, .footer-inner { padding-left: 14px; padding-right: 14px; }
   .workbench { padding: 16px 14px 86px; gap: 16px; }

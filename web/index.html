@@ -9,9 +9,9 @@
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('ac-theme')==='dark'?'dark':'light')}catch(e){}</script>
 <title>AetherCore — 双核节点编排与原生 WARP 分流控制台</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpolygon points='16,5 26,10.5 26,21.5 16,27 6,21.5 6,10.5' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3Cpath d='M16 5v22M6 10.5l10 5.5 10-5.5M6 21.5l10-5.5 10 5.5' fill='none' stroke='%23fff' stroke-width='1.4' stroke-opacity='0.75'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/tokens.css?v=1.5.41">
-<link rel="stylesheet" href="css/layout.css?v=1.5.41">
-<link rel="stylesheet" href="css/components.css?v=1.5.41">
+<link rel="stylesheet" href="css/tokens.css?v=1.5.42">
+<link rel="stylesheet" href="css/layout.css?v=1.5.42">
+<link rel="stylesheet" href="css/components.css?v=1.5.42">
 </head>
 <body>
 
@@ -417,17 +417,18 @@
     <!-- STEP 5 -->
     <section id="step-5" class="step-panel">
       <div class="section-head">
-        <h1>部署命令与客户端订阅</h1>
-        <p>支持一行极简命令部署、完整独立部署脚本以及多格式客户端订阅导出</p>
+        <h1>部署命令与结构预览</h1>
+        <p>前两项为真实可用的 VPS 部署交付物（兼作配置存档）；后四项仅为客户端结构预览，真实可用节点与订阅请在部署后从终端输出或运行 <code>aether sub</code> / <code>aether nodes</code> 获取</p>
       </div>
 
       <div class="out-tabs" role="tablist" aria-label="配置输出格式">
         <button type="button" class="out-tab active" role="tab" aria-selected="true" data-tab="cmdline">一行极简命令</button>
         <button type="button" class="out-tab" role="tab" aria-selected="false" data-tab="script">完整独立部署脚本</button>
-        <button type="button" class="out-tab" role="tab" aria-selected="false" data-tab="nodes">节点链接</button>
-        <button type="button" class="out-tab" role="tab" aria-selected="false" data-tab="clash">Clash Meta / Mihomo</button>
-        <button type="button" class="out-tab" role="tab" aria-selected="false" data-tab="singbox">Sing-box</button>
-        <button type="button" class="out-tab" role="tab" aria-selected="false" data-tab="aggregate">聚合订阅</button>
+        <span class="out-tabs-sep" aria-hidden="true"></span>
+        <button type="button" class="out-tab out-tab-preview" role="tab" aria-selected="false" data-tab="nodes">节点链接 (预览)</button>
+        <button type="button" class="out-tab out-tab-preview" role="tab" aria-selected="false" data-tab="clash">Clash Meta / Mihomo (预览)</button>
+        <button type="button" class="out-tab out-tab-preview" role="tab" aria-selected="false" data-tab="singbox">Sing-box (预览)</button>
+        <button type="button" class="out-tab out-tab-preview" role="tab" aria-selected="false" data-tab="aggregate">聚合订阅 (预览)</button>
       </div>
 
       <div id="out-cmdline" class="out-panel active">
@@ -467,42 +468,45 @@
       </div>
 
       <div id="out-nodes" class="out-panel">
+        <div class="preview-notice"><strong>仅作结构预览（不可直接导入）</strong>：浏览器端无法预先得知 VPS 自动探测 IP、服务端生成的 Reality/ML-KEM 密钥与 Argo 临时域名，以下链接含占位符。请在 VPS 部署完成后查看终端输出，或运行 <code>aether nodes</code> 获取真实可用节点。</div>
         <div class="toolbar">
-          <span style="font-size:0.84rem;font-weight:600;">客户端节点 URI</span>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-copy-all-nodes">复制全部链接</button>
+          <span style="font-size:0.84rem;font-weight:600;">客户端节点 URI 结构预览</span>
+          <button type="button" class="btn btn-sm" id="btn-copy-all-nodes">复制预览链接</button>
         </div>
         <div id="out-nodes-list"></div>
       </div>
 
       <div id="out-clash" class="out-panel">
+        <div class="preview-notice"><strong>仅作结构预览（不可直接导入）</strong>：含服务器待生成占位符，请勿直接导入客户端。部署完成后请运行 <code>aether sub</code> 拉取服务端生成的真实 <code>clash.yaml</code> 订阅。</div>
         <div class="toolbar">
-          <span style="font-size:0.84rem;font-weight:600;">Clash Meta / Mihomo YAML</span>
+          <span style="font-size:0.84rem;font-weight:600;">Clash Meta / Mihomo YAML 结构预览</span>
           <div class="toolbar-actions">
-            <button type="button" class="btn btn-sm" id="btn-copy-clash">复制</button>
-            <button type="button" class="btn btn-primary btn-sm" id="btn-dl-clash">下载 clash.yaml</button>
+            <button type="button" class="btn btn-sm" id="btn-copy-clash">复制预览</button>
+            <button type="button" class="btn btn-sm" id="btn-dl-clash">下载预览 clash.yaml</button>
           </div>
         </div>
         <textarea id="out-clash-content" readonly class="code-area" spellcheck="false"></textarea>
       </div>
 
       <div id="out-singbox" class="out-panel">
+        <div class="preview-notice"><strong>仅作结构预览（不可直接导入）</strong>：含服务器待生成占位符，请勿直接导入客户端。部署完成后请运行 <code>aether sub</code> 拉取服务端生成的真实 <code>singbox.json</code> 订阅。</div>
         <div class="toolbar">
-          <span style="font-size:0.84rem;font-weight:600;">Sing-box 客户端配置 JSON</span>
+          <span style="font-size:0.84rem;font-weight:600;">Sing-box 客户端配置 JSON 结构预览</span>
           <div class="toolbar-actions">
-            <button type="button" class="btn btn-sm" id="btn-copy-sb">复制</button>
-            <button type="button" class="btn btn-primary btn-sm" id="btn-dl-sb">下载 singbox-client.json</button>
+            <button type="button" class="btn btn-sm" id="btn-copy-sb">复制预览</button>
+            <button type="button" class="btn btn-sm" id="btn-dl-sb">下载预览 singbox-client.json</button>
           </div>
         </div>
         <textarea id="out-singbox-content" readonly class="code-area" spellcheck="false"></textarea>
       </div>
 
       <div id="out-aggregate" class="out-panel">
+        <div class="preview-notice"><strong>仅作结构预览（不可直接导入）</strong>：反向导入场景下本地命令不含服务端持久化 Token，下方的 <code>TOKEN</code> / <code>VPS_IP</code> 为占位示例。真实动态订阅请在部署后查看终端输出或执行 <code>aether sub</code>。</div>
         <div class="toolbar">
-          <span style="font-size:0.84rem;font-weight:600;">VPS 订阅地址 &amp; Base64 离线包</span>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-copy-agg">复制 Base64</button>
+          <span style="font-size:0.84rem;font-weight:600;">订阅路径与 Base64 结构预览</span>
+          <button type="button" class="btn btn-sm" id="btn-copy-agg">复制预览 Base64</button>
         </div>
         <div id="agg-http-links"></div>
-        <div class="hint">面板聚合是部署前预览，真正动态订阅请部署后执行 aether sub</div>
         <textarea id="out-agg-content" readonly class="code-area code-area-sm" spellcheck="false"></textarea>
       </div>
 
@@ -578,33 +582,33 @@
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<script src="js/icons.js?v=1.5.41"></script>
-<script src="js/state.js?v=1.5.41"></script>
-<script src="js/utils.js?v=1.5.41"></script>
-<script src="js/validator.js?v=1.5.41"></script>
-<script src="js/protocols/registry.js?v=1.5.41"></script>
-<script src="js/protocols/xray/reality.js?v=1.5.41"></script>
-<script src="js/protocols/xray/cdn.js?v=1.5.41"></script>
-<script src="js/protocols/xray/classic.js?v=1.5.41"></script>
-<script src="js/protocols/singbox/quic.js?v=1.5.41"></script>
-<script src="js/protocols/singbox/reality-tls.js?v=1.5.41"></script>
-<script src="js/protocols/singbox/edge.js?v=1.5.41"></script>
-<script src="js/features/kernel.js?v=1.5.41"></script>
-<script src="js/features/cert.js?v=1.5.41"></script>
-<script src="js/features/warp.js?v=1.5.41"></script>
-<script src="js/features/argo.js?v=1.5.41"></script>
-<script src="js/features/port-hop.js?v=1.5.41"></script>
-<script src="js/generators/cmdline.js?v=1.5.41"></script>
-<script src="js/generators/node-links.js?v=1.5.41"></script>
-<script src="js/generators/clash.js?v=1.5.41"></script>
-<script src="js/generators/singbox-sub.js?v=1.5.41"></script>
-<script src="js/generators/aggregate.js?v=1.5.41"></script>
-<script src="js/generators/sub-server.js?v=1.5.41"></script>
-<script src="js/generators/bash.js?v=1.5.41"></script>
-<script src="js/theme.js?v=1.5.41"></script>
-<script src="js/rail.js?v=1.5.41"></script>
-<script src="js/ui.js?v=1.5.41"></script>
-<script src="js/wizard.js?v=1.5.41"></script>
-<script src="js/app.js?v=1.5.41"></script>
+<script src="js/icons.js?v=1.5.42"></script>
+<script src="js/state.js?v=1.5.42"></script>
+<script src="js/utils.js?v=1.5.42"></script>
+<script src="js/validator.js?v=1.5.42"></script>
+<script src="js/protocols/registry.js?v=1.5.42"></script>
+<script src="js/protocols/xray/reality.js?v=1.5.42"></script>
+<script src="js/protocols/xray/cdn.js?v=1.5.42"></script>
+<script src="js/protocols/xray/classic.js?v=1.5.42"></script>
+<script src="js/protocols/singbox/quic.js?v=1.5.42"></script>
+<script src="js/protocols/singbox/reality-tls.js?v=1.5.42"></script>
+<script src="js/protocols/singbox/edge.js?v=1.5.42"></script>
+<script src="js/features/kernel.js?v=1.5.42"></script>
+<script src="js/features/cert.js?v=1.5.42"></script>
+<script src="js/features/warp.js?v=1.5.42"></script>
+<script src="js/features/argo.js?v=1.5.42"></script>
+<script src="js/features/port-hop.js?v=1.5.42"></script>
+<script src="js/generators/cmdline.js?v=1.5.42"></script>
+<script src="js/generators/node-links.js?v=1.5.42"></script>
+<script src="js/generators/clash.js?v=1.5.42"></script>
+<script src="js/generators/singbox-sub.js?v=1.5.42"></script>
+<script src="js/generators/aggregate.js?v=1.5.42"></script>
+<script src="js/generators/sub-server.js?v=1.5.42"></script>
+<script src="js/generators/bash.js?v=1.5.42"></script>
+<script src="js/theme.js?v=1.5.42"></script>
+<script src="js/rail.js?v=1.5.42"></script>
+<script src="js/ui.js?v=1.5.42"></script>
+<script src="js/wizard.js?v=1.5.42"></script>
+<script src="js/app.js?v=1.5.42"></script>
 </body>
 </html>

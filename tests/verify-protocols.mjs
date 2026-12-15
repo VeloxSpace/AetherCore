@@ -178,7 +178,7 @@ function s24() {
   assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM 加密档 (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
   const v17Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v17Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-  assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.41'), 'cdn.js must be referenced with the bumped ?v=1.5.41 cache-buster');
+  assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.42'), 'cdn.js must be referenced with the bumped ?v=1.5.42 cache-buster');
 
 }
 

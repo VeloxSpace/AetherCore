@@ -324,7 +324,8 @@ var UI = (function() {
           var sniDisabled = (f.id === 'sni' && AetherCore.isArgoProto(p, cfg, AetherCore.state)) ? ' disabled' : '';
           ctrl = '<input type="' + (f.type || 'text') + '" id="' + elemId + '" class="input" value="' + AetherCore.escapeHtml(val) + '"' + sniDisabled + '>';
         }
-        return '<div class="field"><label for="' + elemId + '">' + f.label + '</label>' + ctrl + '</div>';
+        var cls = f.id === 'uuid' ? 'field field-wide' : 'field';
+        return '<div class="' + cls + '"><label for="' + elemId + '">' + f.label + '</label>' + ctrl + '</div>';
       }).join('');
 
       var extraNotes = [];
