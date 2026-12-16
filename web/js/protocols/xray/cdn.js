@@ -213,7 +213,7 @@
 
   AC.registerProto({
     id: 'xr-vless-grpc', name: 'VLESS+gRPC+TLS', core: 'xray', transport: 'tcp', icon: 'activity',
-    description: '基于 HTTP/2 多路复用，仅支持直连 TLS（不走 Argo 隧道）',
+    description: '基于 HTTP/2 多路复用，支持 CDN 与直连 TLS，抗主动探测能力强',
     tags: [['cdn', 'gRPC / TLS']],
     supportsPortHop: false, supportsArgo: false, supportsCDN: true,
     needsCert: true, needsDomain: true, defaultPort: 2083,
