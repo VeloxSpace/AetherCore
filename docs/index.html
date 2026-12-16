@@ -199,7 +199,7 @@ a:hover{text-decoration:underline}
 .doc-card td{padding:11px 13px;border-bottom:1px solid var(--border);color:var(--text-secondary);
   vertical-align:top;line-height:1.62}
 .doc-card td code{white-space:nowrap}
-.doc-card td .cmd-cell code{white-space:normal;word-break:break-all}
+.doc-card td .cmd-cell code{white-space:nowrap}
 .doc-card tbody tr:last-child td{border-bottom:none}
 .doc-card tbody tr:hover td{background:var(--accent-soft)}
 .tier-tag{display:inline-block;font-size:.71rem;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:5px}
@@ -562,8 +562,8 @@ a:hover{text-decoration:underline}
             <tr>
               <td><span class="tier-tag tier-2">TIER 2 · 中转备用</span><br><strong>第二梯队：成熟 TLS + 传输层封装（6 个）</strong></td>
               <td>• <code>VLESS+WS+TLS</code><br>• <code>VLESS+gRPC+TLS</code><br>• <code>VMess+WS+TLS</code> <span class="proto-note">(Xray：<code>aes-128-gcm</code>)</span><br>• <code>VMess+WS</code> <span class="proto-note">(Sing-box：<code>auto</code>)</span><br>• <code>Trojan+TCP+TLS</code><br>• <code>TUIC v5</code></td>
-              <td>• 全程拥有完整 TLS 加密（支持 <code>sslip.io</code> / <code>acme.sh</code> 真证或 P-384 自签）。<br>• <code>WS</code> / <code>gRPC</code> / <code>Trojan</code> 自身无外层动态长度填充，直连敏感线路的抗检测强度弱于第一梯队，主要优势是客户端通用性与接入 Cloudflare Argo 隧道。<br>• <code>TUIC v5</code> 为 0-RTT QUIC（仅服务端做 DNAT 端口跳跃，客户端只连主端口）。</td>
-              <td><strong>Cloudflare Argo / CDN 隧道承载、多设备兜底备用</strong></td>
+              <td>• 全程拥有完整 TLS 加密（支持 <code>sslip.io</code> / <code>acme.sh</code> 真证或 P-384 自签）。<br>• <code>WS</code> / <code>gRPC</code> / <code>Trojan</code> 自身无外层动态长度填充，直连敏感线路的抗检测强度弱于第一梯队；主要优势是客户端通用性——其中 <code>WS</code> 系列可接入 Cloudflare Argo 隧道，<code>VLESS+gRPC+TLS</code> 与 <code>Trojan+TCP+TLS</code> 仅走直连 TLS，不接入 Argo。<br>• <code>TUIC v5</code> 为 0-RTT QUIC（仅服务端做 DNAT 端口跳跃，客户端只连主端口）。</td>
+              <td><strong>Cloudflare Argo / TLS 中转、多设备兜底备用</strong></td>
             </tr>
             <tr>
               <td><span class="tier-tag tier-3">TIER 3 · 轻量对称</span><br><strong>第三梯队：纯现代对称加密（2 个）</strong></td>

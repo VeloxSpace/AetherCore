@@ -213,8 +213,8 @@
 
   AC.registerProto({
     id: 'xr-vless-grpc', name: 'VLESS+gRPC+TLS', core: 'xray', transport: 'tcp', icon: 'activity',
-    description: '基于 HTTP/2 多路复用，直连 TLS',
-    tags: [['cdn', 'gRPC / CDN']],
+    description: '基于 HTTP/2 多路复用，仅支持直连 TLS（不走 Argo 隧道）',
+    tags: [['cdn', 'gRPC / TLS']],
     supportsPortHop: false, supportsArgo: false, supportsCDN: true,
     needsCert: true, needsDomain: true, defaultPort: 2083,
     fields: [
@@ -224,28 +224,30 @@
       { id: 'sni', label: '域名 / SNI', type: 'text', default: '' }
     ],
     buildInbound: function(c, s) {
-      var useArgo = AC.isArgoProto(this, c, s);
       return {
-        tag: 'xr-vless-grpc', listen: '0.0.0.0', port: Number(c.port), protocol: 'vless',
+        tag: 'xr-vless-grpc', listen: '0.0.0.0', port: Number(c.port || this.defaultPort), protocol: 'vless',
         settings: { clients: [{ id: c.uuid }], decryption: 'none' },
-        streamSettings: AC.xrayTlsStream('grpc', { serviceName: c.serviceName || 'acgrpc' }, !useArgo, c.sni || AC.certDomain(s)),
+        streamSettings: AC.xrayTlsStream('grpc', { serviceName: c.serviceName || 'acgrpc' }, true, c.sni || AC.certDomain(s)),
         sniffing: { enabled: true, destOverride: ['http', 'tls'] }
       };
     },
     buildLink: function(c, s) {
-      var sni = AC.clientSniFor(this, c, s);
+      var sni = c.sni || AC.certDomain(s) || 'www.cloudflare.com';
+      var port = Number(c.port || this.defaultPort);
       // See xr-xhttp-tls: Xray-core v26 dropped allowInsecure; self-signed
       // trust is pinned with the cert SHA-256 fingerprint (pcs).
-      var pcs = (!AC.isBehindArgo(this, c, s) && s.features.cert.type === 'selfsign') ? '&pcs=__CERT_SHA256__' : '';
-      return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.clientHostFor(this, c, s), AC.clientPortFor(this, c, s)) +
+      var pcs = s.features.cert.type === 'selfsign' ? '&pcs=__CERT_SHA256__' : '';
+      return 'vless://' + c.uuid + '@' + AC.formatHostPort(AC.directHost(s), port) +
         '?encryption=none&security=tls&sni=' + encodeURIComponent(sni) + '&fp=chrome&type=grpc&serviceName=' + encodeURIComponent(c.serviceName || 'acgrpc') +
-        pcs + '#' + encodeURIComponent(AC.argoNodeName(this, c, s, 'XR-gRPC'));
+        pcs + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-gRPC'));
     },
     buildClash: function(c, s) {
-      return { name: AC.argoNodeName(this, c, s, 'XR-gRPC'), type: 'vless', server: AC.clientHostFor(this, c, s), port: AC.clientPortFor(this, c, s), uuid: c.uuid, tls: true, servername: AC.clientSniFor(this, c, s), 'skip-cert-verify': !AC.isBehindArgo(this, c, s) && s.features.cert.type === 'selfsign', network: 'grpc', 'grpc-opts': { 'grpc-service-name': c.serviceName || 'acgrpc' } };
+      var sni = c.sni || AC.certDomain(s) || 'www.cloudflare.com';
+      return { name: AC.nodeLabel(s, 'XR-gRPC'), type: 'vless', server: AC.directHost(s), port: Number(c.port || this.defaultPort), uuid: c.uuid, tls: true, servername: sni, 'skip-cert-verify': s.features.cert.type === 'selfsign', network: 'grpc', 'grpc-opts': { 'grpc-service-name': c.serviceName || 'acgrpc' } };
     },
     buildSingboxClient: function(c, s) {
-      return { tag: AC.argoNodeName(this, c, s, 'XR-gRPC'), type: 'vless', server: AC.clientHostFor(this, c, s), server_port: AC.clientPortFor(this, c, s), uuid: c.uuid, tls: { enabled: true, server_name: AC.clientSniFor(this, c, s), insecure: !AC.isBehindArgo(this, c, s) && s.features.cert.type === 'selfsign' }, transport: { type: 'grpc', service_name: c.serviceName || 'acgrpc' } };
+      var sni = c.sni || AC.certDomain(s) || 'www.cloudflare.com';
+      return { tag: AC.nodeLabel(s, 'XR-gRPC'), type: 'vless', server: AC.directHost(s), server_port: Number(c.port || this.defaultPort), uuid: c.uuid, tls: { enabled: true, server_name: sni, insecure: s.features.cert.type === 'selfsign' }, transport: { type: 'grpc', service_name: c.serviceName || 'acgrpc' } };
     }
   });
 

@@ -4,6 +4,8 @@ All notable changes to **AetherCore** are documented in this file.
 
 ## [Unreleased]
 
+- **VLESS+gRPC+TLS copy/dead-Argo cleanup, console rail spacing, and docs table wrap:** removed dead Argo helper calls and updated `xr-vless-grpc` card tags/description to reflect direct TLS only (`gRPC / TLS`); clarified Tier-2 WS vs. non-Argo `gRPC` / `Trojan` wording in `docs/GUIDE.md` and `docs/index.html`; added `gap: 12px` / `flex-shrink: 0` on `.rail-row` / `.rail-k` so long right-rail values stay clear of labels; prevented mid-word line breaks inside `.cmd-cell code` tables in `docs/index.html`; added `§70` assertions. Stamp `?v=1.5.45`.
+
 - **Subscription WebRTC blocking, Clash Meta / Mihomo DNS (`fake-ip` + DoH/DoT), and Section 5 docs:** added targeted WebRTC rejection (`protocol: "stun"`, `domain_keyword: ["stun"]`, UDP `3478`, avoiding broad `turn` keywords) to `singbox.json` and `clash.yaml`; added an explicit leak-resistant `dns:` section (`fake-ip`, CN DoH, `proxy-server-nameserver`, non-CN `fallback`) to `clash.yaml`; documented subscription capability differences in Section 5 of `docs/GUIDE.md` and `docs/index.html`; added `§69` regression assertions. Stamp `?v=1.5.44`.
 
 ## [1.5.0] - 2026-12-16
