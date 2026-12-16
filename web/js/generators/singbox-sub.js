@@ -50,6 +50,9 @@
           rules: [
             { action: 'sniff' },
             { protocol: 'dns', action: 'hijack-dns' },
+            { protocol: 'stun', action: 'reject' },
+            { domain_keyword: ['stun'], action: 'reject' },
+            { network: 'udp', port: [3478], action: 'reject' },
             { ip_is_private: true, outbound: 'direct' },
             { rule_set: ['geosite-cn', 'geoip-cn'], outbound: 'direct' }
           ],

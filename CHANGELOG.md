@@ -4,6 +4,8 @@ All notable changes to **AetherCore** are documented in this file.
 
 ## [Unreleased]
 
+- **Subscription WebRTC blocking, Clash Meta / Mihomo DNS (`fake-ip` + DoH/DoT), and Section 5 docs:** added targeted WebRTC rejection (`protocol: "stun"`, `domain_keyword: ["stun"]`, UDP `3478`, avoiding broad `turn` keywords) to `singbox.json` and `clash.yaml`; added an explicit leak-resistant `dns:` section (`fake-ip`, CN DoH, `proxy-server-nameserver`, non-CN `fallback`) to `clash.yaml`; documented subscription capability differences in Section 5 of `docs/GUIDE.md` and `docs/index.html`; added `§69` regression assertions. Stamp `?v=1.5.44`.
+
 ## [1.5.0] - 2026-12-16
 
 ### Security, Reliability & UI Hardening

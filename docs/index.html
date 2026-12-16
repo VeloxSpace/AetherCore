@@ -610,6 +610,29 @@ a:hover{text-decoration:underline}
         </table>
       </div>
       <p><strong>过滤只影响对应格式的订阅</strong>：被过滤的节点本身照常部署、照常监听，在聚合 Base64 订阅与单节点链接中完整保留，换支持该协议的客户端即可使用。部署数量少于 18 时，按同一规则对实际部署集合过滤。</p>
+      <p>不同订阅路径不仅收录的协议数量不同，<strong>承载的配置深度也不同</strong>：</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>订阅路径</th><th>配置深度</th><th>内置能力与特点</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong><code>singbox.json</code></strong></td>
+              <td>完整运行配置（开箱即用）</td>
+              <td>• <strong>DNS 防污染</strong>：境外走 <code>tls://8.8.8.8</code>（DoT 经主节点 <code>detour</code> 解析），国内 <code>geosite-cn</code> 走阿里 DoH（<code>223.5.5.5</code>），开启 <code>sniff</code> 与 <code>hijack-dns</code>，并显式设置 <code>default_domain_resolver: &quot;local&quot;</code>（兼容 Sing-box 1.14+）。<br>• <strong>入站与测速组</strong>：内置 <code>mixed-in</code>（<code>127.0.0.1:2080</code>）+ <code>tun-in</code> 虚拟网卡、<code>proxy</code> 手动组与 <code>auto-select</code> 自动测速组。<br>• <strong>分流与 WebRTC 阻断</strong>：私有 IP 与 <code>geosite-cn</code> / <code>geoip-cn</code>（经代理自动拉取 <code>.srs</code>）直连，其余走代理；自动拦截 <code>stun</code> 协议/关键字及 UDP <code>3478</code> 防止 WebRTC 泄露。导入后客户端内<strong>无需再手动配置路由或 DoH</strong>。</td>
+            </tr>
+            <tr>
+              <td><strong><code>clash.yaml</code></strong></td>
+              <td>完整规则配置（开箱即用）</td>
+              <td>• <strong>DNS 防污染</strong>：内置 Mihomo <code>fake-ip</code> + 国内 DoH（阿里/腾讯）+ 境外 DoH/DoT <code>fallback</code>，并配置 <code>proxy-server-nameserver</code> 防节点域名死锁（若你在客户端启用了全局覆写模板，则会优先采用你自己的覆写规则）。<br>• <strong>分组与分流 / WebRTC 阻断</strong>：内置 <code>Proxy</code> 手动组与 <code>Auto</code> 自动测速组（300 秒周期），私有 IP、<code>GEOSITE,cn</code>、<code>GEOIP,CN</code> 直连，其余走 <code>Proxy</code>；前置拦截 <code>stun</code> 与 UDP <code>3478</code> 阻断 WebRTC 探测。</td>
+            </tr>
+            <tr>
+              <td><strong><code>base64</code> / <code>nodes</code></strong></td>
+              <td>纯节点 URI 清单</td>
+              <td>• <strong>全协议完整收录</strong>：包含 3 条 <code>XHTTP</code>、<code>NaiveProxy</code>、<code>Any-Reality</code>、<code>ML-KEM-768</code> 等所有已部署节点，不受单个客户端内核限制。<br>• <strong>不含规则与 DNS</strong>：纯节点列表格式本身不携带路由、DNS/DoH 或 WebRTC 规则；导入 <code>v2rayN</code> / <code>Throne</code> / <code>Shadowrocket</code> 等客户端后，分流与隐私规则由客户端自身设置接管。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>客户端</th><th>推荐导入方式</th><th>兼容提醒</th></tr></thead>

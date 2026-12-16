@@ -191,8 +191,8 @@ function s26() {
   }
   const v191Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v191Index.includes('?v=1.5.15'), 'No asset may still reference the stale ?v=1.5.15 cache-buster');
-  assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.43'), 'reality.js must be referenced with the bumped ?v=1.5.43 cache-buster');
-  assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.43'), 'reality-tls.js must be referenced with the bumped ?v=1.5.43 cache-buster');
+  assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.44'), 'reality.js must be referenced with the bumped ?v=1.5.44 cache-buster');
+  assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.44'), 'reality-tls.js must be referenced with the bumped ?v=1.5.44 cache-buster');
 
 
 }
@@ -358,4 +358,34 @@ function s56c() {
   assert.equal(v213NormalSub.dns.final, 'remote', 'normal sing-box subscription must keep remote as final resolver');
 }
 
-export const blocks = [[9, 14, s09n], [10, 1, s10a], [10, 5, s10e], [14, 1, s14], [17, 3, s17c], [26, 1, s26], [28, 1, s28], [31, 1, s31], [38, 2, s38b], [40, 1, s40], [42, 1, s42], [48, 5, s48e], [56, 3, s56c]];
+function s69() {
+  // §69: WebRTC blocking (sing-box + Clash Meta / Mihomo) & Clash fake-ip DNS.
+  const s69State = AC.defaultState();
+  s69State.serverIp = '203.0.113.10';
+  s69State.selectedProtocols = ['xr-vless-reality', 'sb-hysteria2'];
+
+  const s69Sb = JSON.parse(AC.generators.singboxSub.generate(s69State));
+  const sbRules = s69Sb.route.rules;
+  assert.ok(sbRules.some((r) => r.protocol === 'stun' && r.action === 'reject'), 'sing-box subscription must reject STUN protocol');
+  assert.ok(sbRules.some((r) => Array.isArray(r.domain_keyword) && r.domain_keyword.includes('stun') && !r.domain_keyword.includes('turn') && r.action === 'reject'),
+    'sing-box subscription must reject stun domain keyword without blocking turn');
+  assert.ok(sbRules.some((r) => r.network === 'udp' && Array.isArray(r.port) && r.port.includes(3478) && r.action === 'reject'),
+    'sing-box subscription must reject UDP 3478 for WebRTC');
+
+  const s69Clash = AC.generators.clash.generate(s69State);
+  for (const snippet of [
+    'dns:',
+    'enhanced-mode: fake-ip',
+    'default-nameserver:',
+    'proxy-server-nameserver:',
+    'https://dns.alidns.com/dns-query',
+    'https://1.1.1.1/dns-query',
+    '- DOMAIN-KEYWORD,stun,REJECT',
+    '- AND,((DST-PORT,3478),(NETWORK,UDP)),REJECT',
+  ]) {
+    assert.ok(s69Clash.includes(snippet), `Clash YAML must include ${snippet}`);
+  }
+  assert.ok(!s69Clash.includes('DOMAIN-KEYWORD,turn'), 'Clash YAML must not block broad turn domains');
+}
+
+export const blocks = [[9, 14, s09n], [10, 1, s10a], [10, 5, s10e], [14, 1, s14], [17, 3, s17c], [26, 1, s26], [28, 1, s28], [31, 1, s31], [38, 2, s38b], [40, 1, s40], [42, 1, s42], [48, 5, s48e], [56, 3, s56c], [69, 1, s69]];

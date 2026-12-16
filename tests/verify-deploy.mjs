@@ -146,7 +146,7 @@ function s23() {
   assert.ok(!v16HopSh.includes('50000'), 'Generated DNAT script must not reference the old 50000 end');
   const v16Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v16Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-  assert.ok(v16Index.includes('js/state.js?v=1.5.43'), 'state.js must be referenced with the bumped ?v=1.5.43 cache-buster');
+  assert.ok(v16Index.includes('js/state.js?v=1.5.44'), 'state.js must be referenced with the bumped ?v=1.5.44 cache-buster');
   const v16Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
   assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-hop default range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
 

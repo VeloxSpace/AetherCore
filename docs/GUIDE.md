@@ -121,6 +121,14 @@ AetherCore 内置的 18 种协议并非同一防检测级别。建议根据实�
 
 **过滤只影响对应格式的订阅**：被过滤的节点本身照常部署、照常监听，在聚合 Base64 订阅与单节点链接中完整保留，换支持该协议的客户端即可使用。部署数量少于 18 时，按同一规则对实际部署集合过滤。
 
+不同订阅路径不仅收录的协议数量不同，**承载的配置深度也不同**：
+
+| 订阅路径 | 配置深度 | 内置能力与特点 |
+| :--- | :--- | :--- |
+| **`singbox.json`** | 完整运行配置（开箱即用） | • **DNS 防污染**：境外走 `tls://8.8.8.8`（DoT 经主节点 `detour` 解析），国内 `geosite-cn` 走阿里 DoH（`223.5.5.5`），开启 `sniff` 与 `hijack-dns`，并显式设置 `default_domain_resolver: "local"`（兼容 Sing-box 1.14+）。<br>• **入站与测速组**：内置 `mixed-in`（`127.0.0.1:2080`）+ `tun-in` 虚拟网卡、`proxy` 手动组与 `auto-select` 自动测速组。<br>• **分流与 WebRTC 阻断**：私有 IP 与 `geosite-cn` / `geoip-cn`（经代理自动拉取 `.srs`）直连，其余走代理；自动拦截 `stun` 协议/关键字及 UDP `3478` 防止 WebRTC 泄露。导入后客户端内**无需再手动配置路由或 DoH**。 |
+| **`clash.yaml`** | 完整规则配置（开箱即用） | • **DNS 防污染**：内置 Mihomo `fake-ip` + 国内 DoH（阿里/腾讯）+ 境外 DoH/DoT `fallback`，并配置 `proxy-server-nameserver` 防节点域名死锁（若你在客户端启用了全局覆写模板，则会优先采用你自己的覆写规则）。<br>• **分组与分流 / WebRTC 阻断**：内置 `Proxy` 手动组与 `Auto` 自动测速组（300 秒周期），私有 IP、`GEOSITE,cn`、`GEOIP,CN` 直连，其余走 `Proxy`；前置拦截 `stun` 与 UDP `3478` 阻断 WebRTC 探测。 |
+| **`base64` / `nodes`** | 纯节点 URI 清单 | • **全协议完整收录**：包含 3 条 `XHTTP`、`NaiveProxy`、`Any-Reality`、`ML-KEM-768` 等所有已部署节点，不受单个客户端内核限制。<br>• **不含规则与 DNS**：纯节点列表格式本身不携带路由、DNS/DoH 或 WebRTC 规则；导入 `v2rayN` / `Throne` / `Shadowrocket` 等客户端后，分流与隐私规则由客户端自身设置接管。 |
+
 | 客户端 | 推荐导入方式 | 兼容提醒 |
 | :--- | :--- | :--- |
 | **v2rayN / Throne** | 复制 **Base64 订阅** 或直接粘贴 **节点链接** | 支持 Xray 全部协议及 XHTTP / Vision / ML-KEM；自签证书下请直接用脚本输出的 `http://...` 订阅地址。 |
