@@ -191,8 +191,8 @@ function s26() {
   }
   const v191Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v191Index.includes('?v=1.5.15'), 'No asset may still reference the stale ?v=1.5.15 cache-buster');
-  assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.45'), 'reality.js must be referenced with the bumped ?v=1.5.45 cache-buster');
-  assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.45'), 'reality-tls.js must be referenced with the bumped ?v=1.5.45 cache-buster');
+  assert.ok(v191Index.includes('js/protocols/xray/reality.js?v=1.5.46'), 'reality.js must be referenced with the bumped ?v=1.5.46 cache-buster');
+  assert.ok(v191Index.includes('js/protocols/singbox/reality-tls.js?v=1.5.46'), 'reality-tls.js must be referenced with the bumped ?v=1.5.46 cache-buster');
 
 
 }

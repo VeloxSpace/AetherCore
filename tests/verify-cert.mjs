@@ -351,4 +351,34 @@ function s66b() {
   }
 }
 
-export const blocks = [[9, 7, s09g], [9, 13, s09m], [9, 15, s09o], [10, 2, s10b], [10, 6, s10f], [15, 1, s15], [32, 1, s32], [33, 1, s33], [48, 4, s48d], [55, 2, s55b], [56, 4, s56d], [58, 1, s58], [60, 1, s60], [66, 2, s66b]];
+
+function s71() {
+  // §71: clearing the bound domain after a reverse import must not
+  // strand an ACME/manual cert and Naive in red errors, and nothing
+  // is auto-selected: a persistent notice offers the two fallbacks.
+  const mk = (cert, ip, protos) => { const s = AC.defaultState(); s.domain=''; s.serverIp=ip; s.features.cert.type=cert; s.selectedProtocols=protos; return s; };
+  let s = mk('acme','198.51.100.7',['sb-naive','sb-hysteria2']);
+  assert.equal(AC.domainCertIssue(s),true,'acme without domain is an issue to surface');
+  assert.equal(s.features.cert.type,'acme','nothing is auto-selected on domain clear');
+  let r = AC.applyDomainCertChoice(s,'sslip');
+  assert.equal(r.switched,'sslip','user can pick sslip fallback');
+  assert.ok(s.selectedProtocols.includes('sb-naive'),'Naive must be kept under sslip');
+  assert.equal(AC.hasRealCert(s),true,'sslip fallback must count as a real cert');
+  assert.ok(!AC.validate(s).errors.some(e=>e.includes('Naive')||e.includes('acme.sh')),'no cert/Naive red error after sslip choice');
+  s = mk('manual','2001:db8::7',['sb-naive','sb-hysteria2']);
+  assert.equal(AC.domainCertIssue(s),true,'manual without domain is an issue to surface');
+  r = AC.applyDomainCertChoice(s,'selfsign');
+  assert.equal(r.naiveRemoved,true,'Naive removal must be reported on selfsign choice');
+  assert.ok(!s.selectedProtocols.includes('sb-naive'),'Naive must be dropped under selfsign');
+  assert.equal(AC.domainCertIssue(mk('sslip','198.51.100.7',['sb-naive'])),false,'sslip needs no fallback');
+  assert.equal(AC.domainCertIssue(mk('selfsign','198.51.100.7',['sb-hysteria2'])),false,'selfsign needs no fallback');
+  s = mk('acme','198.51.100.7',['sb-naive']); s.domain='node.example.com';
+  assert.equal(AC.domainCertIssue(s),false,'domain present must not trigger the notice');
+  s = mk('sslip','198.51.100.7',['sb-naive']); s.domain='node.example.com';
+  assert.equal(AC.certDomain(s),'198-51-100-7.sslip.io','sslip cert domain must win over a bound domain (cert is issued for the sslip hostname)');
+  const appSrc = fs.readFileSync(path.join(ROOT,'web/js/app.js'),'utf8');
+  assert.ok(appSrc.includes('refreshDomainCertNotice'),'domain clear must refresh the persistent notice');
+  assert.ok(appSrc.includes('btn-domain-cert-sslip'),'notice must offer the sslip choice as a button');
+}
+
+export const blocks = [[9, 7, s09g], [9, 13, s09m], [9, 15, s09o], [10, 2, s10b], [10, 6, s10f], [15, 1, s15], [32, 1, s32], [33, 1, s33], [48, 4, s48d], [55, 2, s55b], [56, 4, s56d], [58, 1, s58], [60, 1, s60], [66, 2, s66b], [71, 1, s71]];

@@ -152,12 +152,38 @@
   AC.directHost = function(state) { var s = state || AC.state; return s.serverIp || '__VPS_IP__'; };
   AC.certDomain = function(state) {
     var s = state || AC.state;
-    if (s.domain) return s.domain;
+    // sslip.io issues for the dashed-IP hostname regardless of any
+    // bound domain, so it wins: domain + sslip used to emit links
+    // with the domain as SNI against a sslip.io certificate.
     if (s.features && s.features.cert && s.features.cert.type === 'sslip') {
       if (s.serverIp && /^\d+\.\d+\.\d+\.\d+$/.test(s.serverIp)) return s.serverIp.replace(/\./g, '-') + '.sslip.io';
       return '__CERT_DOMAIN__';
     }
+    if (s.domain) return s.domain;
     return '';
+  };
+
+  // Clearing the bound domain while the cert still needs one (ACME /
+  // manual, e.g. right after a reverse import) used to leave two red
+  // errors with no pointer: the cert error and Naive's real-cert
+  // error. Nothing is auto-selected; the page shows a persistent
+  // notice under the domain field until the user picks a fallback
+  // (sslip.io keeps a CA cert and Naive; self-sign drops Naive) or
+  // fills the domain back in.
+  AC.domainCertIssue = function(s) {
+    if (!s || s.domain) return false;
+    var c = s.features && s.features.cert;
+    return !!c && (c.type === 'acme' || c.type === 'manual');
+  };
+  AC.applyDomainCertChoice = function(s, choice) {
+    if (!s || (choice !== 'sslip' && choice !== 'selfsign')) return null;
+    s.features.cert.type = choice;
+    var naiveRemoved = false;
+    if (choice === 'selfsign' && s.selectedProtocols.indexOf('sb-naive') >= 0) {
+      s.selectedProtocols = s.selectedProtocols.filter(function(id) { return id !== 'sb-naive'; });
+      naiveRemoved = true;
+    }
+    return { switched: choice, naiveRemoved: naiveRemoved };
   };
 
   // True only when deployment will write a CA-trusted cert_domain.

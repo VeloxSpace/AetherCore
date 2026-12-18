@@ -178,7 +178,7 @@ function s24() {
   assert.ok(v17Changelog.slice(v17Changelog.indexOf('## [Unreleased]'), v17Changelog.indexOf('## [1.4.4]')).includes('XHTTP Vision + ML-KEM tier (v17)'), 'Unreleased section must record the v17 XHTTP Vision档');
   const v17Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v17Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-  assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.45'), 'cdn.js must be referenced with the bumped ?v=1.5.45 cache-buster');
+  assert.ok(v17Index.includes('js/protocols/xray/cdn.js?v=1.5.46'), 'cdn.js must be referenced with the bumped ?v=1.5.46 cache-buster');
 
 }
 
@@ -248,7 +248,7 @@ function s25d() {
   const v19XhDomLinks = AC.generators.nodeLinks.generate(v19XhDom);
   for (const id of ['xr-xhttp-tls', 'xr-xhttp-udp']) {
     const link = v19XhDomLinks.find((x) => x.id === id).link;
-    assert.ok(link.includes('&vcn=node.example.com'), `${id} link must carry vcn=<cert domain> when a domain is set`);
+    assert.ok(link.includes('&vcn=203-0-113-10.sslip.io'), `${id} link must carry vcn=<sslip cert domain> under sslip even when a domain is set (cert is issued for the sslip hostname)`);
     assert.ok(!link.includes('vcn=www.cloudflare.com'), `${id} link must not hardcode vcn=www.cloudflare.com when a domain is set`);
   }
 }

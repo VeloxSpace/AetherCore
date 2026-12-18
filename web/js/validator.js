@@ -68,7 +68,7 @@
     // no protocol list, so it runs before the no-protocol early
     // return below; the other acme checks (port 80, provider
     // tokens) still live in the acme block further down.
-    if (s.features.cert.type === 'acme' && !s.domain) step1Err("Let's Encrypt 自动证书（acme.sh）需在第 1 步填写域名。", 'domain');
+    if (s.features.cert.type === 'acme' && !s.domain) step1Err("Let's Encrypt 自动证书（acme.sh）需在第 1 步填写域名；不用域名请到第 3 步证书管理改选 sslip.io 或自签证书。", 'domain');
 
     if (!s.selectedProtocols || s.selectedProtocols.length === 0) {
       errors.push('请至少选择一个代理协议。');

@@ -4,6 +4,8 @@ All notable changes to **AetherCore** are documented in this file.
 
 ## [Unreleased]
 
+- **Domain-cleared cert notice:** deleting the bound domain (typical right after a reverse import) while the cert is ACME/manual now shows a persistent notice under the domain field with sslip.io / self-signed choice buttons (nothing auto-selected; Naive kept under sslip, dropped under self-signed) instead of two unexplained red errors; sslip cert domain now wins over a bound domain in generated links; the ACME-without-domain validator error now points to Step 3 cert management. Added `§71` assertions. Stamp `?v=1.5.46`.
+
 - **VLESS+gRPC+TLS copy/dead-Argo cleanup, console rail spacing, and docs table wrap:** removed dead Argo helper calls and updated `xr-vless-grpc` card tags/description to reflect direct TLS only (`gRPC / TLS`); clarified Tier-2 WS vs. non-Argo `gRPC` / `Trojan` wording in `docs/GUIDE.md` and `docs/index.html`; added `gap: 12px` / `flex-shrink: 0` on `.rail-row` / `.rail-k` so long right-rail values stay clear of labels; prevented mid-word line breaks inside `.cmd-cell code` tables in `docs/index.html`; added `§70` assertions. Stamp `?v=1.5.45`.
 
 - **Subscription WebRTC blocking, Clash Meta / Mihomo DNS (`fake-ip` + DoH/DoT), and Section 5 docs:** added targeted WebRTC rejection (`protocol: "stun"`, `domain_keyword: ["stun"]`, UDP `3478`, avoiding broad `turn` keywords) to `singbox.json` and `clash.yaml`; added an explicit leak-resistant `dns:` section (`fake-ip`, CN DoH, `proxy-server-nameserver`, non-CN `fallback`) to `clash.yaml`; documented subscription capability differences in Section 5 of `docs/GUIDE.md` and `docs/index.html`; added `§69` regression assertions. Stamp `?v=1.5.44`.

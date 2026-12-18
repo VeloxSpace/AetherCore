@@ -203,7 +203,7 @@ function s22() {
   }
   const v15Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v15Index.includes('?v=1.5.9'), 'No asset may still reference the stale ?v=1.5.9 cache-buster');
-  assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.45'), 'registry.js must be referenced with the bumped ?v=1.5.45 cache-buster');
+  assert.ok(v15Index.includes('js/protocols/registry.js?v=1.5.46'), 'registry.js must be referenced with the bumped ?v=1.5.46 cache-buster');
   const v15Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
   assert.ok(v15Changelog.slice(v15Changelog.indexOf('## [Unreleased]'), v15Changelog.indexOf('## [1.4.4]')).includes('Preferred IP lands on Argo only (v15)'), 'Unreleased section must record the v15 CDN/Argo fix');
 
@@ -220,7 +220,7 @@ function s30() {
   assert.ok(v203Html.includes('id="f-argo-service-url"'), 'fixed Argo section must have the Service URL field');
   assert.ok(v203Html.includes('http://127.0.0.1:8880'), 'Service URL must default to http://127.0.0.1:<carrier port>, never https');
   assert.ok(v203Html.includes('id="btn-copy-argo-url"'), 'Service URL must have a copy button');
-  assert.ok(v203Html.includes('?v=1.5.45'), 'cache stamp must be 1.5.45 after the v20.23 rebase');
+  assert.ok(v203Html.includes('?v=1.5.46'), 'cache stamp must be 1.5.46 after the v20.23 rebase');
   const v203Ui = fs.readFileSync(path.join(ROOT, 'web/js/ui.js'), 'utf8');
   assert.ok(v203Ui.includes("setVal('f-argo-service-url', 'http://127.0.0.1:'"), 'form fill must sync the Service URL with the Argo port');
   assert.ok(v203Ui.includes("urlInp.value = 'http://127.0.0.1:' + syncedPort"), 'carrier switch must sync the Service URL with the new port');

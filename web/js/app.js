@@ -123,9 +123,44 @@ document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('f-sub-en').addEventListener('change', function(e) {
     UI.toggleSection('sub-opts', e.target.checked); AetherCore.readState(); Rail.render();
   });
+  // Deleting the bound domain (typical right after a reverse import)
+  // must not strand an ACME/manual cert and Naive in red errors, and
+  // a few-second toast is not enough for someone who does not know
+  // where to click: show a persistent notice under the domain field
+  // with the two fallback choices as buttons, until the user picks
+  // one or fills the domain back in. Nothing is auto-selected.
+  function refreshDomainCertNotice() {
+    var box = document.getElementById('domain-cert-notice');
+    if (!box) return;
+    AetherCore.readState();
+    var s = AetherCore.state;
+    if (!AetherCore.domainCertIssue(s)) { box.classList.add('hidden'); return; }
+    var isV6 = s.serverIp && s.serverIp.indexOf(':') >= 0;
+    var hasNaive = s.selectedProtocols.indexOf('sb-naive') >= 0;
+    document.getElementById('domain-cert-notice-text').textContent =
+      '域名已取消，但当前证书需要域名。请选一个：' +
+      (isV6 ? '当前是 IPv6，sslip.io 用不了，只能改用自签证书' : 'sslip.io 真证书不用域名' + (hasNaive ? '、Naive 保留' : '')) +
+      '；自签证书' + (hasNaive ? '会取消 Naive（Naive 需真证书）' : '无需域名') +
+      '。也可以把域名重新填回去。';
+    document.getElementById('btn-domain-cert-sslip').classList.toggle('hidden', !!isV6);
+    box.classList.remove('hidden');
+  }
+  [['btn-domain-cert-sslip', 'sslip'], ['btn-domain-cert-selfsign', 'selfsign']].forEach(function(pair) {
+    var btn = document.getElementById(pair[0]);
+    if (!btn) return;
+    btn.addEventListener('click', function() {
+      AetherCore.readState();
+      var res = AetherCore.applyDomainCertChoice(AetherCore.state, pair[1]);
+      if (!res) return;
+      document.querySelectorAll('input[name="cert-type"]').forEach(function(r) { r.checked = r.value === res.switched; });
+      UI.switchCertType(res.switched);
+      UI.renderProtoGrids(); Rail.render(); markStep1Invalid(); refreshDomainCertNotice();
+      AetherCore.toast(res.switched === 'sslip' ? '证书已改用 sslip.io 真证书' : '证书已改用自签' + (res.naiveRemoved ? '，Naive 已取消（需真证书）' : ''));
+    });
+  });
 
   document.querySelectorAll('#step-1 input, #step-1 select, #step-3 input, #step-3 select').forEach(function(el) {
-    var syncDiag = function() { AetherCore.readState(); UI.renderProtoGrids(); UI.syncWarpAppMatrix(); Rail.render(); markStep1Invalid(); };
+    var syncDiag = function() { AetherCore.readState(); UI.renderProtoGrids(); UI.syncWarpAppMatrix(); Rail.render(); markStep1Invalid(); refreshDomainCertNotice(); };
     el.addEventListener('change', syncDiag);
     if (el.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio') {
       el.addEventListener('input', syncDiag);

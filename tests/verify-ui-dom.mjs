@@ -586,4 +586,32 @@ function s54() {
 
 }
 
-export const blocks = [[53, 1, s53], [54, 1, s54]];
+
+function s71dom() {
+  const { makeEvent, buildWizardPage } = shared;
+  // §71 DOM flow: reverse-import shape (domain + ACME cert), then the
+  // user deletes the bound domain. Nothing auto-selects; a persistent
+  // notice offers the choices and the sslip button applies it.
+  const page = buildWizardPage();
+  const doc = page.document;
+  // Build a configured command, then reverse-import it through the
+  // real import box, exactly as a user re-importing a deployment.
+  const cfg = page.AC.defaultState();
+  cfg.serverIp = '198.51.100.7'; cfg.domain = 'node.example.com';
+  cfg.features.cert.type = 'acme'; cfg.selectedProtocols = ['sb-naive', 'sb-hysteria2'];
+  doc.getElementById('f-import-cmd').value = page.AC.generators.cmdline.generate(cfg);
+  doc.getElementById('btn-import-cmd').click();
+  const domain = doc.getElementById('f-domain');
+  assert.equal(domain.value, 'node.example.com', 'reverse import must restore the bound domain');
+  assert.equal(page.AC.state.features.cert.type, 'acme', 'reverse import must restore the ACME cert');
+  domain.value = ''; domain.dispatchEvent(makeEvent('input'));
+  assert.equal(page.AC.state.features.cert.type, 'acme', 'clearing domain must not auto-select a cert');
+  assert.ok(!doc.getElementById('domain-cert-notice').classList.contains('hidden'), 'persistent notice must show under the domain field');
+  doc.getElementById('btn-domain-cert-sslip').click();
+  assert.equal(page.AC.state.features.cert.type, 'sslip', 'clicking the sslip choice must switch the cert');
+  assert.equal(doc.querySelector('input[name="cert-type"][value="sslip"]').checked, true, 'sslip radio must be checked after the choice');
+  assert.ok(doc.getElementById('domain-cert-notice').classList.contains('hidden'), 'notice must hide after the choice');
+  assert.ok(!domain.classList.contains('invalid'), 'domain field must not be marked invalid after the choice');
+}
+
+export const blocks = [[53, 1, s53], [54, 1, s54], [71, 2, s71dom]];
