@@ -32,7 +32,7 @@
   - **免端口 · Argo 隧道救急**：VPS 端口被封/严管时，直接走 cloudflared 临时隧道穿透出网。
 - **基础设施参数**：
   - **VPS 公网 IP**：可留空（部署时自动探测 IPv4 / IPv6）；如使用 `sslip.io` 免域名证书，建议填入真实 IPv4 以便在页面即时预览订阅与连接地址。
-  - **绑定域名**：仅使用 `Let's Encrypt` 自有域名或 `NaiveProxy` 时必填，纯 IP 部署可留空。使用 ACME 前先确认该域名已有指向本机的 A 记录。
+  - **绑定域名**：使用 `Let's Encrypt` 自有域名或带域名的手动证书时必填；`NaiveProxy` 只需真证书，用 `sslip.io` 证书时可留空，纯 IP 部署也可留空。使用 ACME 前先确认该域名已有指向本机的 A 记录。
   - **Argo 优选 IP 或域名**：仅作用于绑定为 **Argo 承载节点**的那一条协议，其余直连协议不受影响，依然连你自己的 VPS IP。优选 IP 不等同于开启 Argo，隧道开关在第 3 步。
   - **ML-KEM-768 后量子加密**：Xray-core 的实验性抗量子加密，仅新版 Xray / Mihomo / Throne 支持，Sing-box 客户端暂不支持（Sing-box 订阅的收录规则见第五节）。
 - **反向导入已有命令**：把以前保存的部署命令粘贴进来点 **还原配置**，即可一键恢复全部拓扑继续编辑。这是 AetherCore 的核心设计之一，单独成节讲清，见第三节。
@@ -43,7 +43,7 @@
   - **主力首选（TCP 防探测）**：`VLESS+TCP+Reality`（Xray 或 Sing-box 版二选一或错开端口共存），免域名免证书，稳定性最高。Reality 的流控固定为 `xtls-rprx-vision`（Reality 管 TLS 伪装、Vision 管流量层伪装，两者成对设计），无需也不能关闭。
   - **UDP 高速抗丢包**：`Hysteria2`（客户端普遍支持端口跳跃 `mport`）或 `TUIC v5`。注意端口跳跃的客户端支持面：**只有 Hysteria2 的客户端支持端口跳跃**；TUIC 目前没有任何客户端支持跳跃，`VLESS+XHTTP+UDP/H3` 同样只有服务端 DNAT，客户端只连主端口。
   - **CDN / 中转备用**：`VMess+WS+TLS` / `VLESS+WS+TLS` / `VLESS+XHTTP+TCP` / `VLESS+gRPC+TLS`。
-  - **高伪装专用**：`NaiveProxy` 必须搭载 CA 签发的真证书（`sslip.io`、ACME 自有域名，或带域名的手动证书）；自签证书下锁定不可选——Naive 的 TLS 栈没有跳过校验的选项，自签证书必然过不了域名校验。
+  - **高伪装专用**：`NaiveProxy` 必须搭载 CA 签发的真证书（`sslip.io`、ACME 自有域名，或带域名的手动证书）；第二步可先勾选，证书还是自签时页面会报错并指到第 3 步证书管理改选——Naive 的 TLS 栈没有跳过校验的选项，自签证书必然过不了域名校验。
 
 ### 第 3 步：原生 WARP 与特性
 1. **原生 WireGuard WARP**：
