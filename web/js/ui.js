@@ -183,17 +183,18 @@ var UI = (function() {
       if (query && haystack.indexOf(query) < 0) return;
       shown++;
       var selected = AetherCore.state.selectedProtocols.indexOf(p.id) >= 0;
-      // Naive cannot run under self-signed (no CA-trusted cert): lock
-      // the card so it cannot be picked; a locked card that is already
-      // selected can still be clicked to remove it.
-      var naiveLocked = p.id === 'sb-naive' && !AetherCore.hasRealCert(AetherCore.state);
+      // Naive needs a CA-trusted cert, but the cert choice lives in
+      // Step 3, after protocol picking in Step 2: never lock the card
+      // (locking forced Step 1 -> Step 3 -> back to Step 2, and its
+      // toast blamed a missing domain even when one was filled).
+      // Picking it under self-signed is a validator error pointing
+      // at Step 3 cert management; nothing is auto-selected.
       var card = document.createElement('div');
-      card.className = 'proto-card' + (selected ? ' selected' : '') + (naiveLocked ? ' locked' : '');
+      card.className = 'proto-card' + (selected ? ' selected' : '');
       card.setAttribute('role', 'button');
       card.setAttribute('tabindex', '0');
       card.setAttribute('aria-pressed', selected ? 'true' : 'false');
-      card.setAttribute('aria-disabled', naiveLocked && !selected ? 'true' : 'false');
-      card.setAttribute('aria-label', p.name + (selected ? '，已选择' : '，未选择') + (naiveLocked && !selected ? '，需要可信 TLS 证书' : ''));
+      card.setAttribute('aria-label', p.name + (selected ? '，已选择' : '，未选择'));
       var tagsHtml = (p.tags || []).map(function(t) {
         return '<span class="ptag ptag-' + t[0] + '">' + t[1] + '</span>';
       }).join('');
@@ -206,16 +207,11 @@ var UI = (function() {
         '<div class="proto-desc">' + p.description + '</div>';
       function toggleCard() {
         var idx = AetherCore.state.selectedProtocols.indexOf(p.id);
-        if (naiveLocked && idx < 0) {
-          AetherCore.toast('搭载此协议先到第一页绑定域名', true);
-          return;
-        }
         if (idx >= 0) AetherCore.state.selectedProtocols.splice(idx, 1);
         else AetherCore.state.selectedProtocols.push(p.id);
         card.classList.toggle('selected', idx < 0);
         card.setAttribute('aria-pressed', idx < 0 ? 'true' : 'false');
         card.setAttribute('aria-label', p.name + (idx < 0 ? '，已选择' : '，未选择'));
-        card.setAttribute('aria-disabled', naiveLocked && idx >= 0 ? 'true' : 'false');
         renderArgoTargets();
         Rail.render();
       }

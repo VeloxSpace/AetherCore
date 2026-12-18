@@ -154,7 +154,7 @@
     // IP can never pass the name check — so it is not generated at all
     // under self-signed, and selecting it is an error, not a warning.
     if (s.selectedProtocols.indexOf('sb-naive') >= 0 && !AC.hasRealCert(s)) {
-      errors.push('NaiveProxy 需真证书（sslip.io / ACME / 带域名手动证书）才能使用；当前为自签证书，请改选证书或取消 NaiveProxy。');
+      errors.push('NaiveProxy 需真证书才能使用；当前为自签证书，请到第 3 步证书管理改选 sslip.io / ACME（需绑定域名）/ 带域名手动证书，或取消 NaiveProxy。');
     }
 
     if (s.selectedProtocols.indexOf('xr-socks5') >= 0) {

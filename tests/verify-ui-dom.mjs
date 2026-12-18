@@ -614,4 +614,27 @@ function s71dom() {
   assert.ok(!domain.classList.contains('invalid'), 'domain field must not be marked invalid after the choice');
 }
 
-export const blocks = [[53, 1, s53], [54, 1, s54], [71, 2, s71dom]];
+
+function s72dom() {
+  const { makeEvent, buildWizardPage } = shared;
+  // §72: domain filled on Step 1, cert still self-signed (default):
+  // Naive must be pickable on Step 2 without a Step 3 detour first.
+  const page = buildWizardPage();
+  const doc = page.document;
+  const domain = doc.getElementById('f-domain');
+  domain.value = 'node.example.com'; domain.dispatchEvent(makeEvent('input'));
+  assert.equal(page.AC.state.features.cert.type, 'selfsign', 'setup: cert still self-signed');
+  const cards = doc.querySelectorAll('#proto-grid-singbox .proto-card');
+  const naive = cards.find(c => c.textContent.includes('NaiveProxy'));
+  assert.ok(naive, 'Naive card must render');
+  assert.ok(!naive.classList.contains('locked'), 'Naive card must not be locked');
+  naive.click();
+  assert.ok(page.AC.state.selectedProtocols.includes('sb-naive'), 'Naive must be selectable before Step 3 cert choice');
+  const errs = page.AC.validate(page.AC.state).errors;
+  assert.ok(errs.some(e => e.includes('NaiveProxy') && e.includes('第 3 步证书管理')), 'validator must point Naive cert error at Step 3');
+  const acme = doc.querySelector('input[name="cert-type"][value="acme"]');
+  acme.checked = true; acme.dispatchEvent(makeEvent('change'));
+  assert.ok(!page.AC.validate(page.AC.state).errors.some(e => e.includes('NaiveProxy')), 'ACME cert with domain must clear the Naive error');
+}
+
+export const blocks = [[53, 1, s53], [54, 1, s54], [71, 2, s71dom], [72, 1, s72dom]];

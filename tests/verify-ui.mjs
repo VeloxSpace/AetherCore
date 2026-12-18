@@ -81,7 +81,7 @@ function s16() {
     assert.ok(!/\bAC\./.test(src), `${rel} must not reference bare AC. (AC is not a global)`);
   }
   const uiSrc = fs.readFileSync(path.join(ROOT, 'web/js/ui.js'), 'utf8');
-  assert.ok(uiSrc.includes('AetherCore.hasRealCert(AetherCore.state)'), 'Naive lock must call AetherCore.hasRealCert, not bare AC');
+  assert.ok(!/[^.]AC\.hasRealCert/.test(uiSrc), 'ui.js must not reference bare AC.hasRealCert');
   const appSrc = fs.readFileSync(path.join(ROOT, 'web/js/app.js'), 'utf8');
   assert.ok(/try \{ Theme\.init\(\); \} catch/.test(appSrc), 'app init must guard Theme.init so a theme error cannot kill navigation');
   assert.ok(/try \{ UI\.syncFormFromState\(\); \} catch/.test(appSrc), 'app init must guard UI.syncFormFromState so a render error cannot leave the buttons unbound');
@@ -118,8 +118,8 @@ function s17a() {
   assert.ok(!uiSrc.includes('自签证书不可用，需真证书'), 'ui.js must not append a second Naive hint (the description already says it)');
   // (c) Clicking the locked Naive card under self-signed shows the exact
   // prompt Pan worded (v20.13 wording: bind a domain on page one first).
-  assert.ok(uiSrc.includes('搭载此协议先到第一页绑定域名'), 'Naive lock toast must use Pan’s exact wording');
-  assert.ok(!uiSrc.includes('搭载此协议需要先到TLS证书管理选真证书再回来勾选此协议。'), 'Naive lock toast must not keep the old wording');
+  assert.ok(!uiSrc.includes('搭载此协议先到第一页绑定域名'), 'Naive card must not be locked behind a domain toast');
+  assert.ok(!uiSrc.includes('naiveLocked'), 'Naive card lock must be gone (cert choice is Step 3)');
 }
 
 function s21b() {
@@ -447,8 +447,8 @@ function s57() {
   const { v209Index, v213UiSrc } = shared;
   // §57 (v20.13 UI follow-up): Naive wording, longer toast, preset toggle.
   // (1) Naive lock toast uses the new exact wording only.
-  assert.ok(v213UiSrc.includes("AetherCore.toast('搭载此协议先到第一页绑定域名', true)"), 'Naive lock toast must use the new exact wording');
-  assert.ok(!v213UiSrc.includes('搭载此协议需要先到TLS证书管理选真证书再回来勾选此协议。'), 'Naive lock toast old wording must be gone');
+  assert.ok(!v213UiSrc.includes('搭载此协议先到第一页绑定域名'), 'Naive lock toast must be gone');
+  assert.ok(!v213UiSrc.includes('naiveLocked'), 'Naive card lock must stay gone');
   // (2) Shared toast duration stays at the original 2400ms.
   const v213UtilsSrc = fs.readFileSync(path.join(JS_DIR, 'utils.js'), 'utf8');
   const v213ToastMs = Number((v213UtilsSrc.match(/_toastTimer = setTimeout\(function\(\) \{ el\.classList\.add\('hidden'\); \}, (\d+)\)/) || [])[1]);

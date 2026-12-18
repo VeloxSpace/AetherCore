@@ -43,7 +43,7 @@
   AC.registerProto({
     id: 'sb-naive', name: 'NaiveProxy', core: 'singbox', transport: 'tcp', icon: 'globe',
     description: '基于 Chrome HTTP/2 TLS 协议栈的高伪装入站（需真证书，自签证书不可用）',
-    tags: [['tls', '需域名']],
+    tags: [['tls', '需真证书']],
     supportsPortHop: false, supportsArgo: false, supportsCDN: false,
     needsCert: true, needsDomain: true, defaultPort: 12443,
     fields: [
