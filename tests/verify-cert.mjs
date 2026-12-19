@@ -381,4 +381,12 @@ function s71() {
   assert.ok(appSrc.includes('btn-domain-cert-sslip'),'notice must offer the sslip choice as a button');
 }
 
-export const blocks = [[9, 7, s09g], [9, 13, s09m], [9, 15, s09o], [10, 2, s10b], [10, 6, s10f], [15, 1, s15], [32, 1, s32], [33, 1, s33], [48, 4, s48d], [55, 2, s55b], [56, 4, s56d], [58, 1, s58], [60, 1, s60], [66, 2, s66b], [71, 1, s71]];
+function s73() {
+  const src = fs.readFileSync(path.join(ROOT,'web/js/features/cert.js'),'utf8');
+  assert.ok(src.includes('iptables -I INPUT -p tcp --dport 80 -j ACCEPT'),'HTTP-01 must open 80 via iptables before issue');
+  assert.ok(src.includes('ip6tables -I INPUT -p tcp --dport 80 -j ACCEPT'),'HTTP-01 must open 80 via ip6tables before issue');
+  assert.ok(src.includes('iptables -D INPUT -p tcp --dport 80 -j ACCEPT'),'HTTP-01 must close 80 via iptables after issue');
+  assert.ok(src.includes('ip6tables -D INPUT -p tcp --dport 80 -j ACCEPT'),'HTTP-01 must close 80 via ip6tables after issue');
+}
+
+export const blocks = [[9, 7, s09g], [9, 13, s09m], [9, 15, s09o], [10, 2, s10b], [10, 6, s10f], [15, 1, s15], [32, 1, s32], [33, 1, s33], [48, 4, s48d], [55, 2, s55b], [56, 4, s56d], [58, 1, s58], [60, 1, s60], [66, 2, s66b], [71, 1, s71], [73, 1, s73]];
