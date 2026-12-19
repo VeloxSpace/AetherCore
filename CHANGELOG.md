@@ -4,6 +4,8 @@ All notable changes to **AetherCore** are documented in this file.
 
 ## [Unreleased]
 
+- **Manual-cert guidance:** the wizard now warns under the manual cert/key path fields that paths (not pasted PEM) are required and the cert must be publicly issued (e.g. Let's Encrypt) — Cloudflare Origin CA certs are only trusted by CF itself. Guide and docs page expand the manual-cert entry with file placement steps and the consequences of a non-public cert (clients need allow-insecure; Clash/sing-box subscriptions, Naive, and XHTTP cannot use it). Added `§74` assertions. Stamp `?v=1.5.49`.
+
 - **HTTP-01 opens port 80 via iptables too:** cert issue already opened 80 through ufw/firewalld; hosts whose firewall is raw iptables rules blocking 80 now also get `iptables`/`ip6tables -I INPUT ... --dport 80 -j ACCEPT` before issue and the matching `-D` delete after. Added `§73` assertions. Stamp `?v=1.5.48`.
 
 - **Naive card no longer locked:** NaiveProxy can be picked in Step 2 regardless of the current cert; the card lock forced Step 1 -> Step 3 cert -> back to Step 2 and its toast blamed a missing domain even when one was filled (cert still self-signed). Picking Naive under self-signed now surfaces the validator error pointing to Step 3 cert management; nothing is auto-selected. Card tag now says a real cert is required. Added `§72` assertions. Stamp `?v=1.5.47`.

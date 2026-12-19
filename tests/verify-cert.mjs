@@ -389,4 +389,11 @@ function s73() {
   assert.ok(src.includes('ip6tables -D INPUT -p tcp --dport 80 -j ACCEPT'),'HTTP-01 must close 80 via ip6tables after issue');
 }
 
-export const blocks = [[9, 7, s09g], [9, 13, s09m], [9, 15, s09o], [10, 2, s10b], [10, 6, s10f], [15, 1, s15], [32, 1, s32], [33, 1, s33], [48, 4, s48d], [55, 2, s55b], [56, 4, s56d], [58, 1, s58], [60, 1, s60], [66, 2, s66b], [71, 1, s71], [73, 1, s73]];
+function s74() {
+  const html = fs.readFileSync(path.join(ROOT,'web/index.html'),'utf8');
+  assert.ok(html.includes('CF 源站证书不行'),'manual cert hint must warn CF origin certs do not work');
+  const guide = fs.readFileSync(path.join(ROOT,'docs/GUIDE.md'),'utf8');
+  assert.ok(guide.includes('Clash、sing-box 订阅和 Naive 用不了这种证书'),'guide must state CF origin cert limits');
+}
+
+export const blocks = [[9, 7, s09g], [9, 13, s09m], [9, 15, s09o], [10, 2, s10b], [10, 6, s10f], [15, 1, s15], [32, 1, s32], [33, 1, s33], [48, 4, s48d], [55, 2, s55b], [56, 4, s56d], [58, 1, s58], [60, 1, s60], [66, 2, s66b], [71, 1, s71], [73, 1, s73], [74, 1, s74]];

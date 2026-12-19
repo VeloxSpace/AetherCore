@@ -421,7 +421,7 @@ a:hover{text-decoration:underline}
             <li><strong>基础设施参数</strong>：
               <ul>
                 <li><strong>VPS 公网 IP</strong>：可留空（部署时自动探测 IPv4 / IPv6）；如使用 <code>sslip.io</code> 免域名证书，建议填入真实 IPv4 以便在页面即时预览订阅与连接地址。</li>
-                <li><strong>绑定域名</strong>：使用 <code>Let's Encrypt</code> 自有域名或带域名的手动证书时必填；<code>NaiveProxy</code> 只需真证书，用 <code>sslip.io</code> 证书时可留空，纯 IP 部署也可留空。使用 ACME 前先确认该域名已有指向本机的 A 记录。</li>
+                <li><strong>绑定域名</strong>：使用 <code>Let's Encrypt</code> 自有域名或带域名的手动证书（须 Let's Encrypt 这类公共机构签发）时必填；<code>NaiveProxy</code> 只需真证书，用 <code>sslip.io</code> 证书时可留空，纯 IP 部署也可留空。使用 ACME 前先确认该域名已有指向本机的 A 记录。</li>
                 <li><strong>Argo 优选 IP 或域名</strong>：仅作用于绑定为 <strong>Argo 承载节点</strong>的那一条协议，其余直连协议不受影响，依然连你自己的 VPS IP。优选 IP 不等同于开启 Argo，隧道开关在第 3 步。</li>
                 <li><strong>ML-KEM-768 后量子加密</strong>：Xray-core 的实验性抗量子加密，仅新版 Xray / Mihomo / Throne 支持，Sing-box 客户端暂不支持（Sing-box 订阅的收录规则见第五节）。</li>
               </ul>
@@ -439,7 +439,7 @@ a:hover{text-decoration:underline}
                 <li><strong>主力首选（TCP 防探测）</strong>：<code>VLESS+TCP+Reality</code>（Xray 或 Sing-box 版二选一或错开端口共存），免域名免证书，稳定性最高。Reality 的流控固定为 <code>xtls-rprx-vision</code>（Reality 管 TLS 伪装、Vision 管流量层伪装，两者成对设计），无需也不能关闭。</li>
                 <li><strong>UDP 高速抗丢包</strong>：<code>Hysteria2</code>（客户端普遍支持端口跳跃 <code>mport</code>）或 <code>TUIC v5</code>。注意端口跳跃的客户端支持面：<strong>只有 Hysteria2 的客户端支持端口跳跃</strong>；TUIC 目前没有任何客户端支持跳跃，<code>VLESS+XHTTP+UDP/H3</code> 同样只有服务端 DNAT，客户端只连主端口。</li>
                 <li><strong>CDN / 中转备用</strong>：<code>VMess+WS+TLS</code> / <code>VLESS+WS+TLS</code> / <code>VLESS+XHTTP+TCP</code> / <code>VLESS+gRPC+TLS</code>。</li>
-                <li><strong>高伪装专用</strong>：<code>NaiveProxy</code> 必须搭载 CA 签发的真证书（<code>sslip.io</code>、ACME 自有域名，或带域名的手动证书）；第二步可先勾选，证书还是自签时页面会报错并指到第 3 步证书管理改选——Naive 的 TLS 栈没有跳过校验的选项，自签证书必然过不了域名校验。</li>
+                <li><strong>高伪装专用</strong>：<code>NaiveProxy</code> 必须搭载 CA 签发的真证书（<code>sslip.io</code>、ACME 自有域名，或带域名的手动证书，CF 源站证书不算）；第二步可先勾选，证书还是自签时页面会报错并指到第 3 步证书管理改选——Naive 的 TLS 栈没有跳过校验的选项，自签证书必然过不了域名校验。</li>
               </ul>
             </li>
           </ul>
@@ -471,7 +471,7 @@ a:hover{text-decoration:underline}
                 <li><strong>P-384 自签证书</strong>：最简单、免 80 端口。协议链接会自动附带 <code>pcs=</code> 证书 SHA-256 指纹钉扎；<strong>订阅服务将自动以 HTTP 提供</strong>（防止主流客户端拉取自签 HTTPS 订阅报域名校验失败）。订阅链接本身带 192-bit 随机 Token，HTTP 只是免掉证书校验这一层。</li>
                 <li><strong><code>sslip.io</code> 免域名可信证书</strong>：没有自己域名也想用原生 HTTPS 订阅或 <code>NaiveProxy</code> 时的最佳方案，需保证 VPS 具备 IPv4 且 TCP 80 端口空闲。</li>
                 <li><strong><code>Let's Encrypt (acme.sh)</code></strong>：自有域名可选 HTTP-01，或 Cloudflare / 阿里云 DNS API 自动续签（DNS 方式不占 80 端口）。部署前务必先给域名加好指向本机的 A 记录。</li>
-                <li><strong>手动证书</strong>：填入已有证书与私钥路径，适合证书由外部流程统一管理的场景。</li>
+                <li><strong>手动证书</strong>：证书已经在手时用。先把证书和私钥两个文件放到服务器上（比如 <code>nano /etc/ssl/ac/cert.pem</code> 贴证书整段保存，<code>nano /etc/ssl/ac/key.pem</code> 贴私钥整段保存，再 <code>chmod 600 /etc/ssl/ac/key.pem</code>），路径框填这两个文件的位置，不是贴证书内容。第 1 步绑定域名填证书对应的域名。证书必须是 Let's Encrypt 这类公共机构发的；Cloudflare 后台生成的源站证书不行，只有 CF 自己认。用 CF 源站证书这类非公共机构签发的，客户端须开「允许不安全」；Clash、sing-box 订阅和 Naive 用不了这种证书，XHTTP 也连不上。</li>
                 <li><strong>证书切换与归档</strong>：ACME 证书签发后会在 <code>/etc/aethercore/certs/acme/&lt;域名&gt;/</code> 留一份归档。切到自签/手动时，会自动注销该域名的 acme.sh 续签注册（防止 60 天后 cron 把真证书写回、与自签状态错位），归档保留；切回 ACME 时直接从归档恢复证书并重新注册续签，<strong>不重新签发、不消耗 Let's Encrypt 发证名额</strong>。换域名部署同理，旧域名归档仍在，切回来走归档恢复。</li>
               </ul>
             </div>
