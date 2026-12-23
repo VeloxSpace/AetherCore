@@ -554,15 +554,15 @@ a:hover{text-decoration:underline}
           </thead>
           <tbody>
             <tr>
-              <td><span class="tier-tag tier-1">TIER 1 · 主力推荐</span><br><strong>第一梯队：现代强抗探测 / 流量塑形主力（9 个）</strong></td>
-              <td>• <code>VLESS+TCP+Reality</code> <span class="proto-note">(Xray / Sing-box)</span><br>• <code>VLESS+XHTTP+Reality</code><br>• <code>VLESS+XHTTP+TCP</code> <span class="proto-note">(TLS / Argo 模式)</span><br>• <code>VLESS+XHTTP+UDP/H3</code><br>• <code>Hysteria2</code><br>• <code>AnyTLS</code> / <code>Any-Reality</code><br>• <code>NaiveProxy</code></td>
-              <td>• <strong>Reality 系列</strong>：借用目标站真实 TLS 证书链并搭配固定流控 <code>xtls-rprx-vision</code>（消除 TLS-in-TLS 特征），Xray 版支持可选后量子 <strong><code>ML-KEM-768</code></strong>。<br>• <strong>XHTTP</strong>：SplitHTTP 架构支持上下行拆包与 HTTP/3 QUIC <code>force-brutal</code>。<br>• <strong>AnyTLS / Any-Reality</strong>：通过动态包长填充专门缓解 TLS-in-TLS 检测。<br>• <strong>Hysteria2</strong>：现代 QUIC + <code>bing.com</code> 流量伪装回落 + 原生端口跳跃。<br>• <strong>NaiveProxy</strong>：复用 Chrome HTTP/2 TLS 协议栈，强制要求 CA 真证书。</td>
+              <td><span class="tier-tag tier-1">TIER 1 · 主力推荐</span><br><strong>第一梯队：隐蔽优先主力（9 个）</strong></td>
+              <td>• <code>VLESS+XHTTP+TCP</code> <span class="proto-note">(TLS / Argo 模式)</span><br>• <code>VLESS+XHTTP+UDP/H3</code><br>• <code>VLESS+XHTTP+Reality</code><br>• <code>NaiveProxy</code><br>• <code>VLESS+TCP+Reality</code> <span class="proto-note">(Xray / Sing-box)</span><br>• <code>AnyTLS</code> / <code>Any-Reality</code><br>• <code>Hysteria2</code></td>
+              <td>• <strong>XHTTP 排第一</strong>：SplitHTTP 上下行拆包、能过 CDN/Argo、XMUX 连接形态像浏览器，隐蔽与生态兼顾；支持 HTTP/3 QUIC <code>force-brutal</code>。<br>• <strong>NaiveProxy</strong>：复用 Chrome HTTP/2 TLS 协议栈，强制要求 CA 真证书。<br>• <strong>Reality 系列</strong>：借用目标站真实 TLS 证书链并搭配固定流控 <code>xtls-rprx-vision</code>（消除 TLS-in-TLS 特征），Xray 版支持可选后量子 <strong><code>ML-KEM-768</code></strong>；直连场景首选，但 IP 露面，隐蔽排在 XHTTP/Naive 之后。<br>• <strong>AnyTLS / Any-Reality</strong>：通过动态包长填充专门缓解 TLS-in-TLS 检测。<br>• <strong>Hysteria2</strong>：现代 QUIC + <code>bing.com</code> 流量伪装回落 + 原生端口跳跃；直连 UDP、IP 露面，按隐蔽排本梯队末尾，但晚高峰速度仍强。</td>
               <td><strong>日常主力首选</strong>（抗主动探测、抗深度包检测最强）</td>
             </tr>
             <tr>
               <td><span class="tier-tag tier-2">TIER 2 · 中转备用</span><br><strong>第二梯队：成熟 TLS + 传输层封装（6 个）</strong></td>
               <td>• <code>VLESS+WS+TLS</code><br>• <code>VLESS+gRPC+TLS</code><br>• <code>VMess+WS+TLS</code> <span class="proto-note">(Xray：<code>aes-128-gcm</code>)</span><br>• <code>VMess+WS</code> <span class="proto-note">(Sing-box：<code>auto</code>)</span><br>• <code>Trojan+TCP+TLS</code><br>• <code>TUIC v5</code></td>
-              <td>• 全程拥有完整 TLS 加密（支持 <code>sslip.io</code> / <code>acme.sh</code> 真证或 P-384 自签）。<br>• <code>WS</code> / <code>gRPC</code> / <code>Trojan</code> 自身无外层动态长度填充，直连敏感线路的抗检测强度弱于第一梯队；主要优势是客户端通用性——其中 <code>WS</code> 系列可接入 Cloudflare Argo 隧道，<code>VLESS+gRPC+TLS</code> 与 <code>Trojan+TCP+TLS</code> 仅走直连 TLS，不接入 Argo。<br>• <code>TUIC v5</code> 为 0-RTT QUIC（仅服务端做 DNAT 端口跳跃，客户端只连主端口）。</td>
+              <td>• 全程拥有完整 TLS 加密（支持 <code>sslip.io</code> / <code>acme.sh</code> 真证或 P-384 自签）。<br>• <code>WS</code> / <code>gRPC</code> / <code>Trojan</code> 自身无外层动态长度填充，直连敏感线路的抗检测强度弱于第一梯队；主要优势是客户端通用性——其中 <code>WS</code> 系列可接入 Cloudflare Argo 隧道，<code>VLESS+gRPC+TLS</code> 与 <code>Trojan+TCP+TLS</code> 仅走直连 TLS，不接入 Argo。<br>• <code>TUIC v5</code> 为 0-RTT QUIC（仅服务端做 DNAT 端口跳跃，客户端只连主端口）；与 Hysteria2 同为直连 UDP、IP 露面，按隐蔽排靠后，晚高峰速度仍强，日常速度主力照常用。</td>
               <td><strong>Cloudflare Argo / TLS 中转、多设备兜底备用</strong></td>
             </tr>
             <tr>
