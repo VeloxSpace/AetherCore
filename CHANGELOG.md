@@ -2,6 +2,8 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
+## [Unreleased]
+
 ## [1.5.1] - 2026-12-26
 
 - **Socks5 aggregate link format:** node link now uses plain `socks://user:pass@host:port` instead of base64 userinfo, which Throne could not parse (Clash/sing-box subscriptions were unaffected). Guide FAQ notes V2rayN shows -1 skip-test for SOCKS. Stamp `?v=1.5.50`.

@@ -320,11 +320,11 @@ function s67() {
 }
 
 function s68() {
-  // 68. v1.5.0 release: footer version, English changelog, stamp.
+  // 68. v1.5.1 release: footer version, English changelog, stamp.
   const idxHtml = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   const docsHtml = fs.readFileSync(path.join(ROOT, 'docs/index.html'), 'utf8');
-  assert.ok(idxHtml.includes('<span class="ui-version">v1.5.0</span>'), 'wizard footer must show v1.5.0');
-  assert.ok(docsHtml.includes('<span class="ui-version">v1.5.0</span>'), 'docs footer must show v1.5.0');
+  assert.ok(idxHtml.includes('<span class="ui-version">v1.5.1</span>'), 'wizard footer must show v1.5.1');
+  assert.ok(docsHtml.includes('<span class="ui-version">v1.5.1</span>'), 'docs footer must show v1.5.1');
   assert.ok(idxHtml.includes('?v=1.5.50') && !idxHtml.includes('?v=1.5.42'), 'cache stamp must be 1.5.49 with no stale 1.5.42');
   const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
   assert.ok(changelog.includes('## [Unreleased]'), 'changelog keeps an Unreleased section');
