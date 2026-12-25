@@ -779,7 +779,7 @@ aether del              # 彻底卸载：无条件删净服务、DNAT、放行�
           <summary><span class="faq-q-left"><span class="faq-idx">Q7</span><span>Socks5 连不上 / 想换 Socks5 密码</span></span><svg class="faq-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
           <div class="faq-body">
             <ul>
-              <li>先看当前凭据：<code>aether nodes</code> 输出的 <code>socks://</code> 链接里，<code>@</code> 前面那段 base64 解开就是 <code>用户名:密码</code>；也可以在 VPS 上直接看服务端配置 <code>grep -A2 &#x27;&quot;protocol&quot;: &quot;socks&quot;&#x27; /etc/aethercore/xray.json</code>。</li>
+              <li>先看当前凭据：<code>aether nodes</code> 输出的 <code>socks://</code> 链接里，<code>@</code> 前面就是 <code>用户名:密码</code>；V2rayN 里 Socks5 显示 -1「跳过测试」是它不测 SOCKS 延迟，不是不通，选中当当前代理打开网页或在 Clash 里测即可；也可以在 VPS 上直接看服务端配置 <code>grep -A8 &#x27;&quot;protocol&quot;: &quot;socks&quot;&#x27; /etc/aethercore/xray.json</code>。</li>
               <li>换密码没有专用指令，走反向导入：旧命令粘回控制台 &rarr; 第 4 步 Socks5 卡片的密码框改掉（或点生成换一个随机密码）&rarr; 重新生成命令、在 VPS 上重跑。订阅会自动更新，客户端更新订阅后即用新密码；旧密码随重部署立即失效。</li>
               <li>若密码本身没错却连不上，先确认监听地址：选了 <code>127.0.0.1</code> 时只绑本机回环，公网直连必然超时，这是设计如此（见第 4 步与第四节警示）。</li>
             </ul>

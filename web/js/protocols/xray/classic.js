@@ -90,7 +90,7 @@
       };
     },
     buildLink: function(c, s) {
-      return 'socks://' + AC.base64Encode((c.username || 'aether') + ':' + c.password) + '@' +
+      return 'socks://' + encodeURIComponent(c.username || 'aether') + ':' + encodeURIComponent(c.password) + '@' +
         AC.formatHostPort(c.listen === '127.0.0.1' ? '127.0.0.1' : AC.directHost(s), c.port) + '#' + encodeURIComponent(AC.nodeLabel(s, 'XR-Socks5'));
     },
     buildClash: function(c, s) {
