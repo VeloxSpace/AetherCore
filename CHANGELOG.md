@@ -2,9 +2,13 @@
 
 All notable changes to **AetherCore** are documented in this file.
 
-## [Unreleased]
+## [1.5.1] - 2026-12-26
 
-- **Manual-cert guidance:** the wizard now warns under the manual cert/key path fields that paths (not pasted PEM) are required and the cert must be publicly issued (e.g. Let's Encrypt) — Cloudflare Origin CA certs are only trusted by CF itself. Guide and docs page expand the manual-cert entry with file placement steps and the consequences of a non-public cert (clients need allow-insecure; Clash/sing-box subscriptions, Naive, and XHTTP cannot use it). Added `§74` assertions. Stamp `?v=1.5.49`.
+- **Socks5 aggregate link format:** node link now uses plain `socks://user:pass@host:port` instead of base64 userinfo, which Throne could not parse (Clash/sing-box subscriptions were unaffected). Guide FAQ notes V2rayN shows -1 skip-test for SOCKS. Stamp `?v=1.5.50`.
+
+- **Tier table stealth-first:** Tier 1 renamed and reordered with XHTTP first, then Naive, Reality (direct-scene pick), AnyTLS, Hysteria2 last; TUIC/Hy2 noted as direct UDP with exposed IP but still strong at evening peak. Guide, docs page, and blog synced.
+
+- **Manual-cert guidance:** the wizard now warns under the manual cert/key path fields that paths (not pasted PEM) are required and the cert must be publicly issued (e.g. Let's Encrypt) — Cloudflare Origin CA certs are only trusted by CF itself. Guide and docs page expand the manual-cert entry with file placement steps and the consequences of a non-public cert (clients need allow-insecure; Clash/sing-box subscriptions, Naive, and XHTTP cannot use it). Added `§74` assertions. Stamp `?v=1.5.50`.
 
 - **HTTP-01 opens port 80 via iptables too:** cert issue already opened 80 through ufw/firewalld; hosts whose firewall is raw iptables rules blocking 80 now also get `iptables`/`ip6tables -I INPUT ... --dport 80 -j ACCEPT` before issue and the matching `-D` delete after. Added `§73` assertions. Stamp `?v=1.5.48`.
 
