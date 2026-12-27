@@ -4,6 +4,8 @@ All notable changes to **AetherCore** are documented in this file.
 
 ## [Unreleased]
 
+- **Port-hop DNAT survives reboot:** hop rules are runtime iptables state and were lost on reboot while clients kept hopping (Hysteria2 dead after restart, proven on a real VPS 2026-12-27). Deploy now installs an `ac-porthop` oneshot unit that reapplies the DNAT rules at boot; disabling port-hop or `aether del` removes it. Stamp `?v=1.5.51`.
+
 ## [1.5.1] - 2026-12-26
 
 - **Socks5 aggregate link format:** node link now uses plain `socks://user:pass@host:port` instead of base64 userinfo, which Throne could not parse (Clash/sing-box subscriptions were unaffected). Guide FAQ notes V2rayN shows -1 skip-test for SOCKS. Stamp `?v=1.5.50`.

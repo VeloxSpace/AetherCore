@@ -129,6 +129,11 @@ function s15() {
   // a primary port inside the hop range (e.g. 21443) is never diverted.
   const v8Hop = AC.features.portHop.generate(v8State);
   assert.ok(v8Hop.indexOf('-j RETURN') > v8Hop.indexOf('-j DNAT'), 'Port-hop RETURN rules must be inserted after DNAT rules so they land first in the chain');
+  // DNAT is runtime state lost on reboot: deploy must install a boot
+  // restore unit, and disabling port-hop must remove it again.
+  assert.ok(v8Hop.includes('/usr/local/bin/ac-porthop.sh') && v8Hop.includes('ac-porthop.service') && v8Hop.includes('systemctl enable ac-porthop'), 'Port-hop deploy must install the ac-porthop boot-restore unit');
+  const v8HopOff = AC.features.portHop.generate(Object.assign({}, v8State, { features: Object.assign({}, v8State.features, { portHop: { enabled: false, range: '20000-30000' } }) }));
+  assert.ok(v8HopOff.includes('systemctl disable --now ac-porthop') && v8HopOff.includes('rm -f /etc/systemd/system/ac-porthop.service /usr/local/bin/ac-porthop.sh'), 'Disabling port-hop must remove the boot-restore unit');
   // Naive gating: absent under self-signed, present under a real cert, and
   // its sing-box client must never carry the rejected tls.insecure field.
   assert.ok(!v8Links.some((x) => x.id === 'sb-naive'), 'No Naive link under self-signed');

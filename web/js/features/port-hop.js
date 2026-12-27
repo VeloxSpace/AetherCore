@@ -60,7 +60,11 @@
 
       var allocs = AC.features.portHop.allocRanges(state);
       if (allocs.length === 0) {
-        lines.push('command -v netfilter-persistent &>/dev/null && netfilter-persistent save >/dev/null 2>&1 || true', '');
+        lines.push(
+          'systemctl disable --now ac-porthop 2>/dev/null || true',
+          'rm -f /etc/systemd/system/ac-porthop.service /usr/local/bin/ac-porthop.sh',
+          'systemctl daemon-reload 2>/dev/null || true',
+          'command -v netfilter-persistent &>/dev/null && netfilter-persistent save >/dev/null 2>&1 || true', '');
         return lines.join('\n');
       }
 
@@ -68,22 +72,62 @@
         var p = AC.getProto(id);
         return p ? Number((state.protoConfig[id] || {}).port || p.defaultPort) : 0;
       }).filter(Boolean);
+      var ruleLines = [], bootLines = [];
+      allocs.forEach(function(item) {
+        var phRange = item.start + ':' + item.end;
+        ruleLines.push('iptables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -m comment --comment aethercore-hop -j DNAT --to-destination :' + item.port + ' 2>/dev/null || log_warn "UDP DNAT 规则写入受限 (端口 ' + item.port + ')"');
+        ruleLines.push('command -v ip6tables &>/dev/null && (ip6tables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -m comment --comment aethercore-hop -j DNAT --to-destination [::]:' + item.port + ' 2>/dev/null || log_warn "UDP DNAT 规则写入受限 (IPv6 端口 ' + item.port + ')") || true');
+        bootLines.push('iptables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -m comment --comment aethercore-hop -j DNAT --to-destination :' + item.port + ' 2>/dev/null || true');
+        bootLines.push('command -v ip6tables &>/dev/null && ip6tables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -m comment --comment aethercore-hop -j DNAT --to-destination [::]:' + item.port + ' 2>/dev/null || true');
+      });
+      allPorts.forEach(function(ap) {
+        ruleLines.push('iptables -t nat -I PREROUTING -p udp --dport ' + ap + ' -m comment --comment aethercore-hop -j RETURN 2>/dev/null || true');
+        ruleLines.push('command -v ip6tables &>/dev/null && ip6tables -t nat -I PREROUTING -p udp --dport ' + ap + ' -m comment --comment aethercore-hop -j RETURN 2>/dev/null || true');
+        bootLines.push('iptables -t nat -I PREROUTING -p udp --dport ' + ap + ' -m comment --comment aethercore-hop -j RETURN 2>/dev/null || true');
+        bootLines.push('command -v ip6tables &>/dev/null && ip6tables -t nat -I PREROUTING -p udp --dport ' + ap + ' -m comment --comment aethercore-hop -j RETURN 2>/dev/null || true');
+      });
       lines.push(
         'setup_port_hop() {',
         '  log_step "配置 UDP 端口跳跃 DNAT (' + (state.features.portHop.range || '20000-21000') + '，共 ' + allocs.length + ' 段)"',
         '  $PKG_I iptables 2>/dev/null || true'
       );
-      allocs.forEach(function(item) {
-        var phRange = item.start + ':' + item.end;
-        lines.push('  iptables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -m comment --comment aethercore-hop -j DNAT --to-destination :' + item.port + ' 2>/dev/null || log_warn "UDP DNAT 规则写入受限 (端口 ' + item.port + ')"');
-        lines.push('  command -v ip6tables &>/dev/null && (ip6tables -t nat -I PREROUTING -p udp --dport "' + phRange + '" -m comment --comment aethercore-hop -j DNAT --to-destination [::]:' + item.port + ' 2>/dev/null || log_warn "UDP DNAT 规则写入受限 (IPv6 端口 ' + item.port + ')") || true');
-      });
-      allPorts.forEach(function(ap) {
-        lines.push('  iptables -t nat -I PREROUTING -p udp --dport ' + ap + ' -m comment --comment aethercore-hop -j RETURN 2>/dev/null || true');
-        lines.push('  command -v ip6tables &>/dev/null && ip6tables -t nat -I PREROUTING -p udp --dport ' + ap + ' -m comment --comment aethercore-hop -j RETURN 2>/dev/null || true');
-      });
-      lines.push('  command -v netfilter-persistent &>/dev/null && netfilter-persistent save >/dev/null 2>&1 || true');
-      lines.push('  log_info "UDP DNAT 端口跳跃已生效"', '}', 'setup_port_hop', '');
+      ruleLines.forEach(function(r) { lines.push('  ' + r); });
+      // DNAT rules are runtime state: a reboot drops them while clients
+      // keep hopping, so install a oneshot unit that reapplies them at
+      // boot (netfilter-persistent is absent on plain ufw systems).
+      lines.push(
+        "  cat > /usr/local/bin/ac-porthop.sh << 'PORTHOPEOF'",
+        '#!/usr/bin/env bash',
+        'for ipt in iptables ip6tables; do',
+        '  command -v "$ipt" &>/dev/null || continue',
+        '  fail=0',
+        '  while true; do',
+        '    rn=$("$ipt" -t nat -nL PREROUTING --line-numbers 2>/dev/null | grep -E "aethercore-hop" | awk \'NR==1{print $1}\' || true)',
+        '    [ -n "$rn" ] || break',
+        '    "$ipt" -t nat -D PREROUTING "$rn" 2>/dev/null || { fail=$((fail+1)); [ $fail -gt 10 ] && break; }',
+        '  done',
+        'done'
+      );
+      bootLines.forEach(function(r) { lines.push(r); });
+      lines.push(
+        'PORTHOPEOF',
+        '  chmod +x /usr/local/bin/ac-porthop.sh',
+        "  cat > /etc/systemd/system/ac-porthop.service << 'PORTHOPUNIT'",
+        '[Unit]',
+        'Description=AetherCore UDP Port Hop DNAT Restore',
+        'After=network-pre.target',
+        'Wants=network-pre.target',
+        '[Service]',
+        'Type=oneshot',
+        'RemainAfterExit=yes',
+        'ExecStart=/usr/local/bin/ac-porthop.sh',
+        '[Install]',
+        'WantedBy=multi-user.target',
+        'PORTHOPUNIT',
+        '  systemctl daemon-reload 2>/dev/null || true',
+        '  systemctl enable ac-porthop >/dev/null 2>&1 || true',
+        '  command -v netfilter-persistent &>/dev/null && netfilter-persistent save >/dev/null 2>&1 || true',
+        '  log_info "UDP DNAT 端口跳跃已生效（重启自动恢复）"', '}', 'setup_port_hop', '');
       return lines.join('\n');
     }
   };

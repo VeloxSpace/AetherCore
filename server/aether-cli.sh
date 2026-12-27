@@ -293,7 +293,7 @@ PYRESET
     done
     [ "$failed" -eq 0 ] || exit 1 ;;
   del|uninstall)
-    for s in ac-xray ac-singbox ac-argo ac-sub ac-warp-watchdog; do
+    for s in ac-xray ac-singbox ac-argo ac-sub ac-warp-watchdog ac-porthop; do
       systemctl disable --now "$s" 2>/dev/null || true
       rm -f "/etc/systemd/system/${s}.service"
     done
@@ -319,7 +319,7 @@ PYRESET
       done < "${AC_DIR}/opened_ports.txt"
       ufw reload 2>/dev/null || firewall-cmd --reload 2>/dev/null || true
     fi
-    rm -rf /etc/aethercore /opt/aethercore /usr/local/bin/aether /usr/local/bin/ac-warp-watchdog.sh /usr/local/bin/ac-argo-sync.sh /var/log/aethercore
+    rm -rf /etc/aethercore /opt/aethercore /usr/local/bin/aether /usr/local/bin/ac-warp-watchdog.sh /usr/local/bin/ac-argo-sync.sh /usr/local/bin/ac-porthop.sh /var/log/aethercore
     rm -rf /usr/local/xray /usr/local/bin/xray
     rm -f /usr/local/bin/sing-box
     # del is a thorough uninstall (owner decision 2026-12-15): every
