@@ -146,7 +146,7 @@ function s23() {
   assert.ok(!v16HopSh.includes('50000'), 'Generated DNAT script must not reference the old 50000 end');
   const v16Index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.ok(!v16Index.includes('?v=1.5.10'), 'No asset may still reference the stale ?v=1.5.10 cache-buster');
-  assert.ok(v16Index.includes('js/state.js?v=1.5.51'), 'state.js must be referenced with the bumped ?v=1.5.51 cache-buster');
+  assert.ok(v16Index.includes('js/state.js?v=1.5.52'), 'state.js must be referenced with the bumped ?v=1.5.52 cache-buster');
   const v16Changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
   assert.ok(v16Changelog.slice(v16Changelog.indexOf('## [Unreleased]'), v16Changelog.indexOf('## [1.4.4]')).includes('Port-hop default range 20000-21000 (v16)'), 'Unreleased section must record the v16 port-hop range change');
 
@@ -359,4 +359,17 @@ function s59a() {
   shared.v214ArgoSh = v214ArgoSh;
 }
 
-export const blocks = [[4, 1, s04], [7, 1, s07], [9, 3, s09c], [9, 12, s09l], [13, 1, s13a], [23, 1, s23], [25, 5, s25e], [29, 1, s29], [39, 1, s39], [46, 1, s46a], [46, 3, s46c], [47, 1, s47], [48, 3, s48c], [48, 6, s48f], [59, 1, s59a]];
+
+function s75() {
+  // §75: no-UFW/firewalld deploy prints one cloud-console hint line
+  // after the per-port WARNs (GCP 2026-12-30); docs state single-core
+  // install/update-skip behaviour.
+  const bashSrc = fs.readFileSync(path.join(JS_DIR, 'generators/bash.js'), 'utf8');
+  assert.ok(bashSrc.includes('云厂商机器请去控制台安全组/防火墙放行以上端口；已放行可忽略'), 'deploy must hint where to open ports');
+  assert.ok(bashSrc.includes('AC_FW_HINTED'), 'hint must print only once');
+  for (const rel of ['README.md', 'docs/GUIDE.md', 'docs/index.html']) {
+    assert.ok(fs.readFileSync(path.join(ROOT, rel), 'utf8').includes('另一个内核不下载、不安装'), `${rel} must state single-core install`);
+  }
+}
+
+export const blocks = [[4, 1, s04], [7, 1, s07], [9, 3, s09c], [9, 12, s09l], [13, 1, s13a], [23, 1, s23], [25, 5, s25e], [29, 1, s29], [39, 1, s39], [46, 1, s46a], [46, 3, s46c], [47, 1, s47], [48, 3, s48c], [48, 6, s48f], [59, 1, s59a], [75, 1, s75]];

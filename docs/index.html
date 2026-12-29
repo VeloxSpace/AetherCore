@@ -433,7 +433,7 @@ a:hover{text-decoration:underline}
         <div class="step-block" id="step-2">
           <div class="step-head"><span class="step-pill">STEP 2</span><h3>第 2 步：协议矩阵（共 18 种）</h3></div>
           <ul class="clean-list">
-            <li><strong>同一内核下随便多选</strong>：勾选多个 Xray 协议只会合并成一个 <code>/etc/aethercore/xray.json</code> 进程（<code>ac-xray</code>）；勾选多个 Sing-box 协议只会合并成一个 <code>/etc/aethercore/sing-box.json</code> 进程（<code>ac-singbox</code>），大幅省内存。</li>
+            <li><strong>同一内核下随便多选</strong>：勾选多个 Xray 协议只会合并成一个 <code>/etc/aethercore/xray.json</code> 进程（<code>ac-xray</code>）；勾选多个 Sing-box 协议只会合并成一个 <code>/etc/aethercore/sing-box.json</code> 进程（<code>ac-singbox</code>），大幅省内存。只勾一个内核的协议时，另一个内核不下载、不安装，`aether update` / `upgrade` 也自动跳过它。</li>
             <li><strong>实用选型建议</strong>：
               <ul>
                 <li><strong>主力首选（TCP 防探测）</strong>：<code>VLESS+TCP+Reality</code>（Xray 或 Sing-box 版二选一或错开端口共存），免域名免证书，稳定性最高。Reality 的流控固定为 <code>xtls-rprx-vision</code>（Reality 管 TLS 伪装、Vision 管流量层伪装，两者成对设计），无需也不能关闭。</li>

@@ -4,6 +4,8 @@ All notable changes to **AetherCore** are documented in this file.
 
 ## [Unreleased]
 
+- **Firewall WARN hint + single-core docs:** when neither UFW nor firewalld is detected, deploy now prints one extra yellow line telling cloud-VPS users to open the listed ports in the provider console security group/firewall (ignore if already open), proven needed on GCP 2026-12-30. README, guide, and docs page now state that only the selected core is downloaded/installed and `aether update`/`upgrade` skip the other. Added `§75` assertions. Stamp `?v=1.5.52`.
+
 - **Port-hop DNAT survives reboot:** hop rules are runtime iptables state and were lost on reboot while clients kept hopping (Hysteria2 dead after restart, proven on a real VPS 2026-12-27). Deploy now installs an `ac-porthop` oneshot unit that reapplies the DNAT rules at boot; disabling port-hop or `aether del` removes it. Stamp `?v=1.5.51`.
 
 ## [1.5.1] - 2026-12-26

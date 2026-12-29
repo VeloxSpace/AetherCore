@@ -38,7 +38,7 @@
 - **反向导入已有命令**：把以前保存的部署命令粘贴进来点 **还原配置**，即可一键恢复全部拓扑继续编辑。这是 AetherCore 的核心设计之一，单独成节讲清，见第三节。
 
 ### 第 2 步：协议矩阵（共 18 种）
-- **同一内核下随便多选**：勾选多个 Xray 协议只会合并成一个 `/etc/aethercore/xray.json` 进程（`ac-xray`）；勾选多个 Sing-box 协议只会合并成一个 `/etc/aethercore/sing-box.json` 进程（`ac-singbox`），大幅省内存。
+- **同一内核下随便多选**：勾选多个 Xray 协议只会合并成一个 `/etc/aethercore/xray.json` 进程（`ac-xray`）；勾选多个 Sing-box 协议只会合并成一个 `/etc/aethercore/sing-box.json` 进程（`ac-singbox`），大幅省内存。只勾一个内核的协议时，另一个内核不下载、不安装，`aether update` / `upgrade` 也自动跳过它。
 - **实用选型建议**：
   - **主力首选（TCP 防探测）**：`VLESS+TCP+Reality`（Xray 或 Sing-box 版二选一或错开端口共存），免域名免证书，稳定性最高。Reality 的流控固定为 `xtls-rprx-vision`（Reality 管 TLS 伪装、Vision 管流量层伪装，两者成对设计），无需也不能关闭。
   - **UDP 高速抗丢包**：`Hysteria2`（客户端普遍支持端口跳跃 `mport`）或 `TUIC v5`。注意端口跳跃的客户端支持面：**只有 Hysteria2 的客户端支持端口跳跃**；TUIC 目前没有任何客户端支持跳跃，`VLESS+XHTTP+UDP/H3` 同样只有服务端 DNAT，客户端只连主端口。

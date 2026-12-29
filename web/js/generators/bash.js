@@ -88,7 +88,7 @@
         '    if ! ufw status 2>/dev/null | awk \'{print $1}\' | grep -Fxq "$spec"; then ufw allow "$spec" >/dev/null 2>&1 && printf "ufw|%s\\n" "$spec" >> "$AC_DIR/opened_ports.txt" || log_warn "无法放行端口 $spec"; fi',
         '  elif command -v firewall-cmd >/dev/null 2>&1; then',
         '    if ! firewall-cmd --permanent --query-port="$spec" >/dev/null 2>&1; then firewall-cmd --permanent --add-port="$spec" >/dev/null 2>&1 && printf "firewalld|%s\\n" "$spec" >> "$AC_DIR/opened_ports.txt" || log_warn "无法放行端口 $spec"; fi',
-        '  else log_warn "未检测到 UFW/firewalld，需手动放行 $spec"; fi',
+        '  else log_warn "未检测到 UFW/firewalld，需手动放行 $spec"; if [ -z "${AC_FW_HINTED:-}" ]; then AC_FW_HINTED=1; log_warn "云厂商机器请去控制台安全组/防火墙放行以上端口；已放行可忽略"; fi; fi',
         '}',
         'start_service() {',
         '  local svc="$1" i=0',

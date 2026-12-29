@@ -25,7 +25,7 @@
 
 | 维度 | 工程实现 | 核心价值 |
 | :--- | :--- | :--- |
-| **统一单实例双核** | 同内核下多协议自动合流至 `/etc/aethercore/xray.json` (`ac-xray`) 与 `/etc/aethercore/sing-box.json` (`ac-singbox`) | 消除“每协议一进程”的内存叠加与进程管理碎片化 |
+| **统一单实例双核** | 同内核下多协议自动合流至 `/etc/aethercore/xray.json` (`ac-xray`) 与 `/etc/aethercore/sing-box.json` (`ac-singbox`) | 消除“每协议一进程”的内存叠加与进程管理碎片化；只勾一个内核的协议时，另一个内核不下载、不安装，`aether update` / `upgrade` 也自动跳过它。 |
 | **原生 WireGuard WARP** | 零 `warp-svc` 守护进程，直连 Cloudflare `v0a2158` API 注册（内置 `wgcf` 自动降级） | 自动适配 Sing-box `< 1.11` (`outbounds`) 与 `>= 1.11` (`endpoints`)，内置双核独立探针 (`40000`/`40001`) 与 `ac-warp-watchdog` 断线自愈 |
 | **11 项精细应用分流** | 支持 ChatGPT/OpenAI、Gemini（可选 `prefer_ipv6` 优先解析）、Claude、Netflix、Disney+、TikTok、YouTube、Meta、X/Reddit、Prime/Spotify、Google/Play 及自定义域名 | 支持 `selective` / `ipv4_warp` / `ipv6_warp` / `all` / `custom` 五种模式，配合 `aether warp` 热切换 |
 | **Argo 隧道防呆单点承载** | 支持临时隧道 (`trycloudflare.com`，VPS 重启由 `ac-argo-sync` 自动刷新订阅域名) 与固定隧道 (`--token-file`)，支持 `HTTP/2` / `QUIC` 切换 | 精准绑定单一承载节点并自动剥离本地 TLS；关闭隧道时自动恢复节点 TLS 并刷新订阅 |
