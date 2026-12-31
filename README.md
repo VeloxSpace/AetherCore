@@ -21,6 +21,10 @@
 
 ---
 
+![AetherCore 配置向导第一步：场景预设与实时拓扑摘要](docs/console.jpg)
+
+*配置向导第一步：选场景预设填好大半，右侧实时拓扑摘要，检查通过可直接生成部署命令。*
+
 ## 核心架构与技术特性
 
 | 维度 | 工程实现 | 核心价值 |
@@ -145,4 +149,9 @@ Licensed under the [GNU General Public License v3.0](LICENSE).
 - **Author**: VeloxSpace
 - **Repository**: [https://github.com/VeloxSpace/AetherCore](https://github.com/VeloxSpace/AetherCore)
 - **Web Console**: [https://veloxspace.github.io/AetherCore/](https://veloxspace.github.io/AetherCore/)
-- **Telegram**: [@Velox95](https://t.me/Velox95)
+
+---
+
+**VeloxSpace** · [Blog](https://222382.xyz) · [Telegram](https://t.me/Velox95)
+
+其它项目：[velkeep](https://github.com/VeloxSpace/velkeep) · [VeloxUnlock](https://github.com/VeloxSpace/VeloxUnlock) · [Polaris](https://github.com/VeloxSpace/Polaris) · [Shelf](https://github.com/VeloxSpace/Shelf) · [aegis-x](https://github.com/VeloxSpace/aegis-x)
